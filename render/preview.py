@@ -1,0 +1,101 @@
+"""CPU preview renders from the 3 fixed cameras in data/layout.json.
+640×360, Cycles CPU, 16 spp + denoise, time_limit 120 s per camera.
+
+  blender -b out/park.blend --python render/preview.py -- --outdir state/previews/latest
+  python3 render/preview.py --blend out/park.blend --outdir state/previews/latest
+"""
+import argparse
+import json
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def parse_args():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--blend", default=os.path.join(ROOT, "out", "park.blend"))
+    ap.add_argument("--outdir", default=os.path.join(ROOT, "state", "previews", "latest"))
+    ap.add_argument("--samples", type=int, default=16)
+    ap.add_argument("--time-limit", type=float, default=120.0)
+    return ap.parse_args(argv)
+
+
+def load_json(name):
+    with open(os.path.join(ROOT, "data", name), "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def setup_cycles(scene, samples, time_limit):
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = samples
+    scene.cycles.use_denoising = True
+    if hasattr(scene.cycles, "time_limit"):
+        scene.cycles.time_limit = time_limit
+    scene.render.resolution_x = 640
+    scene.render.resolution_y = 360
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    try:
+        scene.view_settings.view_transform = "AgX"
+    except TypeError:
+        scene.view_settings.view_transform = "Filmic"
+
+
+def setup_sky_and_sun(scene, lighting):
+    preset = lighting["presets"][lighting["default"]]
+    world = scene.world or bpy.data.worlds.new("world")
+    scene.world = world
+    world.use_nodes = True
+    nodes = world.node_tree.nodes
+    bg = nodes.get("Background")
+    bg.inputs["Color"].default_value = (0.55, 0.72, 0.95, 1.0)
+    bg.inputs["Strength"].default_value = 0.8
+    sun_data = bpy.data.lights.new("sun", type="SUN")
+    sun_data.energy = preset["sun_strength"]
+    h = preset["sun_color"].lstrip("#")
+    sun_data.color = tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    sun = bpy.data.objects.new("sun", sun_data)
+    scene.collection.objects.link(sun)
+    el = math.radians(preset["sun_elevation_deg"])
+    az = math.radians(preset["sun_azimuth_deg"])
+    sun.rotation_euler = (math.pi / 2 - el, 0.0, math.pi / 2 - az + math.pi)
+    return sun
+
+
+def make_camera(scene, spec):
+    cam_data = bpy.data.cameras.new(spec["id"])
+    cam_data.lens = spec["lens_mm"]
+    cam_data.clip_end = 5000.0
+    cam = bpy.data.objects.new(spec["id"], cam_data)
+    scene.collection.objects.link(cam)
+    cam.location = Vector(spec["location"])
+    direction = Vector(spec["target"]) - cam.location
+    cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    return cam
+
+
+def render_previews(args):
+    bpy.ops.wm.open_mainfile(filepath=args.blend)
+    scene = bpy.context.scene
+    setup_cycles(scene, args.samples, args.time_limit)
+    setup_sky_and_sun(scene, load_json("lighting.json"))
+    os.makedirs(args.outdir, exist_ok=True)
+    written = []
+    for spec in load_json("layout.json")["preview_cameras"]:
+        scene.camera = make_camera(scene, spec)
+        scene.render.filepath = os.path.join(args.outdir, f"{spec['id']}.png")
+        bpy.ops.render.render(write_still=True)
+        written.append(scene.render.filepath)
+    print("[preview] wrote " + ", ".join(written))
+    return written
+
+
+if __name__ == "__main__":
+    render_previews(parse_args())

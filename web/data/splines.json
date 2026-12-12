@@ -1,0 +1,6 @@
+{
+  "note": "Shared splines for Blender (cinematic) and three.js (tour + ride mode). Points in metres, Blender axes.",
+  "tour": {"id": "tour", "closed": true, "points": []},
+  "coasters": [],
+  "boat_channels": []
+}

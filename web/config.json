@@ -1,0 +1,10 @@
+{
+  "title": "Brick Park 3D",
+  "data_base": "data/",
+  "assets": {
+    "initial": ["assets/park.glb"],
+    "zones": {}
+  },
+  "panos": {},
+  "credits": ["© OpenStreetMap contributors (ODbL)"]
+}

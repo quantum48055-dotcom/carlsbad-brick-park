@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brick Park 3D</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #9cc3e6; overflow: hidden; font-family: system-ui, sans-serif; }
+    #app { position: fixed; inset: 0; }
+    #loader { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 14px; }
+    #credit { position: fixed; right: 8px; bottom: 6px; color: #fff; font-size: 11px; opacity: 0.85; text-shadow: 0 1px 2px #0006; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="loader">Loading…</div>
+  <div id="credit"></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "units": "metres, 1 unit = 1 m, +X east, +Y north, +Z up (Blender); three.js uses +Y up, -Z north",
+  "site": {
+    "centre_lat": 33.12667,
+    "centre_lon": -117.31111,
+    "area_acres_approx": 128,
+    "note": "Site reference only. Verified and extended in loop 2 from OpenStreetMap (ODbL). Coastal hills, ocean to the west."
+  },
+  "origin": {"lat": 33.12667, "lon": -117.31111, "projection": "local ENU tangent plane"},
+  "extent_m": {"half_x": 450, "half_y": 450},
+  "zones_count": 11,
+  "stud_pitch_m": 0.2,
+  "plate_height_m": 0.08,
+  "brick_height_m": 0.24,
+  "preview_cameras": [
+    {"id": "cam1", "name": "overview_sw", "location": [-520, -520, 380], "target": [0, 0, 0], "lens_mm": 35},
+    {"id": "cam2", "name": "low_west", "location": [-300, 40, 60], "target": [0, 0, 10], "lens_mm": 28},
+    {"id": "cam3", "name": "top_down", "location": [0, -1, 1100], "target": [0, 0, 0], "lens_mm": 35}
+  ],
+  "credits": ["© OpenStreetMap contributors (ODbL)"]
+}

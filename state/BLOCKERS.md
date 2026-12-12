@@ -1,0 +1,11 @@
+# Blockers
+
+Logged once; never spend two loops on the same failure. Fallback in brackets.
+
+| Loop | Blocker | Alternative tried | Result / fallback |
+|---|---|---|---|
+| 01 | download.blender.org refused by this environment's network | pip `bpy` 5.3.1 | works; build runs as `python3 build/build_scene.py` |
+| 01 | Playwright browser CDN refused | npm `@sparticuz/chromium` (Chromium in the npm tarball) | works; SwiftShader WebGL2 OK, G2 is a real headless check |
+| 01 | cdn.jsdelivr.net refused (three.js CDN) | three from npm, vendored in `web/vendor` | works; import map points to local files |
+| 01 | overpass-api.de and epqs.nationalmap.gov (USGS point elevation) refused | not tried further (loop 2's job) | loop 2: try one other OSM/elevation source, else procedural hillside + hand-entered coarse footprint from public facts |
+| 01 | git tags refused by the git proxy on the sister project | not tried here | record kept loops as commit SHAs in STATE.json `kept_commits` |

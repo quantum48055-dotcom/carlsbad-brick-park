@@ -1,0 +1,13 @@
+{
+  "name": "carlsbad-brick-park",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Original brick-built theme park on real coastal terrain. Blender generator + three.js viewer.",
+  "type": "module",
+  "devDependencies": {
+    "@gltf-transform/cli": "4.5.1",
+    "@sparticuz/chromium": "158.0.1",
+    "playwright-core": "1.66.0",
+    "three": "0.170.0"
+  }
+}

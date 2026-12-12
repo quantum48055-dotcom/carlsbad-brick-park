@@ -1,0 +1,63 @@
+// Headless viewer probe (G2 + G3 runtime). Serves web/ on a local port, loads index.html in
+// Chromium with SwiftShader WebGL, records console errors and window.__metrics, and screenshots
+// the 3 preview cameras. Usage: node eval/probe.js <chromium_path|""> <out_dir> [width height]
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const WEB = path.join(ROOT, 'web');
+const [, , exePath = '', outDir = path.join(ROOT, 'out', 'eval'), w = '640', h = '360'] = process.argv;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2', '.bin': 'application/octet-stream' };
+
+function serve() {
+  const server = http.createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const file = path.join(WEB, rel === '/' ? 'index.html' : rel);
+    if (!file.startsWith(WEB) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+async function probe() {
+  fs.mkdirSync(outDir, { recursive: true });
+  const server = await serve();
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  const browser = await chromium.launch({
+    executablePath: exePath || undefined, headless: true,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-gl=angle', '--ignore-gpu-blocklist', '--no-sandbox'],
+  });
+  const page = await browser.newPage({ viewport: { width: +w, height: +h } });
+  const errors = []; const requests = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('requestfailed', (r) => errors.push(`requestfailed ${r.url()}`));
+  page.on('response', async (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); requests.push(r.url()); });
+  const t = Date.now();
+  await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+  let metrics = null;
+  try {
+    await page.waitForFunction(() => window.__metrics && window.__metrics.ready && window.__metrics.frames > 5, null, { timeout: 60000 });
+    metrics = await page.evaluate(() => window.__metrics);
+  } catch (e) { errors.push(`metrics timeout: ${e.message.split('\n')[0]}`); metrics = await page.evaluate(() => window.__metrics).catch(() => null); }
+  const shots = [];
+  const camCount = await page.evaluate(() => (window.__setCamera ? 3 : 0)).catch(() => 0);
+  for (let i = 0; i < camCount; i++) {
+    const id = await page.evaluate((k) => window.__setCamera(k), i);
+    await page.waitForTimeout(400);
+    const file = path.join(outDir, `viewer_${id}.png`);
+    await page.screenshot({ path: file });
+    shots.push(file);
+  }
+  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, screenshots: shots, requests: requests.length };
+  fs.writeFileSync(path.join(outDir, 'probe.json'), JSON.stringify(result, null, 2));
+  await browser.close(); server.close();
+  console.log(JSON.stringify({ errors: errors.length, calls: metrics?.calls, triangles: metrics?.triangles, load_ms: metrics?.load_ms }));
+}
+
+probe().catch((e) => { console.error(e); process.exit(1); });

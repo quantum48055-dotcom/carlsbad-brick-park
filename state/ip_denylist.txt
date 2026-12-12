@@ -1,0 +1,5 @@
+# IP denylist (case-insensitive substrings). Seeded in loop 1; loop 2 extends it from ref/brief.md
+# with sub-brands, land names, ride names and licensed characters. Never ships.
+lego
+duplo
+minifig

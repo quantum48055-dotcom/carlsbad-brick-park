@@ -1,0 +1,82 @@
+{
+  "note": "11 zones z01..z11. Original themes and names are assigned in loops 2 and P3; never reuse a real land or ride name.",
+  "zones": [
+    {
+      "id": "z01",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z02",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z03",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z04",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z05",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z06",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z07",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z08",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z09",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z10",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    },
+    {
+      "id": "z11",
+      "name": null,
+      "theme": null,
+      "boundary": [],
+      "hotspot": null
+    }
+  ]
+}

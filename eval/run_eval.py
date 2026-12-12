@@ -1,0 +1,285 @@
+"""Evaluator harness. Sees artifacts only (build log, metrics, GLB, web/, previews), never the
+Student's reasoning. Writes out/eval/metrics.json and prints a one-line summary.
+
+  python3 eval/run_eval.py [--loop N] [--visual state/eval_visual_NN.json]
+
+Gates (any fail → score 0): G1 build, G2 viewer, G3 web budget, G4 IP.
+Automatic sub-scores are conservative; the Evaluator may pass a visual review JSON
+({"visual_quality": 0-25, "visual_ip_ok": bool, "notes": [...]}) to set visual quality and the
+G4 visual check. Without it, visual quality is scored from previews existing only (unsure → low).
+"""
+import argparse
+import ast
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "out", "eval")
+
+# What ships or produces shipped content; scanned for denylist text.
+SCAN_TEXT_DIRS = ["web", "data", "build", "render", "colab"]
+SCAN_TEXT_FILES = ["ASSETS.md"]
+README_MAX_LINES = 1                        # README may name the reference site once (non-affiliation)
+# Filenames are scanned repo-wide except internal planning/research areas.
+FILENAME_SKIP = {".git", "node_modules", ".tools", "ref", "state"}
+TEXT_EXT = {".py", ".js", ".mjs", ".json", ".html", ".css", ".md", ".txt", ".ipynb", ".sh", ".csv", ".gltf", ".svg"}
+
+BUDGET = {"initial_mb": 10.0, "total_mb": 25.0, "draw_calls": 150, "tris": 1_500_000}
+
+
+def rel(p):
+    return os.path.relpath(p, ROOT)
+
+
+def load_json(path, default=None):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def load_denylist():
+    path = os.path.join(ROOT, "state", "ip_denylist.txt")
+    terms = []
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            t = line.split("#", 1)[0].strip().lower()
+            if t:
+                terms.append(t)
+    return terms
+
+
+def term_regex(terms):
+    if not terms:
+        return None
+    return re.compile("|".join(re.escape(t) for t in sorted(terms, key=len, reverse=True)), re.IGNORECASE)
+
+
+def walk_files(base, skip=()):
+    for dirpath, dirnames, filenames in os.walk(base):
+        dirnames[:] = [d for d in dirnames if d not in skip and not (dirpath == ROOT and d in skip)]
+        for fn in filenames:
+            yield os.path.join(dirpath, fn)
+
+
+def glb_json_text(path):
+    try:
+        with open(path, "rb") as f:
+            head = f.read(20)
+            if head[:4] != b"glTF":
+                return ""
+            chunk_len = struct.unpack("<I", head[12:16])[0]
+            return f.read(chunk_len).decode("utf-8", "ignore")
+    except OSError:
+        return ""
+
+
+def ip_scan():
+    terms = load_denylist()
+    rx = term_regex(terms)
+    hits = []
+    if rx is None:
+        return {"terms": 0, "hits": [], "note": "denylist empty"}
+    for d in SCAN_TEXT_DIRS:
+        for p in walk_files(os.path.join(ROOT, d)):
+            ext = os.path.splitext(p)[1].lower()
+            if "vendor" in p.split(os.sep):
+                continue  # third-party library code (three.js), not our content
+            text = ""
+            if ext in TEXT_EXT:
+                text = open(p, encoding="utf-8", errors="ignore").read()
+            elif ext == ".glb":
+                text = glb_json_text(p)
+            for m in rx.finditer(text):
+                hits.append({"file": rel(p), "kind": "text", "match": m.group(0)})
+    for f in SCAN_TEXT_FILES:
+        p = os.path.join(ROOT, f)
+        if os.path.exists(p):
+            for m in rx.finditer(open(p, encoding="utf-8", errors="ignore").read()):
+                hits.append({"file": f, "kind": "text", "match": m.group(0)})
+    readme = os.path.join(ROOT, "README.md")
+    if os.path.exists(readme):
+        lines = [ln for ln in open(readme, encoding="utf-8") if rx.search(ln)]
+        if len(lines) > README_MAX_LINES:
+            hits.append({"file": "README.md", "kind": "readme", "match": f"{len(lines)} lines name the reference"})
+    for p in walk_files(ROOT, skip=FILENAME_SKIP):
+        if rx.search(rel(p)):
+            hits.append({"file": rel(p), "kind": "filename", "match": rx.search(rel(p)).group(0)})
+    assets_md = os.path.join(ROOT, "ASSETS.md")
+    return {"terms": len(terms), "hits": hits, "assets_md": os.path.exists(assets_md)}
+
+
+def gate_build():
+    log_path = os.path.join(ROOT, "out", "build.log")
+    log = open(log_path, encoding="utf-8", errors="ignore").read() if os.path.exists(log_path) else ""
+    metrics = load_json(os.path.join(ROOT, "out", "build_metrics.json"), {})
+    ok = bool(log) and "Traceback" not in log and "== build.sh ok" in log and os.path.exists(os.path.join(ROOT, "out", "park_raw.glb"))
+    return {"pass": ok, "log_bytes": len(log), "traceback": "Traceback" in log, "metrics": metrics}
+
+
+def gate_viewer():
+    versions = load_json(os.path.join(ROOT, "state", "versions.json"), {})
+    chrome = versions.get("chromium_path", "")
+    mode = versions.get("chromium_mode", "none")
+    if mode == "none":
+        return static_viewer_check()
+    try:
+        proc = subprocess.run(["node", os.path.join(ROOT, "eval", "probe.js"), chrome, OUT],
+                              cwd=ROOT, capture_output=True, text=True, timeout=180)
+    except subprocess.TimeoutExpired:
+        return {"pass": False, "mode": mode, "error": "probe timeout"}
+    probe = load_json(os.path.join(OUT, "probe.json"), {})
+    ok = proc.returncode == 0 and probe.get("metrics", {}) and probe["metrics"].get("ready") and not probe.get("console_errors")
+    return {"pass": bool(ok), "mode": mode, "probe": probe, "stderr": proc.stderr[-800:]}
+
+
+def static_viewer_check():
+    """Fallback when no headless Chromium: syntax-check JS, verify config references exist."""
+    problems = []
+    web = os.path.join(ROOT, "web")
+    for js in ("main.js",):
+        r = subprocess.run(["node", "--check", os.path.join(web, js)], capture_output=True, text=True)
+        if r.returncode:
+            problems.append(f"{js}: {r.stderr.strip()[:200]}")
+    cfg = load_json(os.path.join(web, "config.json"))
+    if cfg is None:
+        problems.append("config.json missing or invalid")
+    else:
+        for u in cfg.get("assets", {}).get("initial", []):
+            if not os.path.exists(os.path.join(web, u)):
+                problems.append(f"missing asset {u}")
+    return {"pass": not problems, "mode": "static", "problems": problems}
+
+
+def web_sizes():
+    web = os.path.join(ROOT, "web")
+    cfg = load_json(os.path.join(web, "config.json"), {})
+    total = sum(os.path.getsize(p) for p in walk_files(web))
+    zone_assets = set()
+    for v in cfg.get("assets", {}).get("zones", {}).values():
+        zone_assets.update(v if isinstance(v, list) else [v])
+    panos = set(cfg.get("panos", {}).values()) if isinstance(cfg.get("panos"), dict) else set()
+    lazy = 0
+    for u in zone_assets | panos:
+        p = os.path.join(web, u)
+        if os.path.exists(p):
+            lazy += os.path.getsize(p)
+    return {"initial_mb": round((total - lazy) / 1e6, 3), "total_mb": round(total / 1e6, 3)}
+
+
+def gate_budget(viewer):
+    sizes = web_sizes()
+    m = (viewer.get("probe") or {}).get("metrics") or {}
+    calls, tris = m.get("calls"), m.get("triangles")
+    checks = {
+        "initial": sizes["initial_mb"] <= BUDGET["initial_mb"],
+        "total": sizes["total_mb"] <= BUDGET["total_mb"],
+        "draw_calls": calls is None or calls <= BUDGET["draw_calls"],
+        "tris": tris is None or tris <= BUDGET["tris"],
+    }
+    return {"pass": all(checks.values()), "checks": checks, **sizes, "draw_calls": calls, "tris": tris}
+
+
+def classes_in(dirs):
+    found = []
+    for d in dirs:
+        for p in walk_files(os.path.join(ROOT, d)):
+            if p.endswith(".py"):
+                try:
+                    tree = ast.parse(open(p, encoding="utf-8").read())
+                except SyntaxError as e:
+                    found.append(f"{rel(p)}: syntax error {e.lineno}")
+                    continue
+                found += [f"{rel(p)}:{n.lineno} class {n.name}" for n in ast.walk(tree) if isinstance(n, ast.ClassDef)]
+    return found
+
+
+def score(gates, build_m, ip, visual):
+    """Conservative automatic rubric. Categories the build doesn't address yet score 0."""
+    if not all(g["pass"] for g in gates.values()):
+        return 0, {"note": "gate failed"}
+    layout = load_json(os.path.join(ROOT, "data", "layout.json"), {})
+    zones = load_json(os.path.join(ROOT, "data", "zones.json"), {}).get("zones", [])
+    splines = load_json(os.path.join(ROOT, "data", "splines.json"), {})
+    steps = build_m.get("steps", {})
+    # Site fidelity (25): data presence + built geometry per layer
+    site = 0
+    site += 3 if layout.get("site", {}).get("centre_lat") else 0
+    site += 4 if steps.get("terrain", {}).get("tris", 0) > 1000 else 0          # real terrain, not a flat tile
+    site += 4 if sum(1 for z in zones if z.get("boundary")) >= 11 else 0
+    site += 4 if steps.get("paths", {}).get("objects") else 0
+    site += 4 if layout.get("water") else 0
+    site += 3 if splines.get("coasters") else 0
+    site += 3 if layout.get("massing") else 0
+    # Brick craft (15)
+    bricks, floating = build_m.get("bricks", 0), build_m.get("floating_bricks", 0)
+    brick = 0 if bricks == 0 else (5 + (5 if floating == 0 else 0) + (5 if steps.get("brickify", {}).get("staggered") else 0))
+    # Visual quality (25): only from an Evaluator review; otherwise capped low
+    if visual and "visual_quality" in visual:
+        vis = max(0, min(25, int(visual["visual_quality"])))
+    else:
+        vis = 2 if os.path.exists(os.path.join(ROOT, "state", "previews", "latest", "cam1.png")) else 0
+    # Web experience (20)
+    probe_m = (gates["G2"].get("probe") or {}).get("metrics") or {}
+    web = 0
+    web += 4 if probe_m.get("ready") and probe_m.get("load_ms", 1e9) < 5000 else 0
+    web += 4 if splines.get("tour", {}).get("points") else 0
+    web += 4 if splines.get("coasters") else 0
+    web += 4 if any(z.get("hotspot") for z in zones) else 0
+    web += 4 if load_json(os.path.join(ROOT, "web", "config.json"), {}).get("panos") else 0
+    # Code health (15)
+    code = 0
+    code += 5 if not classes_in(["build", "render", "eval"]) else 0
+    code += 3 if os.path.exists(os.path.join(ROOT, "README.md")) else 0
+    code += 3 if ip.get("assets_md") else 0
+    code += 2 if os.path.exists(os.path.join(ROOT, "scripts", "bootstrap.sh")) else 0
+    code += 2 if os.path.exists(os.path.join(ROOT, "state", "versions.json")) else 0
+    parts = {"site_fidelity": site, "brick_craft": brick, "visual_quality": vis, "web_experience": web, "code_health": code}
+    return sum(parts.values()), parts
+
+
+def run(args):
+    os.makedirs(OUT, exist_ok=True)
+    visual = load_json(args.visual) if args.visual else None
+    g1 = gate_build()
+    g2 = gate_viewer()
+    g3 = gate_budget(g2)
+    ip = ip_scan()
+    g4_ok = not ip["hits"] and (visual is None or visual.get("visual_ip_ok", True))
+    gates = {"G1": g1, "G2": g2, "G3": g3, "G4": {"pass": g4_ok, **ip, "visual_checked": visual is not None}}
+    total, parts = score(gates, g1.get("metrics", {}), ip, visual)
+    bm = g1.get("metrics", {})
+    glb = os.path.join(ROOT, "web", "assets", "park.glb")
+    metrics = {
+        "loop": args.loop,
+        "score": total,
+        "parts": parts,
+        "gates": {k: v["pass"] for k, v in gates.items()},
+        "glb_mb": round(os.path.getsize(glb) / 1e6, 3) if os.path.exists(glb) else None,
+        "draw_calls": g3.get("draw_calls"),
+        "tris": g3.get("tris"),
+        "bricks": bm.get("bricks", 0),
+        "floating_bricks": bm.get("floating_bricks", 0),
+        "ip_hits": len(ip["hits"]),
+        "build_s": bm.get("build_s"),
+        "classes_found": classes_in(["build", "render", "eval"]),
+        "visual_review": visual,
+        "detail": gates,
+    }
+    with open(os.path.join(OUT, "metrics.json"), "w", encoding="utf-8") as f:
+        json.dump(metrics, f, indent=2)
+    gate_str = " ".join(f"{k}={'ok' if v else 'FAIL'}" for k, v in metrics["gates"].items())
+    print(f"[eval] score={total} {gate_str} parts={parts} ip_hits={metrics['ip_hits']}")
+    return 0 if all(metrics["gates"].values()) else 1
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--loop", type=int, default=None)
+    ap.add_argument("--visual", default=None)
+    sys.exit(run(ap.parse_args()))
