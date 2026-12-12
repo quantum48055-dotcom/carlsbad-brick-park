@@ -1,1 +1,2 @@
 loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,bricks,floating_bricks,ip_hits,build_s,notes
+1,P0,"repo layout, bootstrap, state, eval harness with IP scan",25,G1:ok G2:ok G3:ok G4:ok,KEEP,0.002,2,14,0,0,0,0.15,"pip bpy 5.3.1 (official build refused); headless Chromium via npm @sparticuz/chromium, real G2; placeholder flat tile"
