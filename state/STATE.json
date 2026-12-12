@@ -1,0 +1,12 @@
+{
+  "loop": 1,
+  "loop_budget": 50,
+  "phase": "P0",
+  "last_kept": null,
+  "last_kept_commit": null,
+  "best": null,
+  "best_commit": null,
+  "kept_commits": {},
+  "lock": {"loop": 1, "started_utc": "2026-12-12T23:08:02Z"},
+  "next_hint": "Loop 1: repo layout, bootstrap, state, eval harness with IP scan"
+}
