@@ -1,0 +1,27 @@
+{
+  "visual_quality": 3,
+  "visual_ip_ok": true,
+  "acceptance": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false,
+    "5": true
+  },
+  "notes": [
+    "G4 visual: all 6 images checked. Only content is a flat green tile and one plain red box marker (cam1 / viewer_cam1, region x140-152 y95-102, zoomed 8x): no studs, no lettering, no logo or wordmark, no figure, nothing resembling the real park. Only text is the OSM credit (viewer_cam*, bottom-right). visual_ip_ok = true.",
+    "cam1 / viewer_cam1 / cam2 / viewer_cam2 / cam3 / viewer_cam3, whole frame: no bricks and no ABS-plastic material anywhere; the tile is an untextured flat green plane (-8, ABS look absent).",
+    "cam1 + viewer_cam1, whole frame: no scale cues; the only object, the 16 m north marker, is about 6 px wide at the far edge (x140-152 y95-102). The scene's scale can't be read (-4).",
+    "cam1 + viewer_cam1, top edge (y50-135): the tile's hard edges float against empty sky. No horizon, Pacific or surrounding land, so the site reads as a floating card (-3).",
+    "cam1, left half (x0-260 y100-360): a broad specular wash turns the green ground almost grey. viewer_cam2, centre-right (x280-600 y140-360): a large blown-out specular hotspot. The ground's specular and roughness read as glossy, not grass (-2).",
+    "cam1 vs viewer_cam1, whole frame: Blender and three.js lighting don't match. Cause found in render/preview.py setup_sky_and_sun: rotation z = pi/2 - az + pi puts the Cycles sun at about 20 deg azimuth, while web/main.js puts it at 110 deg as lighting.json says. It should be pi - az (-2).",
+    "cam1/cam2/cam3 vs viewer_cam1/2/3, sky + ground: the Cycles sky renders desaturated grey (~#a8b0b8) and the viewer sky light blue (#9cc3e6). The viewer ground is a much darker green. Both sky colours are hardcoded rather than coming from lighting.json, so there is no AgX/exposure parity (-2).",
+    "cam3 + viewer_cam3, top/bottom edges: the 900 m tile is cropped north-south, the side bands (x0-65, x575-640) are empty sky, and the north marker at y=430 m is out of frame. cam2/viewer_cam2: marker out of frame. The fixed cameras don't frame the site (-1).",
+    "No rendering artifacts seen: no z-fighting, floaters, black faces or stretched UVs. The Cycles 16 spp + denoise output is clean. This is the only sub-criterion that earns points.",
+    "Acceptance 1 (judged from artifacts, not timed): state/versions.json was written 2026-12-12T23:09:35Z, 93 s after the loop lock (23:08:02Z), with every tool resolved (pip-bpy 5.3.1, node, gltf-transform 4.5.1, three 0.170.0, sparticuz chromium). True, but I couldn't confirm it was a fresh clone (node_modules may have been cached).",
+    "Acceptance 2: out/park_raw.glb, web/assets/park.glb and out/build_metrics.json exist; out/build.log has no Traceback and ends '== build.sh ok'. The 3 previews are 640x360. Caveat: the last logged build ran without the '== previews' step, so the previews (23:11) come from the build before it (23:12). Same scene, so true. build.log also carries 2 'ERROR Draco/MeshOptimizer not available' lines from pip bpy. They are harmless but noisy.",
+    "Acceptance 3: out/eval/metrics.json has G1-G4 evaluated, G2 through real headless Chromium (mode sparticuz, 0 console errors), and a 0-100 score. True.",
+    "Acceptance 4: FALSE as recorded. out/eval/metrics.json reports ip_hits=2 (web/data/tmp_test.json 'Duplo', build/lego_test.py filename), G4=false, score 0. Neither file exists now; they look like a planted negative test that was cleaned up after the eval ran. A read-only call to eval/run_eval.ip_scan() on the current tree returns 0 hits, and README has exactly 1 matching line, which is allowed. The scanner works. The recorded result is stale, so run_eval.py must be re-run for this to pass.",
+    "Acceptance 5: classes_found = [] in metrics.json; I re-checked build/, render/, eval/ and scripts/ via run_eval.classes_in and found 0 classes. The check runs inside the eval. True."
+  ]
+}

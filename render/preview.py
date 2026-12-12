@@ -65,7 +65,7 @@ def setup_sky_and_sun(scene, lighting):
     scene.collection.objects.link(sun)
     el = math.radians(preset["sun_elevation_deg"])
     az = math.radians(preset["sun_azimuth_deg"])
-    sun.rotation_euler = (math.pi / 2 - el, 0.0, math.pi / 2 - az + math.pi)
+    sun.rotation_euler = (math.pi / 2 - el, 0.0, math.pi - az)  # azimuth clockwise from north
     return sun
 
 
