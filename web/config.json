@@ -8,5 +8,6 @@
     "zones": {}
   },
   "panos": {},
-  "credits": []
+  "credits": [],
+  "still_pixel_ratio": 2
 }

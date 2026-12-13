@@ -253,18 +253,60 @@ async function main() {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  let frames = 0, frameMs = 0, last = performance.now();
+  // Still-frame supersampling: while anything moves the renderer runs at the base pixel ratio; once
+  // the view has held still for a few frames it renders one frame at the still ratio (2x by default,
+  // MSAA on top) and then idles until the view changes, so interactive frame time is unchanged.
+  const baseRatio = Math.min(window.devicePixelRatio, 2);
+  const stillRatio = Math.max(baseRatio, config.still_pixel_ratio ?? 2);
+  const view = { prev: new Float64Array(32), still: 0, hq: false };
+  const viewChanged = () => {
+    const a = camera.matrixWorld.elements, b = camera.projectionMatrix.elements;
+    let moved = false;
+    for (let i = 0; i < 16; i++) {
+      if (Math.abs(a[i] - view.prev[i]) > 1e-6 || Math.abs(b[i] - view.prev[16 + i]) > 1e-9) moved = true;
+      view.prev[i] = a[i]; view.prev[16 + i] = b[i];
+    }
+    return moved;
+  };
+  const wake = () => { view.still = 0; view.hq = false; window.__metrics.hq = false; };
+  for (const hook of ['__setCamera', '__tour', '__ride']) {
+    const fn = window[hook];
+    window[hook] = (...args) => { wake(); return fn(...args); };
+  }
+  ['pointerdown', 'wheel', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
+  window.addEventListener('resize', wake);
+
+  let frames = 0, frameMs = 0, baseFrames = 0, hqFrames = 0, hqMs = 0, last = performance.now();
   renderer.setAnimationLoop(() => {
     const dt = Math.min(0.1, (performance.now() - last) / 1000);
     if (state.mode === 'tour') placeTour(state.paused ? 0 : dt);
     else if (state.mode === 'ride') placeRide(state.paused ? 0 : dt);
     else controls.update();
     sky.position.copy(camera.position);
-    renderer.render(scene, camera);
+    camera.updateMatrixWorld();
+    view.still = viewChanged() ? 0 : view.still + 1;
+    const now0 = performance.now();
+    if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; }
+    let rendered = 'none';
+    if (view.still < 3) { renderer.render(scene, camera); rendered = 'base'; }
+    else if (!view.hq) {
+      renderer.setPixelRatio(stillRatio);
+      renderer.render(scene, camera);
+      view.hq = true; rendered = 'hq';
+    }
     const now = performance.now();
-    frames += 1; frameMs += now - last; last = now;
+    frames += 1;
+    if (rendered === 'base') frameMs += now - last;
+    else if (rendered === 'hq') { hqFrames += 1; hqMs += now - now0; }
+    if (rendered === 'base') baseFrames += 1;
+    last = now;
     const info = renderer.info;
     Object.assign(window.__metrics, {
+      hq: view.hq,
+      pixel_ratio: renderer.getPixelRatio(),
+      still_pixel_ratio: stillRatio,
+      hq_frames: hqFrames,
+      hq_frame_ms: hqFrames ? +(hqMs / hqFrames).toFixed(2) : null,
       ready: true,
       load_ms: window.__metrics.load_ms ?? Math.round(now - t0),
       calls: info.render.calls,
@@ -272,7 +314,8 @@ async function main() {
       textures: info.memory.textures,
       geometries: info.memory.geometries,
       frames,
-      avg_frame_ms: +(frameMs / frames).toFixed(2),
+      avg_frame_ms: +(frameMs / Math.max(1, baseFrames)).toFixed(2),
+      idle_frames: frames - baseFrames - hqFrames,
       water_env: reflective,
       features: {
         tour: samples.length > 1 && tourLength > 0,
