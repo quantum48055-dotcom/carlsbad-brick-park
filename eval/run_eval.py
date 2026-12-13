@@ -365,6 +365,7 @@ def classes_in(dirs):
 def expected_counts(layout, zones, splines):
     """What each site build step must report as `count` before the scorer credits it."""
     return {
+        "site": (1 if layout.get("site_footprint") else 0) + (1 if layout.get("park_boundary") else 0),
         "zones": sum(1 for z in zones if z.get("boundary")),
         "paths": len((layout.get("paths") or {}).get("segments", [])),
         "water": 1 if layout.get("water", {}).get("lagoon") else 0,
@@ -425,7 +426,9 @@ def score(gates, build_m, ip, visual):
     # Site fidelity (25): data presence + built geometry per layer
     site = 0
     lay_ok = layout_checks()["pass"]          # layout data must be sane before any site credit
-    site += 3 if layout.get("site_footprint") and lay_ok and steps.get("site", {}).get("objects") else 0
+    site_built = (lay_ok and bool(steps.get("site", {}).get("objects"))
+                  and steps.get("site", {}).get("count") == expected_counts(layout, zones, splines).get("site"))
+    site += 3 if layout.get("site_footprint") and site_built else 0
     site += 4 if steps.get("terrain", {}).get("tris", 0) > 1000 else 0          # real terrain, not a flat tile
     # Data alone earns nothing here: each layer must also be built (build step reports objects).
     # ... and only when the step's reported count matches what the data asks for.

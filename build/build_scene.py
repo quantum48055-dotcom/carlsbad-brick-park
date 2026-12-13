@@ -17,6 +17,7 @@ import bpy  # noqa: E402
 import common  # noqa: E402
 import terrain  # noqa: E402
 import paths  # noqa: E402
+import site_outline  # noqa: E402
 import zones  # noqa: E402
 import massing  # noqa: E402
 import brickify  # noqa: E402
@@ -42,6 +43,7 @@ def build_steps():
         ("terrain", terrain.build_terrain),
         ("ocean", terrain.build_ocean),
         ("water", terrain.build_water),
+        ("site", site_outline.build_site),
         ("paths", paths.build_paths),
         ("zones", zones.build_zones),
         ("massing", massing.build_massing),

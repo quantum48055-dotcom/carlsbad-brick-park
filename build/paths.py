@@ -22,8 +22,10 @@ def resample(points, closed, step):
     return out
 
 
-def ribbon_rows(data, samples, closed, width, lift, colfun, across=4):
-    """Rows of `across + 1` vertices perpendicular to the polyline; z follows the built tile."""
+def ribbon_rows(data, samples, closed, width, lift, colfun, across=4, us=None):
+    """Rows of vertices perpendicular to the polyline; z follows the built tile. `us` (offsets in
+    [-0.5, 0.5] across the width) overrides the even `across` split, e.g. to fit a thin kerb band."""
+    us = us or [i / across - 0.5 for i in range(across + 1)]
     rows = []
     n = len(samples)
     for k, (x, y) in enumerate(samples):
@@ -33,8 +35,7 @@ def ribbon_rows(data, samples, closed, width, lift, colfun, across=4):
         L = math.hypot(tx, ty) or 1.0
         nx, ny = -ty / L, tx / L
         row = []
-        for i in range(across + 1):
-            u = i / across - 0.5
+        for u in us:
             px, py = x + nx * u * width, y + ny * u * width
             z = max(grid_height(data, px, py), height_at(data, px, py)) + lift
             row.append(((px, py, z), colfun(x, y, u)))
@@ -54,6 +55,10 @@ def rows_to_object(name, rows, closed, mat):
         a, b = k * m, ((k + 1) % nrow) * m
         faces += [(a + i, a + i + 1, b + i + 1, b + i) for i in range(m - 1)]
     mesh = bpy.data.meshes.new(name)
+    if faces:  # keep normals up whatever the travel direction (back faces render dark / get culled)
+        (x0, y0, _), (x1, y1, _), (x2, y2, _) = (verts[faces[0][0]], verts[faces[0][1]], verts[faces[0][2]])
+        if (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) < 0:
+            faces = [tuple(reversed(f)) for f in faces]
     mesh.from_pydata(verts, [], faces)
     attr = mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     for k, c in enumerate(cols):
@@ -95,10 +100,13 @@ def build_paths(data):
     step = spec.get("sample_m", 3.0)
     stats = {"over_lagoon": 0, "bridge_samples": 0, "samples": 0, "length_m": 0.0}
 
+    band = spec.get("edge_band", 0.06)          # kerb share of each half-width
+    us = [-0.5, -0.5 + band / 2, -0.25, 0.0, 0.25, 0.5 - band / 2, 0.5]
+
     def colfun(x, y, u):
         if any(point_in_poly(x, y, p) for p in water):
             return bridge
-        return edge if abs(u) > 0.4 else deck
+        return edge if abs(u) > 0.5 - band / 2 + 1e-6 else deck
 
     objs = []
     for seg in spec["segments"]:
@@ -109,11 +117,13 @@ def build_paths(data):
         stats["bridge_samples"] += sum(1 for x, y in samples if any(point_in_poly(x, y, p) for p in water))
         pts = seg["points"] + ([seg["points"][0]] if closed else [])
         stats["length_m"] += sum(math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]) for k in range(len(pts) - 1))
-        rows = ribbon_rows(data, samples, closed, seg.get("width_m", spec["width_m"]), spec.get("lift_m", 0.12), colfun)
+        rows = ribbon_rows(data, samples, closed, seg.get("width_m", spec["width_m"]),
+                           seg.get("lift_m", spec.get("lift_m", 0.12)), colfun, us=us)
         objs.append(rows_to_object(f"path_{seg['id']}", rows, closed, mat))
     tris = sum(2 * len(o.data.polygons) for o in objs)
     obj = join_objects(objs, "paths")
     link_object(obj, get_collection("paths"))
     stats["length_m"] = round(stats["length_m"], 1)
     return {"objects": [obj.name], "count": len(spec["segments"]), "tris": tris,
+            "lifts": sorted(s.get("lift_m", spec.get("lift_m", 0.12)) for s in spec["segments"]),
             "ring_closed": any(s.get("closed") for s in spec["segments"] if s["id"] == "ring"), **stats}
