@@ -3,3 +3,91 @@
 lego
 duplo
 minifig
+# --- loop 2: brand, sub-brands, licences ---
+legoland
+miniland
+ninjago
+technic
+bionicle
+mindstorms
+chima
+heartlake
+unikitty
+watevra
+waterva
+emmet
+star wars
+clone wars
+bob the builder
+clutch powers
+spellbreaker
+sea life
+merlin
+# --- land names (current + former) ---
+fun town
+castle hill
+imagination zone
+pirate shores
+land of adventure
+dino valley
+dino island
+explorer island
+explore village
+village green
+movie world
+lego galaxy
+block of fame
+playtown
+# --- rides ---
+coastersaurus
+galacticoaster
+dragon
+project x
+cargo ace
+coast cruise
+fairy tale brook
+pirate reef
+splash battle
+soak-n-sail
+soak n sail
+deep sea adventure
+aquazone
+wave racers
+orange rush
+build-a-raft
+build a raft
+splash out
+captain cranky
+disco drop
+flying adventure
+masters of flight
+beetle bounce
+driving school
+fire academy
+safari trek
+knights' tournament
+knights tournament
+sky cruiser
+kid power tower
+bionicle blaster
+lost kingdom
+dune raiders
+little dino trail
+maniac challenge
+build 'n test
+bricktacular
+# --- neighbouring attraction (backdrop only as generic flower bands) ---
+flower fields
+carlsbad ranch
+# --- loop 2 review: characters ---
+benny
+garmadon
+wyldstyle
+lord business
+president business
+vitruvius
+metalbeard
+sensei wu
+cragger
+makuta
+castle hotel
