@@ -1,11 +1,11 @@
 {
-  "loop": 9,
+  "loop": 10,
   "loop_budget": 50,
   "phase": "P1",
-  "last_kept": 82,
-  "last_kept_commit": "39a95c2",
-  "best": 82,
-  "best_commit": "39a95c2",
+  "last_kept": 83,
+  "last_kept_commit": "f3acf63",
+  "best": 83,
+  "best_commit": "f3acf63",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -14,11 +14,9 @@
     "05": "fd53930",
     "06": "4d21bff",
     "07": "ebc8ee3",
-    "08": "39a95c2"
+    "08": "39a95c2",
+    "09": "f3acf63"
   },
-  "lock": {
-    "loop": 9,
-    "set_utc": "2026-12-13T15:19:19Z"
-  },
-  "next_hint": "Loop 9 (P1 site): PENALTIES rank 1 \u2014 gap the park wall where it crosses the 4 massing footprints and cut a gate at the entrance spoke; give wall coping a dark top and widen the hedge so both read as built edges. Then rank 2/3 viewer aliasing and ride-view polish (lead car around the eye, thinner rails, more sides) if budget allows. Keep loop 3's tower look and scale (owner-approved). Coasters: scripts/gen_coasters.py rewrites splines.coasters only."
+  "lock": null,
+  "next_hint": "Loop 10 (last P1 site loop): PENALTIES rank 1 \u2014 finish the entrance edge: coping darker than the body (e.g. black cap on reddish_brown, split face/top vertices so colours don't blend), close the 2.6-3.0 m slots beside the gate piers, gap the footprint hedge on the entrance axis. Then rank 3 ride view (lead car around the eye, thinner 8-10-sided rails, ties under rails) and residual viewer aliasing (coaster lines min width). Report avg_frame_ms comparably (all ticks at load). Keep loop 3's tower look and scale (owner-approved)."
 }
