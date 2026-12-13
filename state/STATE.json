@@ -1,11 +1,11 @@
 {
-  "loop": 8,
+  "loop": 9,
   "loop_budget": 50,
   "phase": "P1",
-  "last_kept": 75,
-  "last_kept_commit": "ebc8ee3",
-  "best": 75,
-  "best_commit": "ebc8ee3",
+  "last_kept": 82,
+  "last_kept_commit": "39a95c2",
+  "best": 82,
+  "best_commit": "39a95c2",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -13,11 +13,9 @@
     "04": "1be461e",
     "05": "fd53930",
     "06": "4d21bff",
-    "07": "ebc8ee3"
+    "07": "ebc8ee3",
+    "08": "39a95c2"
   },
-  "lock": {
-    "loop": 8,
-    "set_at": "2026-12-13T10:19:20Z"
-  },
-  "next_hint": "Loop 8 (P1 site): PENALTIES rank 1 \u2014 per-coaster track tubes from splines.coasters on their footprints (rides step count = 4, clearance from paths) + a viewer ride mode (features.ride). Cheap add-on only if budget allows: gap the park wall at the 4 buildings and the entrance spoke. Keep loop 3's tower look and scale (owner-approved)."
+  "lock": null,
+  "next_hint": "Loop 9 (P1 site): PENALTIES rank 1 \u2014 gap the park wall where it crosses the 4 massing footprints and cut a gate at the entrance spoke; give wall coping a dark top and widen the hedge so both read as built edges. Then rank 2/3 viewer aliasing and ride-view polish (lead car around the eye, thinner rails, more sides) if budget allows. Keep loop 3's tower look and scale (owner-approved). Coasters: scripts/gen_coasters.py rewrites splines.coasters only."
 }
