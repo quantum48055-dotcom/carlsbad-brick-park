@@ -20,6 +20,7 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
   light and exposure come from `data/lighting.json`, same as the Cycles previews
 - `eval/` `run_eval.py` (gates G1–G4, IP scan, layout sanity checks, brick metrics, score), `probe.js` (headless viewer probe), `plan.py` (top-down SVG of the layout data)
 - `scripts/gen_layout.py` authors the site schematic into `data/layout.json`, `zones.json`, `splines.json` (seeded; edit and re-run, then the JSON is the source of truth)
+- `scripts/gen_coasters.py` rewrites only `splines.coasters`: four original coaster layouts fitted to their zone wedges (in-zone margin, path and water-ride clearance). The `rides` build step builds them; the viewer's Ride mode (`web/ride.js`) rides any of them with energy-based speed
 - `ref/` research notes; never shipped, excluded from the IP scan
 - `colab/` L4 notebook for final Cycles renders to Google Drive
 - `state/` loop state, logs, penalties, blockers, previews; `state/SPEC.md` is the run spec
