@@ -44,11 +44,50 @@
   "roughness": 0.92,
   "specular": 0.2,
   "lawn": "lime",
-  "lawn_mix": 0.22
+  "lawn_mix": 0.22,
+  "kerb": "dark_green"
  },
  "water": {
-  "ocean": "dark_blue",
+  "ocean": "blue",
   "roughness": 0.12,
-  "lagoon": "azure"
+  "lagoon": "azure",
+  "ocean_roughness": 0.3,
+  "ocean_specular": 0.25,
+  "ocean_env_intensity": 0.65
+ },
+ "massing": {
+  "roughness": 0.35,
+  "hotel": {
+   "body": "white",
+   "glass": "dark_blue",
+   "roof": "red",
+   "glass_frac": 0.4,
+   "roof_m": 1.0,
+   "roof_overhang_m": 0.6,
+   "sink_m": 0.5
+  },
+  "aquarium": {
+   "body": "medium_blue",
+   "glass": "azure",
+   "roof": "white",
+   "glass_frac": 0.3,
+   "roof_m": 1.2,
+   "roof_overhang_m": 0.8,
+   "sink_m": 0.5
+  },
+  "water_park": {
+   "deck": "sand",
+   "pool": "azure",
+   "towers": [
+    "yellow",
+    "orange",
+    "red"
+   ],
+   "tower_roof": "white",
+   "deck_m": 0.6,
+   "tower_half_m": 3.0,
+   "tower_step_m": 2.5,
+   "sink_m": 0.5
+  }
  }
 }

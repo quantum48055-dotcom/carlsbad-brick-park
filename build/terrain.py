@@ -269,6 +269,7 @@ def build_terrain(data):
     ys = [-hy + 2 * hy * j / n for j in range(n + 1)]
     tile = _grid_mesh("site_terrain", xs, ys, zfun, colour, skirt=t.get("skirt_m", 4.0))
     tile.data.materials.append(mat)
+    smooth_shade(tile)
     link_object(tile, coll)
 
     s = t["surround"]
@@ -308,7 +309,8 @@ def build_ocean(data):
     bpy.context.scene.collection.objects.link(obj)
     w = data["palette"].get("water", {})
     obj.data.materials.append(principled_material("ocean_water", data["palette"]["colors"][w.get("ocean", "dark_blue")],
-                                                  roughness=w.get("roughness", 0.12), specular=0.5))
+                                                  roughness=w.get("ocean_roughness", w.get("roughness", 0.12)),
+                                                  specular=w.get("ocean_specular", 0.5)))
     link_object(obj, coll)
     return {"objects": [obj.name], "tris": 2, "surround_west_x": s["min_x"]}
 
@@ -338,3 +340,29 @@ def build_water(data):
     return {"objects": [obj.name], "count": 1, "tris": n, "lagoon_level": round(level, 3),
             "lagoon_rim": round(rim, 3), "lagoon_floor": round(floor, 3),
             "level_ok": floor < level < rim}
+
+
+def surround_height(data, x, y):
+    """Upper envelope of the built surround mesh at (x, y): raw field at the 50 m grid nodes, max of
+    both quad triangulations (the exporter may pick either diagonal), never below the raw field."""
+    layout = data["layout"]
+    t = layout["terrain"]
+    s = t["surround"]
+    c = s["cell_m"]
+    i, j = math.floor((x - s["min_x"]) / c), math.floor((y - s["min_y"]) / c)
+    x0, y0 = s["min_x"] + i * c, s["min_y"] + j * c
+    u, v = (x - x0) / c, (y - y0) / c
+    a = raw_height(t, layout, x0, y0)
+    b = raw_height(t, layout, x0 + c, y0)
+    d = raw_height(t, layout, x0, y0 + c)
+    e = raw_height(t, layout, x0 + c, y0 + c)
+    tri1 = a + (b - a) * u + (d - a) * v if u + v <= 1 else e + (d - e) * (1 - u) + (b - e) * (1 - v)
+    tri2 = a + (b - a) * u + (e - b) * v if u >= v else a + (e - d) * u + (d - a) * v
+    return max(tri1, tri2, raw_height(t, layout, x, y))
+
+
+def smooth_shade(obj):
+    """Smooth-shade every face (works on Blender 4.x and 5.x; no operator context needed)."""
+    obj.data.polygons.foreach_set("use_smooth", [True] * len(obj.data.polygons))
+    obj.data.update()
+    return obj

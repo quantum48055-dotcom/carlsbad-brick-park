@@ -18,6 +18,7 @@ import common  # noqa: E402
 import terrain  # noqa: E402
 import paths  # noqa: E402
 import zones  # noqa: E402
+import massing  # noqa: E402
 import brickify  # noqa: E402
 import sculptures  # noqa: E402
 import rides  # noqa: E402
@@ -43,6 +44,7 @@ def build_steps():
         ("water", terrain.build_water),
         ("paths", paths.build_paths),
         ("zones", zones.build_zones),
+        ("massing", massing.build_massing),
         ("brickify", brickify.build_brickify),
         ("sculptures", sculptures.build_sculptures),
         ("rides", rides.build_rides),

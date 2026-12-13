@@ -66,7 +66,7 @@ function addSky(scene, sky) {
 
 // Water reflects the same sky gradient as the Cycles world, so ocean and lagoon tint match the
 // Cycles previews at grazing angles. Only materials named *water* get the env map.
-function applySkyReflections(renderer, scene, sky) {
+function applySkyReflections(renderer, scene, sky, water = {}) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const skyScene = new THREE.Scene();
   skyScene.add(skyDome(sky));
@@ -75,7 +75,7 @@ function applySkyReflections(renderer, scene, sky) {
   scene.traverse((o) => {
     if (o.isMesh && o.material && /water/i.test(o.material.name)) {
       o.material.envMap = env;
-      o.material.envMapIntensity = 1.0;
+      o.material.envMapIntensity = /ocean/i.test(o.material.name) ? (water.ocean_env_intensity ?? 1.0) : 1.0;
       o.material.needsUpdate = true;
       n += 1;
     }
@@ -102,7 +102,8 @@ function cameraSetter(camera, controls, specs) {
 async function main() {
   const config = await loadJSON('config.json');
   const base = config.data_base;
-  const [layout, lighting] = await Promise.all([loadJSON(base + 'layout.json'), loadJSON(base + 'lighting.json')]);
+  const [layout, lighting, palette] = await Promise.all(
+    ['layout.json', 'lighting.json', 'palette.json'].map((f) => loadJSON(base + f)));
 
   const renderer = makeRenderer(document.getElementById('app'));
   const scene = new THREE.Scene();
@@ -118,7 +119,7 @@ async function main() {
     const gltf = await loader.loadAsync(url);
     scene.add(gltf.scene);
   }
-  const reflective = applySkyReflections(renderer, scene, lighting.sky);
+  const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
   document.getElementById('credit').textContent = (config.credits || []).join(' · ');
   document.getElementById('loader').remove();
 
