@@ -100,7 +100,7 @@ def setup_sky_and_sun(scene, lighting):
 def make_camera(scene, spec):
     cam_data = bpy.data.cameras.new(spec["id"])
     cam_data.lens = spec["lens_mm"]
-    cam_data.clip_end = 20000.0
+    cam_data.clip_end = 80000.0
     cam_data.clip_start = 0.1
     cam = bpy.data.objects.new(spec["id"], cam_data)
     scene.collection.objects.link(cam)

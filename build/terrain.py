@@ -69,16 +69,87 @@ def raw_height(t, layout, x, y):
     return h
 
 
+def dist_to_poly_edge(x, y, poly):
+    best = 1e18
+    for i in range(len(poly)):
+        ax, ay = poly[i]
+        bx, by = poly[(i + 1) % len(poly)]
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 1e-12)))
+        best = min(best, math.hypot(x - ax - t * dx, y - ay - t * dy))
+    return best
+
+
+def poly_centroid(poly):
+    a = cx = cy = 0.0
+    for i in range(len(poly)):
+        x0, y0 = poly[i]
+        x1, y1 = poly[(i + 1) % len(poly)]
+        c = x0 * y1 - x1 * y0
+        a += c
+        cx += (x0 + x1) * c
+        cy += (y0 + y1) * c
+    a *= 0.5
+    return (cx / (6.0 * a), cy / (6.0 * a)) if abs(a) > 1e-9 else poly[0]
+
+
+_TERRACES = {}
+
+
+def zone_terraces(data):
+    """One flat terrace per zone (zones.json boundary): level = raw ground at the zone's area
+    centroid, rounded to layout.terrain.terraces.round_m. Cached per data dict."""
+    key = id(data)
+    if key not in _TERRACES:
+        layout = data["layout"]
+        t = layout["terrain"]
+        spec = t.get("terraces", {})
+        rnd = spec.get("round_m", 0.5)
+        out = []
+        for z in data["zones"]["zones"]:
+            b = z.get("boundary")
+            if not b:
+                continue
+            cx, cy = poly_centroid(b)
+            level = round(raw_height(t, layout, cx, cy) / rnd) * rnd
+            xs, ys = [p[0] for p in b], [p[1] for p in b]
+            out.append({"id": z["id"], "boundary": b, "level": level, "centroid": (cx, cy),
+                        "bbox": (min(xs), min(ys), max(xs), max(ys))})
+        _TERRACES[key] = out
+    return _TERRACES[key]
+
+
+def terrace_weight(data, x, y):
+    """(terrace, w): w = 1 deep inside a zone, easing to 0 at its boundary over terraces.blend_m."""
+    blend = data["layout"]["terrain"].get("terraces", {}).get("blend_m", 12.0)
+    for tz in zone_terraces(data):
+        x0, y0, x1, y1 = tz["bbox"]
+        if x0 <= x <= x1 and y0 <= y <= y1 and point_in_poly(x, y, tz["boundary"]):
+            d = dist_to_poly_edge(x, y, tz["boundary"])
+            return tz, (1.0 if d >= blend else _smooth(d / blend))
+    return None, 0.0
+
+
+def terraced_height(data, x, y):
+    layout = data["layout"]
+    h = raw_height(layout["terrain"], layout, x, y)
+    tz, w = terrace_weight(data, x, y)
+    if tz is not None:
+        h += (tz["level"] - h) * w
+    return h
+
+
 def height_at(data, x, y):
-    """Final ground height: raw field, graded pads (flat disc + smooth blend), lagoon basin."""
+    """Final ground height: raw field graded into zone terraces, pads (flat disc + smooth blend),
+    lagoon basin."""
     layout = data["layout"]
     t = layout["terrain"]
-    h = raw_height(t, layout, x, y)
+    h = terraced_height(data, x, y)
     for pad in t.get("pads", []):
         cx, cy = pad["centre"]
         d = math.hypot(x - cx, y - cy)
         if d < pad["radius"] + pad["blend"]:
-            target = raw_height(t, layout, cx, cy) + pad.get("offset", 0.0)
+            target = terraced_height(data, cx, cy) + pad.get("offset", 0.0)
             w = 1.0 if d <= pad["radius"] else 1.0 - _smooth((d - pad["radius"]) / pad["blend"])
             h = h + (target - h) * w
     lagoon = layout["water"].get("lagoon")
@@ -87,9 +158,24 @@ def height_at(data, x, y):
     return h
 
 
+def grid_height(data, x, y):
+    """Height of the built site tile (bilinear over its grid nodes), for draping ribbons on it."""
+    layout = data["layout"]
+    hx, hy = layout["extent_m"]["half_x"], layout["extent_m"]["half_y"]
+    n = int(round(2 * hx / layout["terrain"]["grid_m"]))
+    gx, gy = 2 * hx / n, 2 * hy / n
+    fi, fj = (x + hx) / gx, (y + hy) / gy
+    i, j = max(0, min(n - 1, math.floor(fi))), max(0, min(n - 1, math.floor(fj)))
+    tx, ty = fi - i, fj - j
+    x0, y0 = -hx + i * gx, -hy + j * gy
+    a, b = height_at(data, x0, y0), height_at(data, x0 + gx, y0)
+    c, d = height_at(data, x0, y0 + gy), height_at(data, x0 + gx, y0 + gy)
+    return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty
+
+
 # ---------- meshes ----------
 
-def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None):
+def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None, cut=None):
     """Regular grid → mesh with a per-corner colour attribute. Optional skirt on the border and
     optional `hide(x, y)` that drops interior vertices below the fine tile."""
     verts, cols = [], []
@@ -102,7 +188,8 @@ def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None):
             verts.append((x, y, z))
             cols.append(colfun(x, y, z))
     faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i)
-             for j in range(ny - 1) for i in range(nx - 1)]
+             for j in range(ny - 1) for i in range(nx - 1)
+             if not (cut and cut(0.5 * (xs[i] + xs[i + 1]), 0.5 * (ys[j] + ys[j + 1])))]
     if skirt > 0.0:
         ring = ([(i, 0) for i in range(nx)] + [(nx - 1, j) for j in range(1, ny)] +
                 [(i, ny - 1) for i in range(nx - 2, -1, -1)] + [(0, j) for j in range(ny - 2, 0, -1)])
@@ -128,18 +215,38 @@ def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None):
     return obj
 
 
+def _outward_nodes(lo, hi, far_lo, far_hi, first, growth):
+    """Grid nodes that hit the inner rectangle edges exactly and grow geometrically outward."""
+    nodes = [lo, hi]
+    for start, end, sgn in ((lo, far_lo, -1.0), (hi, far_hi, 1.0)):
+        v, cell = start, first
+        while (end - v) * sgn > 1e-6:
+            v = v + sgn * cell if (end - (v + sgn * cell)) * sgn > cell * 0.3 else end
+            nodes.append(v)
+            cell *= growth
+    return sorted(set(round(n, 3) for n in nodes))
+
+
 def _ground_colour(data, seed):
     pal = data["palette"]["colors"]
     g = data["palette"].get("ground", {})
     base = hex_to_rgba(pal[g.get("grass", "green")])
     dry = hex_to_rgba(pal[g.get("dry", "tan")])
     shore = hex_to_rgba(pal[g.get("shore", "sand")])
+    lawn = hex_to_rgba(pal[g.get("lawn", "lime")])
+    lawn_mix = g.get("lawn_mix", 0.22)
     coast_x = data["layout"]["water"]["ocean"]["edge_x"]
+    lagoon = data["layout"]["water"].get("lagoon")
 
     def colour(x, y, z):
         n = 0.5 + 0.5 * value_noise(x + 913.0, y - 377.0, 140.0, seed)
         k = 0.15 + 0.35 * n
         c = [base[i] + (dry[i] - base[i]) * k for i in range(3)]
+        tz, w = terrace_weight(data, x, y) if abs(x) < 460 and abs(y) < 460 else (None, 0.0)
+        if tz is not None:  # mown terrace lawns; rims keep the drier hillside tone
+            c = [c[i] + (lawn[i] - c[i]) * lawn_mix * w for i in range(3)]
+        if lagoon and point_in_poly(x, y, lagoon["outline"]):
+            c = [shore[i] * 0.8 for i in range(3)]
         if x < coast_x + 140.0:
             s = _smooth(max(0.0, min(1.0, (coast_x + 140.0 - x) / 120.0)))
             c = [c[i] + (shore[i] - c[i]) * s for i in range(3)]
@@ -172,8 +279,19 @@ def build_terrain(data):
     sur.data.materials.append(mat)
     link_object(sur, coll)
 
-    tris = sum(2 * (len(o.data.polygons)) for o in (tile, sur))
-    return {"objects": [tile.name, sur.name], "tris": tris, "grid_m": round(2 * hx / n, 3)}
+    objs = [tile, sur]
+    far = t.get("far_ring")
+    if far:  # coarse inland/coastal ring out to the horizon so no camera sees past the ground
+        fx = _outward_nodes(s["min_x"], s["max_x"], far["min_x"], far["max_x"], far["first_cell_m"], far["growth"])
+        fy = _outward_nodes(s["min_y"], s["max_y"], far["min_y"], far["max_y"], far["first_cell_m"], far["growth"])
+        inner = lambda x, y: s["min_x"] < x < s["max_x"] and s["min_y"] < y < s["max_y"]  # noqa: E731
+        ring = _grid_mesh("far_terrain", fx, fy, lambda x, y: raw_height(t, layout, x, y), colour, cut=inner)
+        ring.data.materials.append(mat)
+        link_object(ring, coll)
+        objs.append(ring)
+    tris = sum(2 * (len(o.data.polygons)) for o in objs)
+    return {"objects": [o.name for o in objs], "tris": tris, "grid_m": round(2 * hx / n, 3),
+            "terraces": len(zone_terraces(data))}
 
 
 def build_ocean(data):
@@ -182,7 +300,7 @@ def build_ocean(data):
     s = data["layout"]["terrain"]["surround"]
     coll = get_collection("water")
     x0, x1 = ocean.get("far_x", -12000.0), ocean["edge_x"] + 300.0
-    y0, y1 = -12000.0, 12000.0
+    y0, y1 = -ocean.get("half_y", 12000.0), ocean.get("half_y", 12000.0)
     z = ocean["level_z"]
     mesh = bpy.data.meshes.new("ocean")
     mesh.from_pydata([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [], [(0, 1, 2, 3)])
@@ -193,3 +311,30 @@ def build_ocean(data):
                                                   roughness=w.get("roughness", 0.12), specular=0.5))
     link_object(obj, coll)
     return {"objects": [obj.name], "tris": 2, "surround_west_x": s["min_x"]}
+
+
+def build_water(data):
+    """Inland water bodies: the lagoon surface (layout.water.lagoon) sits water.surface_below_rim_m
+    under the lowest rim ground, above the basin floor. Fan-triangulated outline."""
+    lagoon = data["layout"]["water"].get("lagoon")
+    if not lagoon:
+        return {"objects": [], "count": 0, "tris": 0}
+    outline = lagoon["outline"]
+    rim = min(terraced_height(data, x, y) for x, y in outline)
+    level = rim - lagoon.get("surface_below_rim_m", 0.3)
+    cx, cy = poly_centroid(outline)
+    floor = height_at(data, cx, cy)
+    verts = [(cx, cy, level)] + [(x, y, level) for x, y in outline]
+    n = len(outline)
+    faces = [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)]
+    mesh = bpy.data.meshes.new("lagoon_water")
+    mesh.from_pydata(verts, [], faces)
+    obj = bpy.data.objects.new("lagoon_water", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    w = data["palette"].get("water", {})
+    obj.data.materials.append(principled_material("lagoon_water", data["palette"]["colors"][w.get("lagoon", "azure")],
+                                                  roughness=w.get("roughness", 0.12), specular=0.5))
+    link_object(obj, get_collection("water"))
+    return {"objects": [obj.name], "count": 1, "tris": n, "lagoon_level": round(level, 3),
+            "lagoon_rim": round(rim, 3), "lagoon_floor": round(floor, 3),
+            "level_ok": floor < level < rim}

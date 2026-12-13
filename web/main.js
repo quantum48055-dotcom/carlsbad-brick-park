@@ -17,7 +17,7 @@ async function loadJSON(url) {
 }
 
 function makeRenderer(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -40,7 +40,7 @@ function addLights(scene, lighting) {
 
 // Sky dome with the same gradient as the Cycles world (render/preview.py): horizon → zenith by
 // view elevation ** exponent, tone-mapped (AgX) like the rest of the scene.
-function addSky(scene, sky) {
+function skyDome(sky) {
   const geo = new THREE.SphereGeometry(15000, 48, 24);
   const horizon = new THREE.Color(sky.horizon), zenith = new THREE.Color(sky.zenith);
   const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), c = new THREE.Color();
@@ -55,8 +55,33 @@ function addSky(scene, sky) {
   dome.name = 'sky_dome';
   dome.renderOrder = -1;
   dome.frustumCulled = false;
+  return dome;
+}
+
+function addSky(scene, sky) {
+  const dome = skyDome(sky);
   scene.add(dome);
   return dome;
+}
+
+// Water reflects the same sky gradient as the Cycles world, so ocean and lagoon tint match the
+// Cycles previews at grazing angles. Only materials named *water* get the env map.
+function applySkyReflections(renderer, scene, sky) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const skyScene = new THREE.Scene();
+  skyScene.add(skyDome(sky));
+  const env = pmrem.fromScene(skyScene, 0, 0.1, 20000).texture;
+  let n = 0;
+  scene.traverse((o) => {
+    if (o.isMesh && o.material && /water/i.test(o.material.name)) {
+      o.material.envMap = env;
+      o.material.envMapIntensity = 1.0;
+      o.material.needsUpdate = true;
+      n += 1;
+    }
+  });
+  pmrem.dispose();
+  return n;
 }
 
 function cameraSetter(camera, controls, specs) {
@@ -81,7 +106,7 @@ async function main() {
 
   const renderer = makeRenderer(document.getElementById('app'));
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 30000);
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 80000);
   renderer.toneMappingExposure = Math.pow(2, lighting.exposure ?? 0);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -93,6 +118,7 @@ async function main() {
     const gltf = await loader.loadAsync(url);
     scene.add(gltf.scene);
   }
+  const reflective = applySkyReflections(renderer, scene, lighting.sky);
   document.getElementById('credit').textContent = (config.credits || []).join(' · ');
   document.getElementById('loader').remove();
 
@@ -122,6 +148,7 @@ async function main() {
       geometries: info.memory.geometries,
       frames,
       avg_frame_ms: +(frameMs / frames).toFixed(2),
+      water_env: reflective,
     });
   });
 }
