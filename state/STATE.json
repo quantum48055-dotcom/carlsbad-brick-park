@@ -11,6 +11,9 @@
     "02": "d697f5d",
     "03": "399a9c7"
   },
-  "lock": null,
+  "lock": {
+    "loop": 4,
+    "set_utc": "2026-12-13T02:19:16Z"
+  },
   "next_hint": "Loop 4 (P1 site): build zone boundaries as graded terraces (pads per zone from zones.json) plus the lagoon water surface and a path ring, each build step reporting counts that match the data. Cheap fixes first (PENALTIES 1-3): oblique cam3 toward the Pacific, extend ocean/surround to remove the void wedge in cam1, ocean colour parity. Test form lives at layout.test_form (z01 pad)."
 }
