@@ -34,7 +34,29 @@ function addLights(scene, lighting) {
   // azimuth measured clockwise from north in the Blender ground plane
   sun.position.copy(blenderToThree([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]).multiplyScalar(1000));
   scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0xbfdcff, 0x3a5a3a, 0.9));
+  const hemi = lighting.hemisphere;
+  scene.add(new THREE.HemisphereLight(new THREE.Color(hemi.sky), new THREE.Color(hemi.ground), hemi.intensity));
+}
+
+// Sky dome with the same gradient as the Cycles world (render/preview.py): horizon → zenith by
+// view elevation ** exponent, tone-mapped (AgX) like the rest of the scene.
+function addSky(scene, sky) {
+  const geo = new THREE.SphereGeometry(15000, 48, 24);
+  const horizon = new THREE.Color(sky.horizon), zenith = new THREE.Color(sky.zenith);
+  const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const up = Math.max(0, pos.getY(i) / 15000);
+    c.copy(horizon).lerp(zenith, Math.pow(up, sky.exponent)).multiplyScalar(sky.strength);
+    cols.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false });
+  const dome = new THREE.Mesh(geo, mat);
+  dome.name = 'sky_dome';
+  dome.renderOrder = -1;
+  dome.frustumCulled = false;
+  scene.add(dome);
+  return dome;
 }
 
 function cameraSetter(camera, controls, specs) {
@@ -59,18 +81,19 @@ async function main() {
 
   const renderer = makeRenderer(document.getElementById('app'));
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9cc3e6);
-  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 6000);
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 30000);
+  renderer.toneMappingExposure = Math.pow(2, lighting.exposure ?? 0);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   addLights(scene, lighting);
+  const sky = addSky(scene, lighting.sky);
 
   const loader = new GLTFLoader();
   for (const url of config.assets.initial) {
     const gltf = await loader.loadAsync(url);
     scene.add(gltf.scene);
   }
-  document.getElementById('credit').textContent = config.credits.join(' · ');
+  document.getElementById('credit').textContent = (config.credits || []).join(' · ');
   document.getElementById('loader').remove();
 
   window.__setCamera = cameraSetter(camera, controls, layout.preview_cameras);
@@ -85,6 +108,7 @@ async function main() {
   let frames = 0, frameMs = 0, last = performance.now();
   renderer.setAnimationLoop(() => {
     controls.update();
+    sky.position.copy(camera.position);
     renderer.render(scene, camera);
     const now = performance.now();
     frames += 1; frameMs += now - last; last = now;

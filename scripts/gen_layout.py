@@ -164,11 +164,15 @@ def build():
                   {"centre": [380, -260], "radius": 220, "height": 15}],
         "noise_amp_m": 2.5, "noise_scale_m": 90.0,
         "pad_flatten": "zones are graded to terraces; lagoon level = local ground - 1.2 m",
+        "pads": [{"id": "z01_test_form", "centre": [0.0, -185.0], "radius": 16.0, "blend": 24.0, "offset": 0.0}],
+        "skirt_m": 4.0, "east_rise": 0.02,
+        "surround": {"min_x": -2500.0, "max_x": 1800.0, "min_y": -1800.0, "max_y": 1800.0, "cell_m": 50.0,
+                     "note": "coarse terrain around the site tile, falling to sea level at ocean.edge_x; grid nodes land on the tile edge"},
     }
     layout["water"] = {
         "lagoon": {"zone": "z04", "outline": ellipse_ring(LAGOON["cx"], LAGOON["cy"], LAGOON["a"], LAGOON["b"], 32),
                    "area_m2": round(math.pi * LAGOON["a"] * LAGOON["b"]), "depth_m": 1.2},
-        "ocean": {"edge_x": -2100.0, "level_z": 0.0, "note": "Pacific backdrop plane west of the coast road"},
+        "ocean": {"edge_x": -2100.0, "level_z": 0.0, "far_x": -12000.0, "note": "Pacific backdrop plane west of the coast road"},
     }
     layout["water_rides"] = water_rides
     layout["massing"] = [

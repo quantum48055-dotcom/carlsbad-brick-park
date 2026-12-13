@@ -23,33 +23,33 @@
  "preview_cameras": [
   {
    "id": "cam1",
-   "name": "overview_sw",
+   "name": "overview_east_to_pacific",
    "location": [
-    -520,
-    -520,
-    380
+    720.0,
+    -640.0,
+    330.0
    ],
    "target": [
-    0,
-    0,
-    0
+    -160.0,
+    40.0,
+    20.0
    ],
    "lens_mm": 35
   },
   {
    "id": "cam2",
-   "name": "low_west",
+   "name": "test_form_closeup",
    "location": [
-    -300,
-    40,
-    60
+    -11.5,
+    -206.0,
+    54.5
    ],
    "target": [
-    0,
-    0,
-    10
+    0.0,
+    -185.0,
+    56.8
    ],
-   "lens_mm": 28
+   "lens_mm": 35
   },
   {
    "id": "cam3",
@@ -57,12 +57,12 @@
    "location": [
     0,
     -1,
-    1100
+    1500
    ],
    "target": [
     0,
     0,
-    0
+    40
    ],
    "lens_mm": 35
   }
@@ -469,7 +469,29 @@
   ],
   "noise_amp_m": 2.5,
   "noise_scale_m": 90.0,
-  "pad_flatten": "zones are graded to terraces; lagoon level = local ground - 1.2 m"
+  "pad_flatten": "zones are graded to terraces; lagoon level = local ground - 1.2 m",
+  "pads": [
+   {
+    "id": "z01_test_form",
+    "centre": [
+     0.0,
+     -185.0
+    ],
+    "radius": 16.0,
+    "blend": 24.0,
+    "offset": 0.0
+   }
+  ],
+  "skirt_m": 4.0,
+  "east_rise": 0.02,
+  "surround": {
+   "min_x": -2500.0,
+   "max_x": 1800.0,
+   "min_y": -1800.0,
+   "max_y": 1800.0,
+   "cell_m": 50.0,
+   "note": "coarse terrain around the site tile, falling to sea level at ocean.edge_x; grid nodes land on the tile edge"
+  }
  },
  "water": {
   "lagoon": {
@@ -610,6 +632,7 @@
   "ocean": {
    "edge_x": -2100.0,
    "level_z": 0.0,
+   "far_x": -12000.0,
    "note": "Pacific backdrop plane west of the coast road"
   }
  },
@@ -999,6 +1022,60 @@
     "magenta",
     "coral"
    ]
+  }
+ },
+ "test_form": {
+  "id": "z01_clock_tower",
+  "zone": "z01",
+  "centre": [
+   0.0,
+   -185.0
+  ],
+  "note": "Loop 3 walking-skeleton form: original brick clock-tower massing on the Arrival Terrace pad.",
+  "size_studs": 24,
+  "wall_layers": 30,
+  "roof_layers": 13,
+  "roof_overhang": 1,
+  "finial_layers": 4,
+  "plinth_layers": 2,
+  "band_layers": [
+   11,
+   12,
+   21
+  ],
+  "door": {
+   "width": 6,
+   "height": 12,
+   "depth": 3
+  },
+  "window": {
+   "width": 4,
+   "height": 5,
+   "z0": 15,
+   "depth": 1
+  },
+  "clock": {
+   "size": 8,
+   "z0": 21
+  },
+  "shell_thickness": 2,
+  "max_aligned_seam_ratio": 0.3,
+  "embed_m": 0.05,
+  "seam_gap_m": 0.004,
+  "stud_segments": 12,
+  "stud_radius_frac": 0.3,
+  "stud_height_frac": 0.18,
+  "colours": {
+   "wall": "sand",
+   "plinth": "dark_grey",
+   "band": "azure",
+   "quoin": "white",
+   "trim": "white",
+   "dial": "white",
+   "dial_rim": "dark_blue",
+   "dial_hand": "black",
+   "roof": "red",
+   "finial": "yellow"
   }
  }
 }

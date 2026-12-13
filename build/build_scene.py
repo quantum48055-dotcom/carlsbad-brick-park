@@ -39,7 +39,7 @@ def parse_args():
 def build_steps():
     return [
         ("terrain", terrain.build_terrain),
-        ("north_marker", terrain.build_north_marker),
+        ("ocean", terrain.build_ocean),
         ("paths", paths.build_paths),
         ("zones", zones.build_zones),
         ("brickify", brickify.build_brickify),

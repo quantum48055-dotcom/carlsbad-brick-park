@@ -48,15 +48,43 @@ def setup_cycles(scene, samples, time_limit):
         scene.view_settings.view_transform = "Filmic"
 
 
+def hex_lin(hex_str):
+    h = hex_str.lstrip("#")
+    srgb = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
+
+
+def setup_world_sky(world, sky):
+    """Vertical gradient (horizon → zenith by view elevation ** exponent), same formula as the
+    three.js sky dome in web/main.js."""
+    world.use_nodes = True
+    nt = world.node_tree
+    bg = nt.nodes.get("Background")
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    clamp = nt.nodes.new("ShaderNodeMath")
+    clamp.operation = "MAXIMUM"
+    clamp.inputs[1].default_value = 0.0
+    pw = nt.nodes.new("ShaderNodeMath")
+    pw.operation = "POWER"
+    pw.inputs[1].default_value = sky["exponent"]
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*hex_lin(sky["horizon"]), 1.0)
+    ramp.color_ramp.elements[1].color = (*hex_lin(sky["zenith"]), 1.0)
+    nt.links.new(coord.outputs["Generated"], sep.inputs[0])
+    nt.links.new(sep.outputs["Z"], clamp.inputs[0])
+    nt.links.new(clamp.outputs[0], pw.inputs[0])
+    nt.links.new(pw.outputs[0], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = sky["strength"]
+
+
 def setup_sky_and_sun(scene, lighting):
     preset = lighting["presets"][lighting["default"]]
     world = scene.world or bpy.data.worlds.new("world")
     scene.world = world
-    world.use_nodes = True
-    nodes = world.node_tree.nodes
-    bg = nodes.get("Background")
-    bg.inputs["Color"].default_value = (0.55, 0.72, 0.95, 1.0)
-    bg.inputs["Strength"].default_value = 0.8
+    setup_world_sky(world, lighting["sky"])
+    scene.view_settings.exposure = lighting.get("exposure", 0.0)
     sun_data = bpy.data.lights.new("sun", type="SUN")
     sun_data.energy = preset["sun_strength"]
     h = preset["sun_color"].lstrip("#")
@@ -72,7 +100,8 @@ def setup_sky_and_sun(scene, lighting):
 def make_camera(scene, spec):
     cam_data = bpy.data.cameras.new(spec["id"])
     cam_data.lens = spec["lens_mm"]
-    cam_data.clip_end = 5000.0
+    cam_data.clip_end = 20000.0
+    cam_data.clip_start = 0.1
     cam = bpy.data.objects.new(spec["id"], cam_data)
     scene.collection.objects.link(cam)
     cam.location = Vector(spec["location"])
