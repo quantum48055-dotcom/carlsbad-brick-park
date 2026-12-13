@@ -583,14 +583,16 @@
    },
    "track": {
     "gauge_m": 1.1,
-    "rail_r_m": 0.13,
+    "rail_r_m": 0.09,
     "spine_r_m": 0.24,
     "spine_drop_m": 0.45,
     "support_every_m": 7.5,
     "support_r_m": 0.2,
     "tie_every_m": 3.0,
     "cars": 4,
-    "car_len_m": 2.4
+    "car_len_m": 2.4,
+    "rail_sides": 10,
+    "sample_max_m": 1.0
    },
    "points": [
     [
@@ -1149,14 +1151,16 @@
    },
    "track": {
     "gauge_m": 1.1,
-    "rail_r_m": 0.13,
+    "rail_r_m": 0.09,
     "spine_r_m": 0.24,
     "spine_drop_m": 0.45,
     "support_every_m": 7.5,
     "support_r_m": 0.2,
     "tie_every_m": 3.0,
     "cars": 4,
-    "car_len_m": 2.4
+    "car_len_m": 2.4,
+    "rail_sides": 10,
+    "sample_max_m": 1.0
    },
    "points": [
     [
@@ -1680,14 +1684,16 @@
    },
    "track": {
     "gauge_m": 1.1,
-    "rail_r_m": 0.13,
+    "rail_r_m": 0.09,
     "spine_r_m": 0.24,
     "spine_drop_m": 0.45,
     "support_every_m": 7.5,
     "support_r_m": 0.2,
     "tie_every_m": 3.0,
     "cars": 4,
-    "car_len_m": 2.4
+    "car_len_m": 2.4,
+    "rail_sides": 10,
+    "sample_max_m": 1.0
    },
    "points": [
     [
@@ -2451,14 +2457,16 @@
    },
    "track": {
     "gauge_m": 1.1,
-    "rail_r_m": 0.13,
+    "rail_r_m": 0.09,
     "spine_r_m": 0.24,
     "spine_drop_m": 0.45,
     "support_every_m": 7.5,
     "support_r_m": 0.2,
     "tie_every_m": 3.0,
     "cars": 4,
-    "car_len_m": 2.4
+    "car_len_m": 2.4,
+    "rail_sides": 10,
+    "sample_max_m": 1.0
    },
    "points": [
     [

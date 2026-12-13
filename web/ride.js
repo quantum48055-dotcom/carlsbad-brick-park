@@ -10,10 +10,12 @@ const G = 9.81;
 
 export function rideTracks(raycaster, groundMeshes, coasters, opts = {}) {
   const eye = opts.eye_m ?? 1.7;
+  const built = opts.railZ || {};          // data/ride_rails.json: the z the build swept the rails at
   return coasters.map((c) => {
-    const pts = c.points.map(([x, y, h]) => {
-      const gy = groundY(raycaster, groundMeshes, x, y) ?? 0;
-      return { x, y, h, gy, rail: gy + h };
+    const pts = c.points.map(([x, y, h], i) => {
+      const z = built[c.id]?.[i];
+      const gy = z === undefined ? (groundY(raycaster, groundMeshes, x, y) ?? 0) : z - h;
+      return { x, y, h, gy, rail: z ?? gy + h };
     });
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p.x, p.rail + eye, -p.y)), true, 'centripetal');
     const length = curve.getLength();
@@ -70,4 +72,34 @@ export function rideClearance(raycaster, groundMeshes, track, step = 4) {
   }
   return { min_clearance_m: +min.toFixed(2), min_speed_mps: +minV.toFixed(2),
     max_speed_mps: +Math.max(...track.table.map((t) => t.v)).toFixed(2), length_m: Math.round(track.length) };
+}
+
+// Lead car around the rider's eye (camera space: -Z ahead, +Y up). The eye sits 1.7 m above the
+// rail and the car body top 0.88 m above it, so the car rim, front cowl and a raised lap bar fill
+// the lower edge of the 18 mm on-board view. Plain boxes, no figures or markings.
+export function makeRideCar() {
+  const car = new THREE.Group();
+  car.name = 'ride_car';
+  const body = new THREE.MeshStandardMaterial({ color: 0xf2cd37, roughness: 0.3, metalness: 0.0 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x1b2a34, roughness: 0.4, metalness: 0.1 });
+  const box = (w, h, d, x, y, z, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    car.add(m);
+  };
+  const top = -0.82;                                   // car rim, relative to the eye
+  box(1.5, 0.75, 1.1, 0, top - 0.375, -2.35, body);    // front cowl
+  box(1.42, 0.06, 0.08, 0, top + 0.02, -1.82, trim);   // cowl lip
+  for (const s of [-1, 1]) {
+    box(0.1, 0.75, 2.9, s * 0.7, top - 0.375, -0.95, body);  // side walls
+    box(0.12, 0.05, 2.9, s * 0.7, top + 0.02, -0.95, trim);  // rim trim
+    box(0.06, 0.42, 0.06, s * 0.52, top + 0.17, -1.15, trim); // lap-bar posts
+  }
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 12), trim);
+  bar.rotation.z = Math.PI / 2;
+  bar.position.set(0, top + 0.38, -1.15);
+  car.add(bar);
+  car.userData.body = body;
+  car.visible = false;
+  return car;
 }

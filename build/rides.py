@@ -1,11 +1,13 @@
 """Original coasters on the zone footprints (P1 build, P3 grows the theming), driven by
 splines.coasters (scripts/gen_coasters.py). Per coaster one object: a box-section spine, twin
-tubular rails, cross ties, column supports to the built ground, a plain station platform and a
+tubular rails on the smooth ride curve (centripetal Catmull-Rom, as the viewer's ride camera), cross ties, column supports to the built ground, a plain station platform and a
 short train of plain cars (no figures). Water rides stay as footprints for now.
 Functions only; deterministic."""
+import json
 import math
+import os
 
-from common import get_collection, hex_to_rgba, link_object
+from common import ROOT, get_collection, hex_to_rgba, link_object
 from massing import colored_mesh, prism
 from materials import vertex_color_material
 from terrain import grid_height, height_at
@@ -31,10 +33,36 @@ def upsample_closed(points, k=2):
     return out
 
 
+def catmull_rom_closed(points, max_step):
+    """Closed centripetal Catmull-Rom through 3D points (the same curve three.js CatmullRomCurve3
+    'centripetal' builds for the ride camera), sampled every <= max_step metres."""
+    n = len(points)
+    out = []
+    for i in range(n):
+        p0, p1, p2, p3 = points[i - 1], points[i], points[(i + 1) % n], points[(i + 2) % n]
+        d = lambda a, b: sum((a[c] - b[c]) ** 2 for c in range(3)) ** 0.25  # noqa: E731
+        dt0, dt1, dt2 = d(p0, p1), d(p1, p2), d(p2, p3)
+        dt1 = dt1 if dt1 >= 1e-4 else 1.0
+        dt0 = dt0 if dt0 >= 1e-4 else dt1
+        dt2 = dt2 if dt2 >= 1e-4 else dt1
+        coef = []
+        for c in range(3):
+            x0, x1, x2, x3 = p0[c], p1[c], p2[c], p3[c]
+            t1 = ((x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1) * dt1
+            t2 = ((x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2) * dt1
+            coef.append((x1, t1, -3 * x1 + 3 * x2 - 2 * t1 - t2, 2 * x1 - 2 * x2 + t1 + t2))
+        k = max(1, math.ceil(math.dist(p1, p2) / max_step))
+        for j in range(k):
+            w = j / k
+            out.append(tuple(c0 + c1 * w + c2 * w * w + c3 * w * w * w for c0, c1, c2, c3 in coef))
+    return out
+
+
 def track_centres(data, coaster):
-    """World-space track centre line (closed): ground + rail height at every sample."""
-    pts = upsample_closed(coaster["points"], 2)
-    return [(x, y, ground_z(data, x, y) + h) for x, y, h in pts]
+    """World-space track centre line (closed): ground + rail height at every control point, then
+    the smooth ride curve through them at <= track.sample_max_m spacing (no crest kinks)."""
+    ctrl = [(x, y, ground_z(data, x, y) + h) for x, y, h in coaster["points"]]
+    return catmull_rom_closed(ctrl, coaster.get("track", {}).get("sample_max_m", 1.0))
 
 
 def frames(centres):
@@ -110,13 +138,13 @@ def build_coaster(data, coaster, pal):
     c_car = hex_to_rgba(pal[colors.get("car", "yellow")])
     c_tie = hex_to_rgba(pal["dark_grey"])
     c_plat = hex_to_rgba(pal["light_grey"])
-    gauge, rail_r, spine_r = tr.get("gauge_m", 1.1), tr.get("rail_r_m", 0.13), tr.get("spine_r_m", 0.24)
+    gauge, rail_r, spine_r = tr.get("gauge_m", 1.1), tr.get("rail_r_m", 0.09), tr.get("spine_r_m", 0.24)
     drop = tr.get("spine_drop_m", 0.45)
     acc = ([], [], [])
     line = track_centres(data, coaster)
     fr = frames(line)
     for side in (-gauge / 2, gauge / 2):
-        tube(acc, offset_line(line, fr, side, 0.0), fr, rail_r, 6, c_rail)
+        tube(acc, offset_line(line, fr, side, 0.0), fr, rail_r, tr.get("rail_sides", 10), c_rail)
     spine = offset_line(line, fr, 0.0, -drop)
     tube(acc, spine, fr, spine_r, 4, c_spine, square=True)
     n_smooth = len(acc[1])                 # rails + spine are smooth-shaded; boxes stay flat
@@ -129,8 +157,9 @@ def build_coaster(data, coaster, pal):
         if s[i] + 1e-6 < nxt:
             continue
         t, sd, u = fr[i]
-        c = tuple(p[k] - u[k] * (rail_r + 0.12) for k in range(3))
-        oriented_box(acc, c, t, sd, 0.22, gauge + 0.3, 0.14, c_tie)
+        tie_h = 0.14                        # tie top tucks 0.02 m into the rail bottoms (seated, never floating)
+        c = tuple(p[k] - u[k] * (rail_r + tie_h - 0.02) for k in range(3))
+        oriented_box(acc, c, t, sd, 0.22, gauge + 0.3, tie_h, c_tie)
         nxt += every
         ties += 1
     # supports: column from under the spine to just below the built ground
@@ -182,7 +211,9 @@ def build_coaster(data, coaster, pal):
     obj = colored_mesh(coaster["id"], verts, faces, cols, vertex_color_material("ride_track", roughness=0.3, specular=0.5))
     obj.data.polygons.foreach_set("use_smooth", [i < n_smooth for i in range(len(obj.data.polygons))])
     obj.data.update()
+    step = max(math.dist(line[i - 1], line[i]) for i in range(len(line)))
     info = {"id": coaster["id"], "length_m": round(total, 1), "ties": ties, "supports": supports, "cars": placed,
+            "samples": len(line), "max_step_m": round(step, 3), "rail_sides": tr.get("rail_sides", 10), "rail_r_m": rail_r,
             "min_rail_clear_m": round(min_clear, 2), "support_base_err_m": round(base_err, 3),
             "max_rail_h_m": round(max(p[2] - ground_z(data, p[0], p[1]) for p in line), 2)}
     return obj, info
@@ -197,5 +228,13 @@ def build_rides(data):
         objs.append(link_object(obj, coll))
         report.append(info)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
+    # built rail height (world z) at every control point, so the viewer's ride camera follows the
+    # exact curve the rails were swept on instead of re-deriving the ground by raycast
+    heights = {c["id"]: [round(ground_z(data, x, y) + h, 3) for x, y, h in c["points"]]
+               for c in data["splines"].get("coasters", [])}
+    out = os.path.join(ROOT, "out", "ride_rails.json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump({"note": "built rail z per splines.coasters control point (build/rides.py)", "rail_z": heights}, f)
     return {"objects": [o.name for o in objs], "count": len(objs), "tris": tris, "coasters": report,
             "all_ok": all(r["min_rail_clear_m"] >= 1.0 and r["support_base_err_m"] <= 0.3 for r in report)}

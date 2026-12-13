@@ -221,7 +221,7 @@ def main():
                     "height_mode": "above_terrain", "sample_m": SAMPLE_M,
                     "station_m": [0.0, round(math.dist(ctrl[spec["station"][0]][:2], ctrl[spec["station"][1]][:2]), 2)],
                     "lift_ctrl": spec["lift"], "colors": spec["colors"],
-                    "track": {"gauge_m": 1.1, "rail_r_m": 0.13, "spine_r_m": 0.24, "spine_drop_m": 0.45,
+                    "track": {"gauge_m": 1.1, "rail_r_m": 0.09, "rail_sides": 10, "sample_max_m": 1.0, "spine_r_m": 0.24, "spine_drop_m": 0.45,
                               "support_every_m": 7.5, "support_r_m": 0.2, "tie_every_m": 3.0, "cars": 4, "car_len_m": 2.4},
                     "points": samples})
         report.append({"id": spec["id"], "samples": len(samples), "length_m": round(total, 1), "fit_scale": round(sc, 2),
