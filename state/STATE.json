@@ -17,6 +17,9 @@
     "08": "39a95c2",
     "09": "f3acf63"
   },
-  "lock": null,
+  "lock": {
+    "loop": 10,
+    "set_utc": "2026-12-13T20:02:19Z"
+  },
   "next_hint": "Loop 10 (last P1 site loop): PENALTIES rank 1 \u2014 finish the entrance edge: coping darker than the body (e.g. black cap on reddish_brown, split face/top vertices so colours don't blend), close the 2.6-3.0 m slots beside the gate piers, gap the footprint hedge on the entrance axis. Then rank 3 ride view (lead car around the eye, thinner 8-10-sided rails, ties under rails) and residual viewer aliasing (coaster lines min width). Report avg_frame_ms comparably (all ticks at load). Keep loop 3's tower look and scale (owner-approved)."
 }
