@@ -1,19 +1,17 @@
 {
-  "loop": 4,
+  "loop": 5,
   "loop_budget": 50,
   "phase": "P1",
-  "last_kept": 46,
-  "last_kept_commit": "399a9c7",
-  "best": 46,
-  "best_commit": "399a9c7",
+  "last_kept": 60,
+  "last_kept_commit": "1be461e",
+  "best": 60,
+  "best_commit": "1be461e",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
-    "03": "399a9c7"
+    "03": "399a9c7",
+    "04": "1be461e"
   },
-  "lock": {
-    "loop": 4,
-    "set_utc": "2026-12-13T02:19:16Z"
-  },
-  "next_hint": "Loop 4 (P1 site): build zone boundaries as graded terraces (pads per zone from zones.json) plus the lagoon water surface and a path ring, each build step reporting counts that match the data. Cheap fixes first (PENALTIES 1-3): oblique cam3 toward the Pacific, extend ocean/surround to remove the void wedge in cam1, ocean colour parity. Test form lives at layout.test_form (z01 pad)."
+  "lock": null,
+  "next_hint": "Loop 5 (P1 site): build generic massing (hotels, aquarium, water park from layout.massing, count must match) plus the flower-field bands (layout.backdrop). Cheap fixes first (PENALTIES 1-4): drop or neutralise the zone edging ribbons, darker/saturated ocean in both renderers, smooth-shade the site tile, assert ribbon drape height on the built mesh. Keep loop 3's tower look and scale (owner-approved); cam2 follows the z01 terrace."
 }
