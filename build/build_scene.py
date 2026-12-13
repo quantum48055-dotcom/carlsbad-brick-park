@@ -40,6 +40,7 @@ def build_steps():
     return [
         ("terrain", terrain.build_terrain),
         ("ocean", terrain.build_ocean),
+        ("water", terrain.build_water),
         ("paths", paths.build_paths),
         ("zones", zones.build_zones),
         ("brickify", brickify.build_brickify),

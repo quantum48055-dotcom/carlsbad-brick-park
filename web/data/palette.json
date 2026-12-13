@@ -42,10 +42,13 @@
   "dry": "tan",
   "shore": "sand",
   "roughness": 0.92,
-  "specular": 0.2
+  "specular": 0.2,
+  "lawn": "lime",
+  "lawn_mix": 0.22
  },
  "water": {
   "ocean": "dark_blue",
-  "roughness": 0.12
+  "roughness": 0.12,
+  "lagoon": "azure"
  }
 }

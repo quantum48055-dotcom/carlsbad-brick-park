@@ -11,6 +11,7 @@ G4 visual check. Without it, visual quality is scored from previews existing onl
 import argparse
 import ast
 import json
+import math
 import os
 import re
 import struct
@@ -322,6 +323,58 @@ def classes_in(dirs):
     return found
 
 
+def expected_counts(layout, zones, splines):
+    """What each site build step must report as `count` before the scorer credits it."""
+    return {
+        "zones": sum(1 for z in zones if z.get("boundary")),
+        "paths": len((layout.get("paths") or {}).get("segments", [])),
+        "water": 1 if layout.get("water", {}).get("lagoon") else 0,
+        "rides": len(splines.get("coasters", [])),
+        "massing": len(layout.get("massing", [])),
+    }
+
+
+def camera_coverage(layout, nx=32, ny=18, clip=80000.0):
+    """Every below-horizon ray of each preview camera must land on built ground or ocean extents
+    (tested on z = 0, the farthest a ray can reach before ground). Also: is the horizon in frame?"""
+    t = layout.get("terrain", {})
+    far = t.get("far_ring") or t.get("surround") or {}
+    ocean = layout.get("water", {}).get("ocean", {})
+    oy = ocean.get("half_y", 12000.0)
+    out = {}
+    for c in layout.get("preview_cameras", []):
+        loc, tg = c["location"], c["target"]
+        f = [tg[i] - loc[i] for i in range(3)]
+        n = math.sqrt(sum(v * v for v in f))
+        f = [v / n for v in f]
+        r = [f[1], -f[0], 0.0]
+        rn = math.hypot(r[0], r[1]) or 1.0
+        r = [r[0] / rn, r[1] / rn, 0.0]
+        u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]
+        tx = 18.0 / c["lens_mm"]
+        ty = tx * 360.0 / 640.0  # 640×360 frames, horizontal sensor fit
+        miss, below = 0, 0
+        for j in range(ny):
+            for i in range(nx):
+                sx = (2 * (i + 0.5) / nx - 1) * tx
+                sy = (1 - 2 * (j + 0.5) / ny) * ty
+                d = [f[k] + sx * r[k] + sy * u[k] for k in range(3)]
+                if d[2] >= -1e-6:
+                    continue
+                below += 1
+                s_ = -loc[2] / d[2]
+                x, y = loc[0] + d[0] * s_, loc[1] + d[1] * s_
+                dist = s_ * math.sqrt(sum(v * v for v in d))
+                on_ground = far.get("min_x", -1e9) <= x <= far.get("max_x", 1e9) and far.get("min_y", -1e9) <= y <= far.get("max_y", 1e9)
+                on_ocean = ocean.get("far_x", -12000.0) <= x <= ocean.get("edge_x", 0) + 300.0 and -oy <= y <= oy
+                if dist > clip or not (on_ground or on_ocean):
+                    miss += 1
+        pitch = math.degrees(math.asin(max(-1.0, min(1.0, f[2]))))
+        out[c["id"]] = {"below_rays": below, "missed": miss, "coverage": round(1 - miss / below, 4) if below else 1.0,
+                        "pitch_deg": round(pitch, 2), "horizon_in_frame": -pitch < math.degrees(math.atan(ty))}
+    return out
+
+
 def score(gates, build_m, ip, visual):
     """Conservative automatic rubric. Categories the build doesn't address yet score 0."""
     if not all(g["pass"] for g in gates.values()):
@@ -336,7 +389,10 @@ def score(gates, build_m, ip, visual):
     site += 3 if layout.get("site_footprint") and lay_ok and steps.get("site", {}).get("objects") else 0
     site += 4 if steps.get("terrain", {}).get("tris", 0) > 1000 else 0          # real terrain, not a flat tile
     # Data alone earns nothing here: each layer must also be built (build step reports objects).
-    built = lambda name: lay_ok and bool(steps.get(name, {}).get("objects"))
+    # ... and only when the step's reported count matches what the data asks for.
+    want = expected_counts(layout, zones, splines)
+    built = lambda name: (lay_ok and bool(steps.get(name, {}).get("objects"))  # noqa: E731
+                          and steps.get(name, {}).get("count") == want.get(name))
     site += 4 if sum(1 for z in zones if z.get("boundary")) >= 11 and built("zones") else 0
     site += 4 if built("paths") else 0
     site += 4 if layout.get("water") and built("water") else 0
@@ -398,6 +454,7 @@ def run(args):
         "build_s": bm.get("build_s"),
         "classes_found": classes_in(["build", "render", "eval"]),
         "layout_checks": lay,
+        "camera_coverage": camera_coverage(load_json(os.path.join(ROOT, "data", "layout.json"), {})),
         "visual_review": visual,
         "detail": gates,
     }
