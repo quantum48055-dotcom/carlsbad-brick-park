@@ -1,6 +1,7 @@
 """Zone terraces (P1) and original zone themes (P3). The terrace grading itself lives in the height
-field (terrain.zone_terraces); this step reports each terrace and lays a planter edging just inside
-every zone boundary in the zone's first accent colour, so zones read from the overview cameras.
+field (terrain.zone_terraces); this step reports each terrace and lays a narrow hedge kerb just inside every
+zone boundary in the neutral kerb tone (palette.ground.kerb), so zones read without looking like
+debug outlines.
 Functions only."""
 from common import get_collection, hex_to_rgba, link_object
 from materials import vertex_color_material
@@ -52,11 +53,9 @@ def build_zones(data):
     spec = data["layout"]["terrain"].get("terraces", {})
     pal = data["palette"]["colors"]
     mat = vertex_color_material("zone_edging", roughness=0.5, specular=0.4)
-    zones = {z["id"]: z for z in data["zones"]["zones"]}
     objs, report = [], []
     for tz in zone_terraces(data):
-        accent = (zones[tz["id"]].get("palette_accents") or ["white"])[0]
-        col = hex_to_rgba(pal.get(accent, pal["white"]))
+        col = hex_to_rgba(pal[data["palette"].get("ground", {}).get("kerb", "light_grey")])
         ring = inset_polygon(tz["boundary"], spec.get("edging_inset_m", 1.5))
         samples = resample([list(p) for p in ring], True, 4.0)
         rows = ribbon_rows(data, samples, True, spec.get("edging_width_m", 1.2), spec.get("edging_lift_m", 0.1),
