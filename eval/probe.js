@@ -69,7 +69,22 @@ async function probe() {
     tour.clearance = await page.evaluate(() => window.__tourClearance(4));
     await page.evaluate(() => window.__setCamera(0));
   }
-  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, screenshots: shots, tour, requests: requests.length };
+  // Ride mode: a paused stop on the first two coasters (after the lift crest) + per-coaster checks.
+  const ride = { stops: [], checks: null };
+  const hasRide = await page.evaluate(() => typeof window.__ride === 'function' && (window.__metrics.ride_tracks || 0) > 0).catch(() => false);
+  if (hasRide) {
+    for (const [i, frac] of [[0, 0.3], [1, 0.45]]) {
+      const stop = await page.evaluate(([k, f]) => window.__ride(k, f), [i, frac]);
+      await page.waitForTimeout(400);
+      const file = path.join(outDir, `viewer_ride_${i}_${Math.round(frac * 100)}.png`);
+      await page.screenshot({ path: file });
+      shots.push(file);
+      ride.stops.push({ index: i, frac, ...stop, screenshot: file });
+    }
+    ride.checks = await page.evaluate(() => window.__rideChecks(4));
+    await page.evaluate(() => window.__setCamera(0));
+  }
+  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, screenshots: shots, tour, ride, requests: requests.length };
   fs.writeFileSync(path.join(outDir, 'probe.json'), JSON.stringify(result, null, 2));
   await browser.close(); server.close();
   console.log(JSON.stringify({ errors: errors.length, calls: metrics?.calls, triangles: metrics?.triangles, load_ms: metrics?.load_ms }));
