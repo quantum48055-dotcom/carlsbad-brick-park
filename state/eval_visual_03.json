@@ -1,0 +1,24 @@
+{
+  "visual_quality": 8,
+  "visual_ip_ok": true,
+  "images_ip_ok": true,
+  "names_ip_ok": true,
+  "acceptance": {"1": true, "2": true, "3": true, "4": false},
+  "notes": [
+    "Visual 8/25 (loop 02: 3). The gain is cam2 and viewer_cam2: a real brick tower with running-bond quoins, stud rows on the stepped red roof, colour jitter and a Cycles cast shadow. cam1 and cam3 are still a mottled flat green field.",
+    "ABS look, cam2 x240-410 y130-330: bricks read as matte painted blocks. There is no gloss highlight, no edge bevel catch-light and no seam AO. The viewer_cam2 bricks are flatter still (-3).",
+    "Ground, cam1 / viewer_cam1 y90-360 and cam3 / viewer_cam3 whole frame: untextured vertex-colour noise mottle. It does not read as grass and there are no paths or pads (-3).",
+    "Terrain relief, cam1 / viewer_cam1: at this angle the hillside reads as flat. A hard straight tile edge with a thin tan strip runs across x0-640 y65-90, so the surround does not visibly fall to the sea (-2).",
+    "Void, cam1 x400-640 y45-90 and viewer_cam1 x400-640 y45-90: a sky-coloured wedge (#b4bbc0 / #b9c0c5) sits below the horizon where neither the ocean nor the surround reaches. The tile-in-a-void artifact is still there (-2).",
+    "cam3 / viewer_cam3: a straight-down view with no horizon, ocean or sky. Faint vertical seam lines run full height at x128-135 and x512-518 in both renders, likely site/surround grid seams or a shading discontinuity. The lagoon basin (x295-345 y155-190) is only a faint ring (-3).",
+    "Parity: the sky matches (Cycles #b3babf vs viewer #b8c0c5 at the top band; both are washed out next to data zenith #5E93CF). The ocean does not: cam1 x0-400 y20-90 is grey #9ca8b2, while viewer_cam1 shows a saturated navy #002d5c. The viewer has no cast or contact shadow at the tower base (viewer_cam2 x240-410 y310-340), while cam2 has one (-2).",
+    "Scale: the test form is about 8-10 px in cam1 (x258-268 y200-210) and cam3 (x312-320 y255-262). Apart from cam2 there are no scale cues (-1).",
+    "No z-fighting, black faces, stretched UVs or floaters on the tower. 16 spp + denoise is clean.",
+    "G4 visual PASS. Checked all 6 images. The form is a generic plain-stud clock tower: square blue-framed white face with a black centre, yellow finial, red stepped roof. It carries no lettering on the studs or faces, no logo, no wordmark and no figures, and is not a look-alike of any reference-park model. No text is visible in any image. ip_scan: 86 terms, 0 hits.",
+    "Acceptance 1 TRUE: terrain 38 368 tris, 1014 bricks, floating 0, staggered true at aligned-seam ratio 0.266. count_floating_bricks accepts overlap above or below, so I re-ran pack() outside Blender with a strict below-only test: 0 bricks lack a stud overlap below (all on layer 0 or supported).",
+    "Acceptance 2 TRUE: G1-G4 green (auto), GLB 6.0 MB raw, initial load 7.53 MB, 5 draw calls, 80k tris, 0 console errors, load 156 ms.",
+    "Acceptance 3 TRUE: sky zenith/horizon/exponent/strength come from lighting.json in render/preview.py (setup_world_sky) and web/main.js (addSky). The hemisphere comes from lighting.json. Ground roughness 0.92 / specular 0.2 and ocean roughness come from palette.json via build/terrain.py into the GLB. No sky hex is hardcoded in either file. Caveat: ocean colour still diverges (see parity).",
+    "Acceptance 4 FALSE: cam2 passes (the tower fills about 30% of the frame in both renders). cam3 is a straight-down view with no horizon or ocean. cam1 shows ocean and horizon, but the relief is barely visible and a void wedge shows at the right horizon.",
+    "Code: count_floating_bricks counts overlap with the layer above as grounding (build/brickify.py:226), which is weaker than the spec's stud-chain rule. It passes today but could hide hanging bricks later."
+  ]
+}
