@@ -1,9 +1,9 @@
 {
-  "loop": 11,
+  "loop": 12,
   "loop_budget": 50,
   "phase": "P2",
   "last_kept": 84,
-  "last_kept_commit": "7264250",
+  "last_kept_commit": "ccdad80",
   "best": 84,
   "best_commit": "7264250",
   "kept_commits": {
@@ -16,11 +16,9 @@
     "07": "ebc8ee3",
     "08": "39a95c2",
     "09": "f3acf63",
-    "10": "7264250"
+    "10": "7264250",
+    "11": "ccdad80"
   },
-  "lock": {
-    "loop": 11,
-    "set_utc": "2026-12-13T20:19:03Z"
-  },
-  "next_hint": "Loop 11 (P2 brick engine starts): first buy web budget back (initial 9.62/10 MB): quantize POSITION/NORMAL (declare KHR_mesh_quantization) or lazy-load coaster meshes, keeping the tower diff \u2264 2/255; then PENALTIES rank 1 coaster residue if cheap (z11 rail spacing, z06 ties on steep track, z11 inner-rail cusps). Then start the P2 voxelizer/packer. Keep loop 3's tower look and scale (owner-approved)."
+  "lock": null,
+  "next_hint": "Loop 12 (P2): brick-engine support so voxelized overhangs stay grounded (sphere bench: 173/477 floating under the strict upward check) \u2014 e.g. fill/support cells under overhangs or a stepped-inward shell rule, then pack a first voxelized original form from mesh_triangles(). Then PENALTIES rank 1 coaster residue if cheap (z11 inner-rail folded cusp at (140.2,-205.4); rail tubes wound inside-out). Web initial is now 3.26/10 MB. Keep loop 3's tower look and scale (owner-approved)."
 }
