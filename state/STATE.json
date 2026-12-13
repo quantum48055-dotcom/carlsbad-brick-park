@@ -1,19 +1,16 @@
 {
-  "loop": 3,
+  "loop": 4,
   "loop_budget": 50,
-  "phase": "P0",
-  "last_kept": 22,
-  "last_kept_commit": "d697f5d",
-  "best": 25,
-  "best_commit": "404a790",
+  "phase": "P1",
+  "last_kept": 46,
+  "last_kept_commit": "399a9c7",
+  "best": 46,
+  "best_commit": "399a9c7",
   "kept_commits": {
     "01": "404a790",
-    "02": "d697f5d"
+    "02": "d697f5d",
+    "03": "399a9c7"
   },
-  "lock": {
-    "loop": 3,
-    "set_at": "2026-12-13T01:19:29Z",
-    "by": "thread task"
-  },
-  "next_hint": "Loop 3 (P0): walking skeleton \u2014 procedural hillside terrain tile from layout.terrain + ocean plane west, one brickified test form (floating_bricks=0, staggered seams) \u2192 GLB \u2192 viewer \u2192 scored; aim one camera at it. Layout data is schematic_v1 (scripts/gen_layout.py). Scorer now pays site points only for built layers with layout checks passing. Cheap wins still open: sky colour parity (lighting.json), grass roughness, camera framing. Loop 3 = NEEDS-YOU with skeleton screenshot."
+  "lock": null,
+  "next_hint": "Loop 4 (P1 site): build zone boundaries as graded terraces (pads per zone from zones.json) plus the lagoon water surface and a path ring, each build step reporting counts that match the data. Cheap fixes first (PENALTIES 1-3): oblique cam3 toward the Pacific, extend ocean/surround to remove the void wedge in cam1, ocean colour parity. Test form lives at layout.test_form (z01 pad)."
 }
