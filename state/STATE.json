@@ -18,6 +18,9 @@
     "09": "f3acf63",
     "10": "7264250"
   },
-  "lock": null,
+  "lock": {
+    "loop": 11,
+    "set_utc": "2026-12-13T20:19:03Z"
+  },
   "next_hint": "Loop 11 (P2 brick engine starts): first buy web budget back (initial 9.62/10 MB): quantize POSITION/NORMAL (declare KHR_mesh_quantization) or lazy-load coaster meshes, keeping the tower diff \u2264 2/255; then PENALTIES rank 1 coaster residue if cheap (z11 rail spacing, z06 ties on steep track, z11 inner-rail cusps). Then start the P2 voxelizer/packer. Keep loop 3's tower look and scale (owner-approved)."
 }
