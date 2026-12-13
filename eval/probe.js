@@ -54,7 +54,22 @@ async function probe() {
     await page.screenshot({ path: file });
     shots.push(file);
   }
-  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, screenshots: shots, requests: requests.length };
+  // Guided tour: two paused stops along the route (card must name the zone the camera is in) + clearance.
+  const tour = { stops: [], clearance: null };
+  const hasTour = await page.evaluate(() => typeof window.__tour === 'function').catch(() => false);
+  if (hasTour) {
+    for (const frac of [0.3, 0.97]) {
+      const stop = await page.evaluate((f) => window.__tour(f), frac);
+      await page.waitForTimeout(400);
+      const file = path.join(outDir, `viewer_tour_${Math.round(frac * 100)}.png`);
+      await page.screenshot({ path: file });
+      shots.push(file);
+      tour.stops.push({ frac, ...stop, screenshot: file });
+    }
+    tour.clearance = await page.evaluate(() => window.__tourClearance(4));
+    await page.evaluate(() => window.__setCamera(0));
+  }
+  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, screenshots: shots, tour, requests: requests.length };
   fs.writeFileSync(path.join(outDir, 'probe.json'), JSON.stringify(result, null, 2));
   await browser.close(); server.close();
   console.log(JSON.stringify({ errors: errors.length, calls: metrics?.calls, triangles: metrics?.triangles, load_ms: metrics?.load_ms }));
