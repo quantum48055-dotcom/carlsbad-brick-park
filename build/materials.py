@@ -23,3 +23,21 @@ def brick_material(palette, color_name):
     m = palette.get("material", {})
     return principled_material(f"brick_{color_name}", palette["colors"][color_name],
                                roughness=m.get("roughness", 0.2), specular=m.get("specular_ior_level", 0.5))
+
+
+def vertex_color_material(name, roughness=0.5, specular=0.5, attr="Col"):
+    """Base colour from the mesh colour attribute (exported as glTF COLOR_0; three.js vertexColors)."""
+    mat = bpy.data.materials.get(name)
+    if mat is not None:
+        return mat
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    node = nt.nodes.new("ShaderNodeVertexColor")
+    node.layer_name = attr
+    nt.links.new(node.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = roughness
+    key = "Specular IOR Level" if "Specular IOR Level" in bsdf.inputs else "Specular"
+    bsdf.inputs[key].default_value = specular
+    return mat

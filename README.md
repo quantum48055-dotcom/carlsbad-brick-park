@@ -10,9 +10,14 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
 
 ## Layout
 - `data/` shared JSON (layout, zones, splines, lighting, palette) read by Blender and the viewer
-- `build/` headless Blender generator (`build_scene.py` + one module per layer), functions only
+- `build/` headless Blender generator (`build_scene.py` + one module per layer), functions only.
+  `terrain.py`: procedural hillside from `layout.terrain` (ramp, hills, seeded noise, graded pads,
+  lagoon basin) + coarse surround falling to the Pacific plane. `brickify.py`: voxel form → 2-cell
+  hollow shell → greedy pack (2×4 … 1×1, running bond chosen per layer) → seeded colour jitter →
+  stud-overlap structure check; reports bricks, floating_bricks and the aligned-seam ratio
 - `render/` CPU previews, panoramas, cinematic
-- `web/` three.js viewer (three r170 vendored, pinned via import map)
+- `web/` three.js viewer (three r170 vendored, pinned via import map); sky gradient, hemisphere
+  light and exposure come from `data/lighting.json`, same as the Cycles previews
 - `eval/` `run_eval.py` (gates G1–G4, IP scan, layout sanity checks, brick metrics, score), `probe.js` (headless viewer probe), `plan.py` (top-down SVG of the layout data)
 - `scripts/gen_layout.py` authors the site schematic into `data/layout.json`, `zones.json`, `splines.json` (seeded; edit and re-run, then the JSON is the source of truth)
 - `ref/` research notes; never shipped, excluded from the IP scan
