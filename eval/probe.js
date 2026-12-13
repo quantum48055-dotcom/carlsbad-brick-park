@@ -24,6 +24,16 @@ function serve() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
+// Wait for the viewer's still-frame (supersampled) render before a screenshot, if it has one.
+const settled = [];
+async function settle(page) {
+  const t = Date.now();
+  await page.waitForFunction(() => !('hq' in window.__metrics) || window.__metrics.hq, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(100);
+  const m = await page.evaluate(() => ({ hq: window.__metrics.hq ?? null, pixel_ratio: window.__metrics.pixel_ratio ?? null })).catch(() => ({}));
+  settled.push({ ...m, wait_ms: Date.now() - t });
+}
+
 async function probe() {
   fs.mkdirSync(outDir, { recursive: true });
   const server = await serve();
@@ -50,6 +60,7 @@ async function probe() {
   for (let i = 0; i < camCount; i++) {
     const id = await page.evaluate((k) => window.__setCamera(k), i);
     await page.waitForTimeout(400);
+    await settle(page);
     const file = path.join(outDir, `viewer_${id}.png`);
     await page.screenshot({ path: file });
     shots.push(file);
@@ -61,6 +72,7 @@ async function probe() {
     for (const frac of [0.3, 0.97]) {
       const stop = await page.evaluate((f) => window.__tour(f), frac);
       await page.waitForTimeout(400);
+      await settle(page);
       const file = path.join(outDir, `viewer_tour_${Math.round(frac * 100)}.png`);
       await page.screenshot({ path: file });
       shots.push(file);
@@ -76,6 +88,7 @@ async function probe() {
     for (const [i, frac] of [[0, 0.3], [1, 0.45]]) {
       const stop = await page.evaluate(([k, f]) => window.__ride(k, f), [i, frac]);
       await page.waitForTimeout(400);
+      await settle(page);
       const file = path.join(outDir, `viewer_ride_${i}_${Math.round(frac * 100)}.png`);
       await page.screenshot({ path: file });
       shots.push(file);
@@ -84,7 +97,8 @@ async function probe() {
     ride.checks = await page.evaluate(() => window.__rideChecks(4));
     await page.evaluate(() => window.__setCamera(0));
   }
-  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, screenshots: shots, tour, ride, requests: requests.length };
+  const metricsEnd = await page.evaluate(() => window.__metrics).catch(() => null);
+  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, metrics_end: metricsEnd, settled, screenshots: shots, tour, ride, requests: requests.length };
   fs.writeFileSync(path.join(outDir, 'probe.json'), JSON.stringify(result, null, 2));
   await browser.close(); server.close();
   console.log(JSON.stringify({ errors: errors.length, calls: metrics?.calls, triangles: metrics?.triangles, load_ms: metrics?.load_ms }));
