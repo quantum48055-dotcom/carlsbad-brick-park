@@ -10,6 +10,10 @@
     "01": "404a790",
     "02": "d697f5d"
   },
-  "lock": null,
+  "lock": {
+    "loop": 3,
+    "set_at": "2026-12-13T01:19:29Z",
+    "by": "thread task"
+  },
   "next_hint": "Loop 3 (P0): walking skeleton \u2014 procedural hillside terrain tile from layout.terrain + ocean plane west, one brickified test form (floating_bricks=0, staggered seams) \u2192 GLB \u2192 viewer \u2192 scored; aim one camera at it. Layout data is schematic_v1 (scripts/gen_layout.py). Scorer now pays site points only for built layers with layout checks passing. Cheap wins still open: sky colour parity (lighting.json), grass roughness, camera framing. Loop 3 = NEEDS-YOU with skeleton screenshot."
 }
