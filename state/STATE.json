@@ -13,6 +13,9 @@
     "04": "1be461e",
     "05": "fd53930"
   },
-  "lock": null,
+  "lock": {
+    "loop": 6,
+    "set_at": "2026-12-13T04:19:39Z"
+  },
   "next_hint": "Loop 6 (P1 site): route splines.tour along layout.paths (ring + spoke) so it no longer crosses the lagoon or water-ride footprints, with a count/clearance check. Cheap fixes first (PENALTIES S items): polygonOffset or lift for water-park pools and draped strips in the viewer, soften flower-band stripes/hotel window aliasing, hotel plinth tone so the downhill base reads. Keep loop 3's tower look and scale (owner-approved); cam2 follows the z01 terrace."
 }
