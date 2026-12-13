@@ -16,6 +16,9 @@
     "07": "ebc8ee3",
     "08": "39a95c2"
   },
-  "lock": null,
+  "lock": {
+    "loop": 9,
+    "set_utc": "2026-12-13T15:19:19Z"
+  },
   "next_hint": "Loop 9 (P1 site): PENALTIES rank 1 \u2014 gap the park wall where it crosses the 4 massing footprints and cut a gate at the entrance spoke; give wall coping a dark top and widen the hedge so both read as built edges. Then rank 2/3 viewer aliasing and ride-view polish (lead car around the eye, thinner rails, more sides) if budget allows. Keep loop 3's tower look and scale (owner-approved). Coasters: scripts/gen_coasters.py rewrites splines.coasters only."
 }
