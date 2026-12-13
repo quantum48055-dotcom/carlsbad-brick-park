@@ -114,6 +114,129 @@ def ip_scan():
     return {"terms": len(terms), "hits": hits, "assets_md": os.path.exists(assets_md)}
 
 
+# ---------- layout sanity checks (data/*.json) ----------
+def point_in_poly(pt, poly):
+    x, y = pt[0], pt[1]
+    inside = False
+    for i in range(len(poly)):
+        x1, y1 = poly[i][:2]
+        x2, y2 = poly[(i + 1) % len(poly)][:2]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
+def poly_area(poly):
+    return abs(sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1]
+                   for i in range(len(poly)))) / 2
+
+
+def shrink(poly, k=0.98):
+    cx = sum(p[0] for p in poly) / len(poly)
+    cy = sum(p[1] for p in poly) / len(poly)
+    return [[cx + (p[0] - cx) * k, cy + (p[1] - cy) * k] for p in poly]
+
+
+def segs_cross(a, b, c, d):
+    def orient(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    return orient(a, b, c) * orient(a, b, d) < 0 and orient(c, d, a) * orient(c, d, b) < 0
+
+
+def polys_overlap(p, q):
+    """Approximate: shrink both 2 % toward their vertex centroid, then test vertices and edges."""
+    p, q = shrink(p), shrink(q)
+    if any(point_in_poly(v, q) for v in p) or any(point_in_poly(v, p) for v in q):
+        return True
+    return any(segs_cross(p[i], p[(i + 1) % len(p)], q[j], q[(j + 1) % len(q)])
+               for i in range(len(p)) for j in range(len(q)))
+
+
+def self_intersects(poly):
+    n = len(poly)
+    for i in range(n):
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1:
+                continue
+            if segs_cross(poly[i], poly[(i + 1) % n], poly[j], poly[(j + 1) % n]):
+                return True
+    return False
+
+
+def layout_checks():
+    layout = load_json(os.path.join(ROOT, "data", "layout.json"), {})
+    zones = load_json(os.path.join(ROOT, "data", "zones.json"), {}).get("zones", [])
+    splines = load_json(os.path.join(ROOT, "data", "splines.json"), {})
+    site = layout.get("site_footprint") or []
+    problems = []
+    if len(zones) != 11:
+        problems.append(f"{len(zones)} zones, want 11")
+    if site:
+        acres = poly_area(site) / 4046.8564
+        target = layout.get("site", {}).get("area_acres_approx", 128)
+        if abs(acres - target) > 0.15 * target:
+            problems.append(f"site area {acres:.0f} acres vs {target}")
+    else:
+        problems.append("no site_footprint")
+    bounds = {}
+    for z in zones:
+        b = z.get("boundary") or []
+        if not (z.get("name") and z.get("theme")):
+            problems.append(f"{z.get('id')}: missing name/theme")
+        if len(b) < 3:
+            problems.append(f"{z.get('id')}: no boundary")
+            continue
+        bounds[z["id"]] = b
+        if self_intersects(b):
+            problems.append(f"{z['id']}: boundary self-intersects")
+        if site and not all(point_in_poly(v, site) for v in shrink(b, 0.999)):
+            problems.append(f"{z['id']}: boundary leaves the site footprint")
+        hs = z.get("hotspot")
+        if not hs or not point_in_poly(hs, b):
+            problems.append(f"{z['id']}: hotspot missing or outside its zone")
+    ids = sorted(bounds)
+    lagoon_zone = (layout.get("water", {}).get("lagoon") or {}).get("zone")
+    for i, a in enumerate(ids):
+        for c in ids[i + 1:]:
+            # the lagoon zone is a core ring; wedges start at its edge
+            if polys_overlap(bounds[a], bounds[c]):
+                problems.append(f"zones {a} and {c} overlap")
+    for co in splines.get("coasters", []):
+        b = bounds.get(co.get("zone"))
+        if not b or not all(point_in_poly(p, b) for p in co.get("points", [])):
+            problems.append(f"{co.get('id')}: leaves zone {co.get('zone')}")
+    for wr in layout.get("water_rides", []):
+        for co in splines.get("coasters", []):
+            if any(point_in_poly(p, wr.get("footprint", [])) for p in co.get("points", [])):
+                problems.append(f"{co.get('id')}: runs through water ride {wr.get('name')}")
+        b = bounds.get(wr.get("zone"))
+        if not b or not all(point_in_poly(p, b) for p in wr.get("footprint", [])):
+            problems.append(f"water ride {wr.get('name')}: leaves zone {wr.get('zone')}")
+    for m in layout.get("massing", []):
+        if site and not all(point_in_poly(p, site) for p in m.get("footprint", [])):
+            problems.append(f"massing {m.get('id')}: outside site")
+        if any(point_in_poly(p, b) for p in m.get("footprint", []) for b in bounds.values()):
+            problems.append(f"massing {m.get('id')}: inside a zone")
+    water_polys = [w.get("footprint", []) for w in layout.get("water_rides", [])]
+    lagoon = (layout.get("water", {}).get("lagoon") or {}).get("outline")
+    if lagoon:
+        water_polys.append(lagoon)
+    for bc in splines.get("boat_channels", []):
+        pts = bc.get("points", [])
+        if not pts or not all(any(point_in_poly(p, w) for w in water_polys) for p in pts):
+            problems.append(f"{bc.get('id')}: boat channel leaves the water")
+    tour = splines.get("tour", {}).get("points", [])
+    visited = {zid for zid, b in bounds.items() if any(point_in_poly(p, b) for p in tour)}
+    if len(visited) < len(bounds):
+        problems.append(f"tour misses zones {sorted(set(bounds) - visited)}")
+    if lagoon_zone and lagoon_zone not in bounds:
+        problems.append("lagoon zone unknown")
+    counts = {"zones": len(zones), "coasters": len(splines.get("coasters", [])),
+              "water_rides": len(layout.get("water_rides", [])), "boat_channels": len(splines.get("boat_channels", [])),
+              "massing": len(layout.get("massing", [])), "tour_points": len(tour)}
+    return {"pass": not problems, "problems": problems, "counts": counts}
+
+
 def gate_build():
     log_path = os.path.join(ROOT, "out", "build.log")
     log = open(log_path, encoding="utf-8", errors="ignore").read() if os.path.exists(log_path) else ""
@@ -209,13 +332,16 @@ def score(gates, build_m, ip, visual):
     steps = build_m.get("steps", {})
     # Site fidelity (25): data presence + built geometry per layer
     site = 0
-    site += 3 if layout.get("site", {}).get("centre_lat") else 0
+    lay_ok = layout_checks()["pass"]          # layout data must be sane before any site credit
+    site += 3 if layout.get("site_footprint") and lay_ok and steps.get("site", {}).get("objects") else 0
     site += 4 if steps.get("terrain", {}).get("tris", 0) > 1000 else 0          # real terrain, not a flat tile
-    site += 4 if sum(1 for z in zones if z.get("boundary")) >= 11 else 0
-    site += 4 if steps.get("paths", {}).get("objects") else 0
-    site += 4 if layout.get("water") else 0
-    site += 3 if splines.get("coasters") else 0
-    site += 3 if layout.get("massing") else 0
+    # Data alone earns nothing here: each layer must also be built (build step reports objects).
+    built = lambda name: lay_ok and bool(steps.get(name, {}).get("objects"))
+    site += 4 if sum(1 for z in zones if z.get("boundary")) >= 11 and built("zones") else 0
+    site += 4 if built("paths") else 0
+    site += 4 if layout.get("water") and built("water") else 0
+    site += 3 if splines.get("coasters") and built("rides") else 0
+    site += 3 if layout.get("massing") and built("massing") else 0
     # Brick craft (15)
     bricks, floating = build_m.get("bricks", 0), build_m.get("floating_bricks", 0)
     brick = 0 if bricks == 0 else (5 + (5 if floating == 0 else 0) + (5 if steps.get("brickify", {}).get("staggered") else 0))
@@ -228,10 +354,12 @@ def score(gates, build_m, ip, visual):
     probe_m = (gates["G2"].get("probe") or {}).get("metrics") or {}
     web = 0
     web += 4 if probe_m.get("ready") and probe_m.get("load_ms", 1e9) < 5000 else 0
-    web += 4 if splines.get("tour", {}).get("points") else 0
-    web += 4 if splines.get("coasters") else 0
-    web += 4 if any(z.get("hotspot") for z in zones) else 0
-    web += 4 if load_json(os.path.join(ROOT, "web", "config.json"), {}).get("panos") else 0
+    # Viewer features count only when the viewer reports them in window.__metrics.features.
+    feats = probe_m.get("features") or {}
+    web += 4 if splines.get("tour", {}).get("points") and feats.get("tour") else 0
+    web += 4 if splines.get("coasters") and feats.get("ride") else 0
+    web += 4 if any(z.get("hotspot") for z in zones) and feats.get("hotspots") else 0
+    web += 4 if load_json(os.path.join(ROOT, "web", "config.json"), {}).get("panos") and feats.get("panos") else 0
     # Code health (15)
     code = 0
     code += 5 if not classes_in(["build", "render", "eval"]) else 0
@@ -252,6 +380,7 @@ def run(args):
     ip = ip_scan()
     g4_ok = not ip["hits"] and (visual is None or visual.get("visual_ip_ok", True))
     gates = {"G1": g1, "G2": g2, "G3": g3, "G4": {"pass": g4_ok, **ip, "visual_checked": visual is not None}}
+    lay = layout_checks()
     total, parts = score(gates, g1.get("metrics", {}), ip, visual)
     bm = g1.get("metrics", {})
     glb = os.path.join(ROOT, "web", "assets", "park.glb")
@@ -268,13 +397,14 @@ def run(args):
         "ip_hits": len(ip["hits"]),
         "build_s": bm.get("build_s"),
         "classes_found": classes_in(["build", "render", "eval"]),
+        "layout_checks": lay,
         "visual_review": visual,
         "detail": gates,
     }
     with open(os.path.join(OUT, "metrics.json"), "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
     gate_str = " ".join(f"{k}={'ok' if v else 'FAIL'}" for k, v in metrics["gates"].items())
-    print(f"[eval] score={total} {gate_str} parts={parts} ip_hits={metrics['ip_hits']}")
+    print(f"[eval] score={total} {gate_str} parts={parts} ip_hits={metrics['ip_hits']} layout={'ok' if lay['pass'] else lay['problems']}")
     return 0 if all(metrics["gates"].values()) else 1
 
 

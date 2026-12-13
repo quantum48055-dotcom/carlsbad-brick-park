@@ -6,14 +6,16 @@ panoramas and a Cycles cinematic.
 
 > Site note: this project uses the terrain and footprint of the LEGOLAND California Resort site as a geographic reference only. It is not affiliated with, endorsed by or connected to that resort or its owners, and contains none of their names, characters, models, sculptures or artwork.
 
-Map data © OpenStreetMap contributors (ODbL).
+Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap data ships yet. When it does, credit: © OpenStreetMap contributors (ODbL).
 
 ## Layout
 - `data/` shared JSON (layout, zones, splines, lighting, palette) read by Blender and the viewer
 - `build/` headless Blender generator (`build_scene.py` + one module per layer), functions only
 - `render/` CPU previews, panoramas, cinematic
 - `web/` three.js viewer (three r170 vendored, pinned via import map)
-- `eval/` `run_eval.py` (gates G1–G4, IP scan, brick metrics, score) and `probe.js` (headless viewer probe)
+- `eval/` `run_eval.py` (gates G1–G4, IP scan, layout sanity checks, brick metrics, score), `probe.js` (headless viewer probe), `plan.py` (top-down SVG of the layout data)
+- `scripts/gen_layout.py` authors the site schematic into `data/layout.json`, `zones.json`, `splines.json` (seeded; edit and re-run, then the JSON is the source of truth)
+- `ref/` research notes; never shipped, excluded from the IP scan
 - `colab/` L4 notebook for final Cycles renders to Google Drive
 - `state/` loop state, logs, penalties, blockers, previews; `state/SPEC.md` is the run spec
 
@@ -22,6 +24,7 @@ Map data © OpenStreetMap contributors (ODbL).
 scripts/bootstrap.sh          # Blender (official build or pip bpy), Node tools, headless Chromium
 scripts/build.sh              # build → out/park_raw.glb → web/assets/park.glb → previews
 python3 eval/run_eval.py      # → out/eval/metrics.json
+python3 eval/plan.py          # → out/eval/plan.svg
 npx http-server web           # or any static server, then open http://localhost:8080
 ```
 Blender binary (Windows 5.2 / Colab 5.3): `blender -b --python build/build_scene.py -- --out out/park_raw.glb`.
