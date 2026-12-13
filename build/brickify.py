@@ -210,8 +210,9 @@ def pack(shell):
 
 
 def count_floating_bricks(bricks):
-    """A brick is grounded if it sits on layer 0 or shares an (x, y) cell with a grounded brick on the
-    layer below/above (stud overlap). Returns the number of bricks with no chain to the ground."""
+    """A brick is grounded if it sits on layer 0, or rests (shares an (x, y) cell) on a grounded brick
+    in the layer below. Grounding propagates upward only, so a brick that hangs from the underside of
+    a grounded brick with nothing beneath it counts as floating. Returns the floating count."""
     by_cell = {}
     for idx, b in enumerate(bricks):
         for cell in b["cells"]:
@@ -221,11 +222,10 @@ def count_floating_bricks(bricks):
     while frontier:
         i = frontier.pop()
         for (x, y, z) in bricks[i]["cells"]:
-            for dz in (-1, 1):
-                j = by_cell.get((x, y, z + dz))
-                if j is not None and j not in grounded:
-                    grounded.add(j)
-                    frontier.append(j)
+            j = by_cell.get((x, y, z + 1))
+            if j is not None and j not in grounded:
+                grounded.add(j)
+                frontier.append(j)
     return len(bricks) - len(grounded)
 
 
@@ -255,6 +255,101 @@ def jitter_colour(hex_str, rng, jit):
     vv = max(0.0, min(1.0, vv * (1.0 + rng.uniform(-jit["value"], jit["value"]))))
     r, g, b = colorsys.hsv_to_rgb(hh, ss, vv)
     return hex_to_rgba("#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255)))
+
+
+# ---------- mesh voxelizer (P2) ----------
+
+def mesh_triangles(obj):
+    """World-space triangles [(a, b, c), ...] of a bpy mesh object."""
+    mw = obj.matrix_world
+    me = obj.data
+    me.calc_loop_triangles()
+    co = [mw @ v.co for v in me.vertices]
+    return [tuple(tuple(co[k]) for k in lt.vertices) for lt in me.loop_triangles]
+
+
+def voxelize_triangles(tris, origin, pitch, height):
+    """Closed triangle mesh → set of (i, j, k) cells (pitch × pitch × height, cell (0, 0, 0) starting at
+    origin). Each column casts a vertical ray through its cell centre; crossings sorted by z fill the
+    cells whose centre lies inside (parity). Triangles are bucketed by column so cost ~ surface area."""
+    ox, oy, oz = origin
+    eps = 1e-7 * pitch                      # nudge the ray off shared edges and vertices
+    buckets = {}
+    for tri in tris:
+        xs = [v[0] for v in tri]; ys = [v[1] for v in tri]
+        for i in range(int((min(xs) - ox) // pitch), int((max(xs) - ox) // pitch) + 1):
+            for j in range(int((min(ys) - oy) // pitch), int((max(ys) - oy) // pitch) + 1):
+                buckets.setdefault((i, j), []).append(tri)
+    cells = set()
+    for (i, j), group in buckets.items():
+        px, py = ox + (i + 0.5) * pitch + eps, oy + (j + 0.5) * pitch + 1.7 * eps
+        hits = []
+        for (a, b, c) in group:
+            d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            if abs(d) < 1e-12:
+                continue                    # vertical triangle: the ray grazes it
+            u = ((px - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (py - a[1])) / d
+            v = ((b[0] - a[0]) * (py - a[1]) - (px - a[0]) * (b[1] - a[1])) / d
+            if u < 0 or v < 0 or u + v > 1:
+                continue
+            hits.append(a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]))
+        hits.sort()
+        for z0, z1 in zip(hits[0::2], hits[1::2]):
+            k0 = int(-(-((z0 - oz) / height - 0.5) // 1))     # first centre at or above z0
+            k1 = int(((z1 - oz) / height - 0.5) // 1)          # last centre at or below z1
+            for k in range(k0, k1 + 1):
+                cells.add((i, j, k))
+    return cells
+
+
+def _box_tris(x0, y0, z0, x1, y1, z1):
+    v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    quads = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    return [t for q in quads for t in ((v[q[0]], v[q[1]], v[q[2]]), (v[q[0]], v[q[2]], v[q[3]]))]
+
+
+def _sphere_tris(r, seg=48, rings=24):
+    import math
+    pt = lambda a, b: (r * math.sin(b) * math.cos(a), r * math.sin(b) * math.sin(a), r * math.cos(b))  # noqa: E731
+    out = []
+    for i in range(seg):
+        a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+        for j in range(rings):
+            b0, b1 = math.pi * j / rings, math.pi * (j + 1) / rings
+            p00, p10, p01, p11 = pt(a0, b0), pt(a1, b0), pt(a0, b1), pt(a1, b1)
+            if j > 0:
+                out.append((p00, p01, p10))
+            if j < rings - 1:
+                out.append((p10, p01, p11))
+    return out
+
+
+def engine_selftest(pitch, height):
+    """Deterministic checks of the P2 engine pieces; reported in build metrics (steps.brickify.selftest)."""
+    import math
+    import time
+    res = {}
+    box = voxelize_triangles(_box_tris(0.0, 0.0, 0.0, 2.0, 1.2, 4 * height), (0.0, 0.0, 0.0), pitch, height)
+    res["box_cells"], res["box_expected"] = len(box), 10 * 6 * 4
+    r = 2.0
+    sph = voxelize_triangles(_sphere_tris(r), (-r, -r, -r), pitch, height)
+    vol = len(sph) * pitch * pitch * height
+    res["sphere_vol_err"] = round(abs(vol / (4.0 / 3.0 * math.pi * r ** 3) - 1.0), 4)
+    hang = [{"cells": {(0, 0, 0)}}, {"cells": {(0, 0, 1)}},
+            {"cells": {(0, 0, 2), (1, 0, 2), (2, 0, 2), (3, 0, 2)}}, {"cells": {(3, 0, 1)}}]
+    res["hanging_floating"] = count_floating_bricks(hang)
+    # benchmark: voxelize → shell → pack the sphere (bricks/s on this machine)
+    t = time.time()
+    vox = {c: "white" for c in voxelize_triangles(_sphere_tris(r), (-r, -r, -r), pitch, height)}
+    lo = min(c[2] for c in vox)
+    vox = {(c[0], c[1], c[2] - lo): v for c, v in vox.items()}
+    packed = pack(hollow_shell(vox, 2))
+    dt = max(time.time() - t, 1e-6)
+    res["bench_bricks"], res["bench_bricks_per_s"] = len(packed), round(len(packed) / dt, 1)
+    res["bench_floating"] = count_floating_bricks(packed)
+    res["pass"] = (res["box_cells"] == res["box_expected"] and res["sphere_vol_err"] <= 0.05
+                   and res["hanging_floating"] == 1)
+    return res
 
 
 # ---------- mesh ----------
@@ -333,7 +428,9 @@ def build_brickify(data):
     for b in bricks:
         k = "%dx%d" % tuple(sorted((b["dx"], b["dy"])))
         by_shape[k] = by_shape.get(k, 0) + 1
+    selftest = engine_selftest(pitch, height)
     return {"objects": [obj.name], "tris": tris, "bricks": len(bricks), "floating_bricks": floating,
+            "selftest": selftest,
             "shell_cells": len(shell), "studs": studs, "by_shape": by_shape,
             "aligned_seam_ratio": round(ratio, 3), "joints": joints,
             "staggered": bool(joints) and ratio <= spec.get("max_aligned_seam_ratio", 0.3),

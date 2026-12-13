@@ -62,7 +62,21 @@ def track_centres(data, coaster):
     """World-space track centre line (closed): ground + rail height at every control point, then
     the smooth ride curve through them at <= track.sample_max_m spacing (no crest kinks)."""
     ctrl = [(x, y, ground_z(data, x, y) + h) for x, y, h in coaster["points"]]
-    return catmull_rom_closed(ctrl, coaster.get("track", {}).get("sample_max_m", 1.0))
+    tr = coaster.get("track", {})
+    want, half = tr.get("sample_max_m", 1.0), tr.get("gauge_m", 1.1) / 2
+    step = want
+    for _ in range(6):                     # the outer rail on a curve is longer than the centre line:
+        line = catmull_rom_closed(ctrl, step)   # tighten the centre step until both rails are <= want
+        fr = frames(line)
+        worst = max(max_ring_step(offset_line(line, fr, sd, 0.0)) for sd in (-half, half))
+        if worst <= want:
+            break
+        step *= 0.85
+    return line
+
+
+def max_ring_step(line):
+    return max(math.dist(line[i - 1], line[i]) for i in range(len(line)))
 
 
 def frames(centres):
@@ -129,6 +143,36 @@ def oriented_box(acc, centre, t, s, length, width, height, col):
     return acc
 
 
+def frame_box(acc, centre, fr, width, length, z0, z1, col):
+    """Box in the track frame: width along side, length along the tangent, z0..z1 along up (so a tie
+    follows the slope and its top stays flush under both rails). Axes (side, tangent, up) are
+    right-handed, so the face winding matches build/brickify.box."""
+    t, sd, u = fr
+    verts, faces, cols = acc
+    b = len(verts)
+    for z in (z0, z1):
+        for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            verts.append(tuple(centre[k] + sd[k] * a * width / 2 + t[k] * c * length / 2 + u[k] * z for k in range(3)))
+            cols.append(col)
+    faces.extend([(b, b + 3, b + 2, b + 1), (b + 4, b + 5, b + 6, b + 7), (b, b + 1, b + 5, b + 4),
+                  (b + 1, b + 2, b + 6, b + 5), (b + 2, b + 3, b + 7, b + 6), (b + 3, b, b + 4, b + 7)])
+    return b
+
+
+def tie_seat_gap(verts, top0, rail_rings, rail_pts):
+    """Largest vertical gap (m) between a rail's lowest ring vertex and the tie's top face under it,
+    measured from the built vertices (positive = tie below the rail)."""
+    a, b, c = (verts[top0 + k] for k in (0, 1, 2))
+    n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]),
+         (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]),
+         (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])]
+    worst = -1e9
+    for ring, p in zip(rail_rings, rail_pts):
+        z_top = a[2] - (n[0] * (p[0] - a[0]) + n[1] * (p[1] - a[1])) / (n[2] or 1e-9)
+        worst = max(worst, min(v[2] for v in ring) - z_top)
+    return worst
+
+
 def build_coaster(data, coaster, pal):
     tr = coaster.get("track", {})
     colors = coaster.get("colors", {})
@@ -143,8 +187,14 @@ def build_coaster(data, coaster, pal):
     acc = ([], [], [])
     line = track_centres(data, coaster)
     fr = frames(line)
+    rails, rail_base = [], []
+    sides = tr.get("rail_sides", 10)
     for side in (-gauge / 2, gauge / 2):
-        tube(acc, offset_line(line, fr, side, 0.0), fr, rail_r, tr.get("rail_sides", 10), c_rail)
+        rl = offset_line(line, fr, side, 0.0)
+        rail_base.append(len(acc[0]))
+        tube(acc, rl, fr, rail_r, sides, c_rail)
+        rails.append(rl)
+    rail_step = max(max_ring_step(rl) for rl in rails)
     spine = offset_line(line, fr, 0.0, -drop)
     tube(acc, spine, fr, spine_r, 4, c_spine, square=True)
     n_smooth = len(acc[1])                 # rails + spine are smooth-shaded; boxes stay flat
@@ -152,14 +202,14 @@ def build_coaster(data, coaster, pal):
     total = s[-1]
     # cross ties
     every = tr.get("tie_every_m", 3.0)
-    nxt, ties = 0.0, 0
+    nxt, ties, tie_gap = 0.0, 0, -1e9
     for i, p in enumerate(line):
         if s[i] + 1e-6 < nxt:
             continue
-        t, sd, u = fr[i]
-        tie_h = 0.14                        # tie top tucks 0.02 m into the rail bottoms (seated, never floating)
-        c = tuple(p[k] - u[k] * (rail_r + tie_h - 0.02) for k in range(3))
-        oriented_box(acc, c, t, sd, 0.22, gauge + 0.3, tie_h, c_tie)
+        tie_h = 0.14                        # tie top tucks 0.02 m into the rail bottoms, in the track frame
+        b0 = frame_box(acc, p, fr[i], gauge + 0.3, 0.22, -(rail_r + tie_h - 0.02), -(rail_r - 0.02), c_tie)
+        rings = [acc[0][rb + i * sides: rb + (i + 1) * sides] for rb in rail_base]
+        tie_gap = max(tie_gap, tie_seat_gap(acc[0], b0 + 4, rings, [rl[i] for rl in rails]))
         nxt += every
         ties += 1
     # supports: column from under the spine to just below the built ground
@@ -213,7 +263,8 @@ def build_coaster(data, coaster, pal):
     obj.data.update()
     step = max(math.dist(line[i - 1], line[i]) for i in range(len(line)))
     info = {"id": coaster["id"], "length_m": round(total, 1), "ties": ties, "supports": supports, "cars": placed,
-            "samples": len(line), "max_step_m": round(step, 3), "rail_sides": tr.get("rail_sides", 10), "rail_r_m": rail_r,
+            "samples": len(line), "max_step_m": round(step, 3), "rail_max_step_m": round(rail_step, 3),
+            "tie_max_gap_m": round(tie_gap, 4), "rail_sides": tr.get("rail_sides", 10), "rail_r_m": rail_r,
             "min_rail_clear_m": round(min_clear, 2), "support_base_err_m": round(base_err, 3),
             "max_rail_h_m": round(max(p[2] - ground_z(data, p[0], p[1]) for p in line), 2)}
     return obj, info
@@ -237,4 +288,7 @@ def build_rides(data):
     with open(out, "w", encoding="utf-8") as f:
         json.dump({"note": "built rail z per splines.coasters control point (build/rides.py)", "rail_z": heights}, f)
     return {"objects": [o.name for o in objs], "count": len(objs), "tris": tris, "coasters": report,
-            "all_ok": all(r["min_rail_clear_m"] >= 1.0 and r["support_base_err_m"] <= 0.3 for r in report)}
+            "rail_max_step_m": max(r["rail_max_step_m"] for r in report) if report else 0.0,
+            "tie_max_gap_m": max(r["tie_max_gap_m"] for r in report) if report else 0.0,
+            "all_ok": all(r["min_rail_clear_m"] >= 1.0 and r["support_base_err_m"] <= 0.3 and
+                          r["rail_max_step_m"] <= 1.2 and r["tie_max_gap_m"] <= 0.03 for r in report)}

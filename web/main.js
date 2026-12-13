@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
 import { makeRideCar, rideClearance, ridePose, rideSpeed, rideTracks } from './ride.js';
 
@@ -58,6 +59,22 @@ function skyDome(sky) {
   dome.renderOrder = -1;
   dome.frustumCulled = false;
   return dome;
+}
+
+// park.glb ships positions/normals quantized (KHR_mesh_quantization, int16/int8) to keep the download
+// small. Software WebGL (and some mobile GPUs) draw normalized-int vertex data on a slow path, so
+// expand POSITION and NORMAL back to float32 once after load; the node transforms stay as exported.
+function floatVertexData(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const name of ['position', 'normal']) {
+      const a = o.geometry.getAttribute(name);
+      if (!a || a.array instanceof Float32Array) continue;
+      const n = a.count, k = a.itemSize, out = new Float32Array(n * k);
+      for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) out[i * k + c] = a.getComponent(i, c);
+      o.geometry.setAttribute(name, new THREE.BufferAttribute(out, k));
+    }
+  });
 }
 
 function addSky(scene, sky) {
@@ -119,9 +136,10 @@ async function main() {
   addLights(scene, lighting);
   const sky = addSky(scene, lighting.sky);
 
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);   // park.glb is meshopt + quantized
   for (const url of config.assets.initial) {
     const gltf = await loader.loadAsync(url);
+    floatVertexData(gltf.scene);
     scene.add(gltf.scene);
   }
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);

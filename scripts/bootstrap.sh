@@ -43,7 +43,8 @@ if command -v npm >/dev/null 2>&1; then
   mkdir -p web/vendor
   cp node_modules/three/build/three.module.js web/vendor/three.module.js 2>/dev/null
   cp node_modules/three/build/three.core.js web/vendor/three.core.js 2>/dev/null || true
-  mkdir -p web/vendor/addons/controls web/vendor/addons/loaders web/vendor/addons/utils
+  mkdir -p web/vendor/addons/controls web/vendor/addons/loaders web/vendor/addons/utils web/vendor/addons/libs
+  cp node_modules/three/examples/jsm/libs/meshopt_decoder.module.js web/vendor/addons/libs/ 2>/dev/null
   cp node_modules/three/examples/jsm/controls/OrbitControls.js web/vendor/addons/controls/ 2>/dev/null
   cp node_modules/three/examples/jsm/loaders/GLTFLoader.js web/vendor/addons/loaders/ 2>/dev/null
   cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js web/vendor/addons/utils/ 2>/dev/null
