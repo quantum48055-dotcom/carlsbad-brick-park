@@ -15,6 +15,9 @@
     "06": "4d21bff",
     "07": "ebc8ee3"
   },
-  "lock": null,
+  "lock": {
+    "loop": 8,
+    "set_at": "2026-12-13T10:19:20Z"
+  },
   "next_hint": "Loop 8 (P1 site): PENALTIES rank 1 \u2014 per-coaster track tubes from splines.coasters on their footprints (rides step count = 4, clearance from paths) + a viewer ride mode (features.ride). Cheap add-on only if budget allows: gap the park wall at the 4 buildings and the entrance spoke. Keep loop 3's tower look and scale (owner-approved)."
 }
