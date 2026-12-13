@@ -9,6 +9,10 @@
   "kept_commits": {
     "01": "404a790"
   },
-  "lock": null,
+  "lock": {
+    "loop": 2,
+    "set_utc": "2026-12-13T00:28:51Z",
+    "by": "thread task"
+  },
   "next_hint": "Loop 2 (P0): research \u2192 ref/brief.md, data/layout.json (site footprint, 11 zones, ride footprints, water, massing), extend state/ip_denylist.txt. overpass-api.de and USGS EPQS are refused: try one other source, else procedural hillside. Cheap wins in PENALTIES.md ranks 2, 5, 6 (sky colour in lighting.json, grass roughness, camera framing)."
 }
