@@ -164,6 +164,40 @@ def self_intersects(poly):
     return False
 
 
+def resample_poly(points, closed, step):
+    pts = [p[:2] for p in points] + ([points[0][:2]] if closed and points else [])
+    out = []
+    for a, b in zip(pts, pts[1:]):
+        n = max(1, int(math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / step)))
+        out += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
+    if pts and not closed:
+        out.append(tuple(pts[-1]))
+    return out
+
+
+def dist_seg(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L = dx * dx + dy * dy or 1.0
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def tour_on_paths(tour, closed, layout, step=2.0):
+    """Tour samples every `step` m: inside the lagoon, on water footprints, and farther from every
+    path centreline than half that path's width (+0.25 m tolerance)."""
+    paths = (layout.get("paths") or {}).get("segments", [])
+    lagoon = (layout.get("water", {}).get("lagoon") or {}).get("outline") or []
+    water = [w.get("footprint", []) for w in layout.get("water_rides", [])]
+    segs = []
+    for s in paths:
+        pts = [p[:2] for p in s["points"]] + ([s["points"][0][:2]] if s.get("closed") else [])
+        segs += [(a, b, s.get("width_m", 6.0) / 2.0 + 0.25) for a, b in zip(pts, pts[1:])]
+    samples = resample_poly(tour, closed, step) if tour else []
+    off = sum(1 for p in samples if not any(dist_seg(p, a, b) <= h for a, b, h in segs)) if segs else len(samples)
+    return {"samples": len(samples), "over_lagoon": sum(1 for p in samples if lagoon and point_in_poly(p, lagoon)),
+            "on_water": sum(1 for p in samples if any(point_in_poly(p, w) for w in water)), "off_path": off}
+
+
 def layout_checks():
     layout = load_json(os.path.join(ROOT, "data", "layout.json"), {})
     zones = load_json(os.path.join(ROOT, "data", "zones.json"), {}).get("zones", [])
@@ -230,12 +264,17 @@ def layout_checks():
     visited = {zid for zid, b in bounds.items() if any(point_in_poly(p, b) for p in tour)}
     if len(visited) < len(bounds):
         problems.append(f"tour misses zones {sorted(set(bounds) - visited)}")
+    tour_stats = tour_on_paths(tour, splines.get("tour", {}).get("closed", False), layout)
+    if tour_stats["over_lagoon"]:
+        problems.append(f"tour crosses the lagoon ({tour_stats['over_lagoon']} samples)")
+    if tour_stats["off_path"]:
+        problems.append(f"tour leaves the paths ({tour_stats['off_path']} samples)")
     if lagoon_zone and lagoon_zone not in bounds:
         problems.append("lagoon zone unknown")
     counts = {"zones": len(zones), "coasters": len(splines.get("coasters", [])),
               "water_rides": len(layout.get("water_rides", [])), "boat_channels": len(splines.get("boat_channels", [])),
               "massing": len(layout.get("massing", [])), "tour_points": len(tour)}
-    return {"pass": not problems, "problems": problems, "counts": counts}
+    return {"pass": not problems, "problems": problems, "counts": counts, "tour": tour_stats}
 
 
 def gate_build():

@@ -1,4 +1,4 @@
-"""Generate layout.paths (path ring + entrance spoke) from layout.json: a closed ring at a target
+"""Generate layout.paths (path ring + entrance spoke + lagoon promenade) from layout.json: a closed ring at a target
 fraction of the park boundary radius that keeps a clearance from every water footprint, the lagoon
 and building massing, smoothed and written back as plain points. Functions only, deterministic.
 
@@ -85,6 +85,18 @@ def ring_points(layout, spec):
             for k, r in enumerate(radii)]
 
 
+def promenade_points(layout, south, swing_m=14.0, front_gap_m=10.5):
+    """Ring south point → north to the lagoon front, swinging west round the z01 test tower
+    (it stands on the spoke axis) and stopping front_gap_m short of the lagoon's south shore."""
+    tx, ty = layout["test_form"]["centre"]
+    shore = min(p[1] for p in layout["water"]["lagoon"]["outline"] if abs(p[0]) < 15.0)
+    sx, sy = south
+    pts = [[sx, sy], [tx - 0.64 * swing_m, ty - 14.0], [tx - swing_m, ty - 3.0], [tx - 0.86 * swing_m, ty + 8.0],
+           [tx - 0.36 * swing_m, ty + 17.0], [tx, ty + 27.0], [tx, round((ty + shore) / 2.0, 2)],
+           [tx, round(shore - front_gap_m, 2)]]
+    return [[round(x, 2), round(y, 2)] for x, y in pts]
+
+
 def main():
     with open(LAYOUT, "r", encoding="utf-8") as f:
         layout = json.load(f)
@@ -104,6 +116,8 @@ def main():
             {"id": "ring", "closed": True, "width_m": 7.0, "points": ring},
             {"id": "entrance_spoke", "closed": False, "width_m": 8.0,
              "points": [[ex, ey + 2.0], [ex, round((ey + south[1]) / 2.0, 2)], [south[0], south[1]]]},
+            {"id": "lagoon_promenade", "closed": False, "width_m": 6.0,
+             "points": promenade_points(layout, south)},
         ],
     }
     layout["paths"] = paths

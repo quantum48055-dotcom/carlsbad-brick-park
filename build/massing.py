@@ -118,7 +118,8 @@ def water_park(data, m, style, pal):
     for (fx0, fy0, fx1, fy1) in style.get("pools", [[0.08, 0.1, 0.55, 0.45], [0.1, 0.58, 0.5, 0.9]]):
         rect = [(x0 + w * fx0, y0 + h * fy0), (x0 + w * fx1, y0 + h * fy0),
                 (x0 + w * fx1, y0 + h * fy1), (x0 + w * fx0, y0 + h * fy1)]
-        prism(acc, rect, deck_z, deck_z + 0.05, pool)
+        # coping lip well above the deck so the pool water never shares depth with the deck top
+        prism(acc, rect, deck_z, deck_z + style.get("pool_lift_m", 0.15), pool)
     top = g_hi + m["height_m"]
     cols = [hex_to_rgba(pal[c]) for c in style["towers"]]
     for k, (fx, fy) in enumerate(style.get("tower_at", [[0.75, 0.25], [0.8, 0.7], [0.65, 0.5]])):
@@ -152,4 +153,5 @@ def build_massing(data):
         link_object(o, coll)
         names.append(o.name)
     return {"objects": names, "count": len(report), "tris": tris, "blocks": report,
-            "all_ok": all(r["grounded"] and r["height_ok"] for r in report)}
+            "all_ok": all(r["grounded"] and r["height_ok"] for r in report),
+            "pool_lift_m": styles.get("water_park", {}).get("pool_lift_m", 0.15)}

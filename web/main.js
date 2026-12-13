@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
 
 const t0 = performance.now();
 window.__metrics = { ready: false };
@@ -84,8 +85,9 @@ function applySkyReflections(renderer, scene, sky, water = {}) {
   return n;
 }
 
-function cameraSetter(camera, controls, specs) {
+function cameraSetter(camera, controls, specs, beforeSet = () => {}) {
   return (i) => {
+    beforeSet();
     const s = specs[i];
     const aspect = window.innerWidth / window.innerHeight;
     // Blender AUTO sensor fit, 36 mm horizontal sensor → match horizontal FOV
@@ -102,8 +104,9 @@ function cameraSetter(camera, controls, specs) {
 async function main() {
   const config = await loadJSON('config.json');
   const base = config.data_base;
-  const [layout, lighting, palette] = await Promise.all(
-    ['layout.json', 'lighting.json', 'palette.json'].map((f) => loadJSON(base + f)));
+  const [layout, lighting, palette, zonesData, splines] = await Promise.all(
+    ['layout.json', 'lighting.json', 'palette.json', 'zones.json', 'splines.json'].map((f) => loadJSON(base + f)));
+  const zones = zonesData.zones || [];
 
   const renderer = makeRenderer(document.getElementById('app'));
   const scene = new THREE.Scene();
@@ -121,10 +124,85 @@ async function main() {
   }
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
   document.getElementById('credit').textContent = (config.credits || []).join(' · ');
+
+  // Ground meshes for raycasts (everything built except sky and markers); the paths ribbon is the walk surface.
+  const raycaster = new THREE.Raycaster();
+  const ground = [], walk = [];
+  scene.traverse((o) => {
+    if (!o.isMesh || o.name === 'sky_dome') return;
+    ground.push(o);
+    if (/^paths/i.test(o.name) || /^paths/i.test(o.parent?.name || '')) walk.push(o);
+  });
+  const tour = splines.tour || { points: [] };
+  const cam = tour.camera || {};
+  const samples = tour.points.length > 1 ? buildTourSamples(raycaster, walk.length ? walk : ground, ground, tour) : [];
+  const tourLength = samples.length ? samples[samples.length - 1].s : 0;
+  const { markers } = addHotspots(scene, raycaster, ground, zones, palette);
+  const card = document.getElementById('card');
+  const zoneIndex = (z) => zones.findIndex((q) => q.id === z?.id);
+  const state = { mode: 'orbit', s: 0, hold: 0, zone: null, look: new THREE.Vector3() };
+
+  function setMode(mode) {
+    state.mode = mode;
+    state.paused = false;
+    document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    controls.enabled = mode === 'orbit';
+    if (mode === 'tour') {
+      const hfov = 2 * Math.atan(18 / 24);  // 24 mm lens for the walk-through
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / camera.aspect));
+      camera.updateProjectionMatrix();
+      const pose = tourPose(samples, cam, state.s);
+      state.look.copy(pose.target);
+    } else {
+      showCard(card, null);
+      state.zone = null;
+    }
+  }
+  function placeTour(dt, snap = false) {
+    if (!samples.length) return;
+    if (dt > 0) {
+      if (state.s >= tourLength) {
+        state.hold += dt;                       // finale: hold at the lagoon front, then restart
+        if (state.hold > 4) { state.s = 0; state.hold = 0; snap = true; }
+      } else state.s = Math.min(tourLength, state.s + (cam.speed_mps ?? 12) * dt);
+    }
+    const pose = tourPose(samples, cam, state.s);
+    camera.position.copy(pose.position);
+    if (snap) state.look.copy(pose.target); else state.look.lerp(pose.target, Math.min(1, dt * 2.5));
+    camera.lookAt(state.look);
+    const z = zoneAt(zones, pose.x, pose.y);
+    if (z && z.id !== state.zone) { state.zone = z.id; showCard(card, z, zoneIndex(z), zones.length); }
+    return z;
+  }
+  document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  card.querySelector('.card-close').addEventListener('click', () => showCard(card, null));
+
+  // Orbit mode: click a hotspot badge to open its card and fly the orbit target to it.
+  const pointer = new THREE.Vector2();
+  renderer.domElement.addEventListener('click', (ev) => {
+    if (state.mode !== 'orbit') return;
+    pointer.set((ev.clientX / window.innerWidth) * 2 - 1, -(ev.clientY / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(markers, false)[0];
+    if (!hit) return;
+    const z = zones.find((q) => q.id === hit.object.userData.zone);
+    showCard(card, z, zoneIndex(z), zones.length);
+    controls.target.copy(hit.object.position);
+    controls.update();
+  });
+
   document.getElementById('loader').remove();
 
-  window.__setCamera = cameraSetter(camera, controls, layout.preview_cameras);
+  window.__setCamera = cameraSetter(camera, controls, layout.preview_cameras, () => setMode('orbit'));
   window.__setCamera(0);
+  // Eval hooks: jump the tour to a fraction of its length (paused), report the card and zone; clearance.
+  window.__tour = (frac) => {
+    setMode('tour');
+    state.s = tourLength * frac; state.hold = 0; state.paused = true;
+    const z = placeTour(0, true);
+    return { zone: z?.id ?? null, card: card.hidden ? '' : card.querySelector('.card-name').textContent, s: +state.s.toFixed(1) };
+  };
+  window.__tourClearance = (stride = 4) => tourClearance(raycaster, ground, samples, cam, stride);
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -134,7 +212,9 @@ async function main() {
 
   let frames = 0, frameMs = 0, last = performance.now();
   renderer.setAnimationLoop(() => {
-    controls.update();
+    const dt = Math.min(0.1, (performance.now() - last) / 1000);
+    if (state.mode === 'tour') placeTour(state.paused ? 0 : dt);
+    else controls.update();
     sky.position.copy(camera.position);
     renderer.render(scene, camera);
     const now = performance.now();
@@ -150,6 +230,13 @@ async function main() {
       frames,
       avg_frame_ms: +(frameMs / frames).toFixed(2),
       water_env: reflective,
+      features: {
+        tour: samples.length > 1 && tourLength > 0,
+        hotspots: markers.length > 0 && markers.length === zones.filter((z) => z.hotspot).length,
+      },
+      tour_samples: samples.length,
+      tour_length_m: Math.round(tourLength),
+      hotspot_markers: markers.length,
     });
   });
 }
