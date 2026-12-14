@@ -65,7 +65,7 @@ async function probe() {
     const file = path.join(outDir, `viewer_${id}.png`);
     await page.screenshot({ path: file });
     shots.push(file);
-    lodShots[id] = await page.evaluate(() => ({ lod: window.__metrics.lod ?? null, triangles: window.__metrics.triangles, calls: window.__metrics.calls })).catch(() => null);
+    lodShots[id] = await page.evaluate(() => ({ lod: window.__metrics.lod ?? null, shadow: window.__metrics.shadow ?? null, triangles: window.__metrics.triangles, calls: window.__metrics.calls })).catch(() => null);
   }
   // Guided tour: two paused stops along the route (card must name the zone the camera is in) + clearance.
   const tour = { stops: [], clearance: null };

@@ -15,6 +15,17 @@ REGIONS = [  # (name, image stem, x0, y0, x1, y1) in 640x360 pixels
 ]
 
 
+# Cast-shadow rows (loop 17): lawn pixels the Cycles preview shows in shadow (dark green below the
+# horizon band), compared at the same pixels in the viewer screenshot.
+SHADOW_STEMS = ["cam2", "detail_orange", "detail_tower_mid"]
+
+
+def shadow_mask(c):
+    luma = c @ np.array([0.2126, 0.7152, 0.0722])
+    rows = np.arange(c.shape[0])[:, None]
+    return (luma < 85) & (rows > 200) & (c[..., 1] > c[..., 0] + 15)
+
+
 def load(path):
     im = Image.open(path).convert("RGB")
     if im.size != (640, 360):
@@ -39,6 +50,19 @@ def compare(viewer_dir, cycles_dir):
         out[name] = {"viewer": sv, "cycles": sc,
                      "mean_delta": [round(a - b, 1) for a, b in zip(sv["mean_rgb"], sc["mean_rgb"])],
                      "mean_abs_diff": round(float(np.abs(va - ca).mean()), 2)}
+    for stem in SHADOW_STEMS:
+        v = os.path.join(viewer_dir, "viewer_%s.png" % stem)
+        c = os.path.join(cycles_dir, "%s.png" % stem)
+        if not (os.path.exists(v) and os.path.exists(c)):
+            continue
+        va, ca = load(v), load(c)
+        m = shadow_mask(ca)
+        if m.sum() < 200:
+            continue
+        sv, sc = va[m].mean(0), ca[m].mean(0)
+        out["shadow_" + stem] = {"pixels": int(m.sum()), "viewer": [round(x, 1) for x in sv], "cycles": [round(x, 1) for x in sc],
+                                 "mean_delta": [round(a - b, 1) for a, b in zip(sv, sc)],
+                                 "mean_abs_diff": round(float(np.abs(va[m] - ca[m]).mean()), 2)}
     return out
 
 

@@ -1,0 +1,131 @@
+{
+  "orange": {
+    "viewer": {
+      "mean_rgb": [
+        124.5,
+        78.7,
+        13.9
+      ],
+      "dark_share": 0.0
+    },
+    "cycles": {
+      "mean_rgb": [
+        134.1,
+        73.7,
+        11.6
+      ],
+      "dark_share": 0.043
+    },
+    "mean_delta": [
+      -9.6,
+      5.0,
+      2.3
+    ],
+    "mean_abs_diff": 11.01
+  },
+  "tower": {
+    "viewer": {
+      "mean_rgb": [
+        123.9,
+        135.9,
+        123.7
+      ],
+      "dark_share": 0.048
+    },
+    "cycles": {
+      "mean_rgb": [
+        129.5,
+        137.6,
+        126.1
+      ],
+      "dark_share": 0.044
+    },
+    "mean_delta": [
+      -5.6,
+      -1.7,
+      -2.4
+    ],
+    "mean_abs_diff": 6.03
+  },
+  "ocean": {
+    "viewer": {
+      "mean_rgb": [
+        113.1,
+        142.2,
+        191.8
+      ],
+      "dark_share": 0.0
+    },
+    "cycles": {
+      "mean_rgb": [
+        117.7,
+        142.9,
+        182.4
+      ],
+      "dark_share": 0.0
+    },
+    "mean_delta": [
+      -4.6,
+      -0.7,
+      9.4
+    ],
+    "mean_abs_diff": 5.15
+  },
+  "shadow_cam2": {
+    "pixels": 9141,
+    "viewer": [
+      48.1,
+      86.3,
+      66.3
+    ],
+    "cycles": [
+      50.8,
+      83.7,
+      67.8
+    ],
+    "mean_delta": [
+      -2.7,
+      2.6,
+      -1.4
+    ],
+    "mean_abs_diff": 9.69
+  },
+  "shadow_detail_orange": {
+    "pixels": 24171,
+    "viewer": [
+      51.1,
+      87.7,
+      63.7
+    ],
+    "cycles": [
+      42.7,
+      77.7,
+      52.6
+    ],
+    "mean_delta": [
+      8.4,
+      10.1,
+      11.2
+    ],
+    "mean_abs_diff": 14.17
+  },
+  "shadow_detail_tower_mid": {
+    "pixels": 5175,
+    "viewer": [
+      48.8,
+      89.0,
+      61.4
+    ],
+    "cycles": [
+      47.2,
+      84.1,
+      57.9
+    ],
+    "mean_delta": [
+      1.6,
+      4.9,
+      3.5
+    ],
+    "mean_abs_diff": 6.29
+  }
+}

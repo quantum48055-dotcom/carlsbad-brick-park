@@ -40,5 +40,21 @@
   "log2_span": 16.5,
   "note": "Loop 15: the viewer's tone mapper is a 3D LUT sampled from Blender's own view_transform (scripts/gen_view_lut.py), so web and Cycles share one display transform. Axis u maps to linear sRGB 2^(log2_min + u*log2_span), red fastest, RGBA8 display sRGB. Viewer falls back to three's AgX if the file is missing."
  },
- "viewer_ambient": "environment"
+ "viewer_ambient": "environment",
+ "viewer_shadow": {
+  "enabled": true,
+  "map_size": 2048,
+  "half_m": [
+   24,
+   700
+  ],
+  "half_per_distance": 0.6,
+  "bias": -0.0004,
+  "normal_bias_texels": 1.5,
+  "radius": 2,
+  "extra_depth_m": 300,
+  "cast": "^(bricks_|coaster_|mass_|park_boundary_wall|site_footprint_hedge)",
+  "no_receive": "(water|ocean|far_terrain|sky_dome)",
+  "note": "Loop 17: one directional shadow map from the default preset's sun, scoped to the view focus (orbit target, else a point ahead); box half-size = clamp(distance x half_per_distance, half_m) in 1.25x steps, centre snapped to shadow texels; re-rendered only when the box moves (web/shadow.js)."
+ }
 }
