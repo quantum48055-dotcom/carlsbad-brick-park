@@ -56,6 +56,7 @@ async function probe() {
     metrics = await page.evaluate(() => window.__metrics);
   } catch (e) { errors.push(`metrics timeout: ${e.message.split('\n')[0]}`); metrics = await page.evaluate(() => window.__metrics).catch(() => null); }
   const shots = [];
+  const lodShots = {};   // stud LOD state + render info per fixed camera
   const camCount = await page.evaluate(() => (window.__setCamera ? (window.__cameraCount || 3) : 0)).catch(() => 0);
   for (let i = 0; i < camCount; i++) {
     const id = await page.evaluate((k) => window.__setCamera(k), i);
@@ -64,6 +65,7 @@ async function probe() {
     const file = path.join(outDir, `viewer_${id}.png`);
     await page.screenshot({ path: file });
     shots.push(file);
+    lodShots[id] = await page.evaluate(() => ({ lod: window.__metrics.lod ?? null, triangles: window.__metrics.triangles, calls: window.__metrics.calls })).catch(() => null);
   }
   // Guided tour: two paused stops along the route (card must name the zone the camera is in) + clearance.
   const tour = { stops: [], clearance: null };
@@ -98,7 +100,7 @@ async function probe() {
     await page.evaluate(() => window.__setCamera(0));
   }
   const metricsEnd = await page.evaluate(() => window.__metrics).catch(() => null);
-  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, metrics_end: metricsEnd, settled, screenshots: shots, tour, ride, requests: requests.length };
+  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, metrics_end: metricsEnd, settled, lod_by_camera: lodShots, screenshots: shots, tour, ride, requests: requests.length };
   fs.writeFileSync(path.join(outDir, 'probe.json'), JSON.stringify(result, null, 2));
   await browser.close(); server.close();
   console.log(JSON.stringify({ errors: errors.length, calls: metrics?.calls, triangles: metrics?.triangles, load_ms: metrics?.load_ms }));

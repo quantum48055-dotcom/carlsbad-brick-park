@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
 import { makeRideCar, rideClearance, ridePose, rideSpeed, rideTracks } from './ride.js';
+import { setupStudLod } from './studlod.js';
 
 const t0 = performance.now();
 window.__metrics = { ready: false };
@@ -38,7 +39,25 @@ function addLights(scene, lighting) {
   sun.position.copy(blenderToThree([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]).multiplyScalar(1000));
   scene.add(sun);
   const hemi = lighting.hemisphere;
-  scene.add(new THREE.HemisphereLight(new THREE.Color(hemi.sky), new THREE.Color(hemi.ground), hemi.intensity));
+  const skyCol = hemi.sky === 'dome' ? skyIrradianceColor(lighting.sky) : new THREE.Color(hemi.sky);
+  scene.add(new THREE.HemisphereLight(skyCol, new THREE.Color(hemi.ground), hemi.intensity));
+}
+
+// Cosine-weighted average radiance of the sky gradient over the upper hemisphere (the Cycles world:
+// horizon → zenith by elevation ** exponent). An up-facing surface under that sky gets irradiance
+// pi * this colour, so a HemisphereLight with this colour and intensity pi matches Cycles' sky light.
+function skyIrradianceColor(sky, steps = 64) {
+  const horizon = new THREE.Color(sky.horizon), zenith = new THREE.Color(sky.zenith);
+  const acc = new THREE.Color(0, 0, 0), c = new THREE.Color();
+  let wsum = 0;
+  for (let i = 0; i < steps; i++) {
+    const el = ((i + 0.5) / steps) * Math.PI / 2;           // elevation
+    const w = Math.sin(el) * Math.cos(el);                  // cos(zenith angle) * solid-angle ring
+    c.copy(horizon).lerp(zenith, Math.pow(Math.sin(el), sky.exponent));
+    acc.add(c.multiplyScalar(w));
+    wsum += w;
+  }
+  return acc.multiplyScalar(sky.strength / wsum);
 }
 
 // Sky dome with the same gradient as the Cycles world (render/preview.py): horizon → zenith by
@@ -143,6 +162,7 @@ async function main() {
     scene.add(gltf.scene);
   }
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
+  const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod) : null;
   document.getElementById('credit').textContent = (config.credits || []).join(' · ');
 
   // Ground meshes for raycasts (everything built except sky and markers); the paths ribbon is the walk surface.
@@ -316,6 +336,7 @@ async function main() {
     else controls.update();
     sky.position.copy(camera.position);
     camera.updateMatrixWorld();
+    const lod = studLod ? studLod.update(camera) : null;
     view.still = viewChanged() ? 0 : view.still + 1;
     const now0 = performance.now();
     if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; }
@@ -349,7 +370,9 @@ async function main() {
       avg_frame_ms: +(frameMs / Math.max(1, baseFrames)).toFixed(2),
       idle_frames: frames - baseFrames - hqFrames,
       water_env: reflective,
+      lod,
       features: {
+        lod: !!studLod && studLod.zones > 0,
         tour: samples.length > 1 && tourLength > 0,
         hotspots: markers.length > 0 && markers.length === zones.filter((z) => z.hotspot).length,
         ride: rides.length > 0 && rides.length === (splines.coasters || []).length && rides.every((r) => r.length > 0),

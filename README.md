@@ -17,8 +17,10 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
   stud-overlap structure check; reports bricks, floating_bricks and the aligned-seam ratio
 - `render/` CPU previews, panoramas, cinematic
 - `web/` three.js viewer (three r170 vendored, pinned via import map); sky gradient, hemisphere
-  light and exposure come from `data/lighting.json`, same as the Cycles previews
-- `eval/` `run_eval.py` (gates G1–G4, IP scan, layout sanity checks, brick metrics, score), `probe.js` (headless viewer probe), `plan.py` (top-down SVG of the layout data)
+  light and exposure come from `data/lighting.json`, same as the Cycles previews (the ambient is the
+  cosine-weighted sky gradient × π, matching three's /π convention). `web/studlod.js` is the stud LOD:
+  per zone by camera distance (`layout.stud_lod`), stud geometry near, shader stud relief mid, flat far
+- `eval/` `run_eval.py` (gates G1–G4, IP scan, layout sanity checks, brick metrics, score), `probe.js` (headless viewer probe, LOD state per camera), `colour_match.py` (viewer vs Cycles region colours), `plan.py` (top-down SVG of the layout data)
 - `scripts/gen_layout.py` authors the site schematic into `data/layout.json`, `zones.json`, `splines.json` (seeded; edit and re-run, then the JSON is the source of truth)
 - `scripts/gen_coasters.py` rewrites only `splines.coasters`: four original coaster layouts fitted to their zone wedges (in-zone margin, path and water-ride clearance). The `rides` build step builds them; the viewer's Ride mode (`web/ride.js`) rides any of them with energy-based speed
 - `ref/` research notes; never shipped, excluded from the IP scan

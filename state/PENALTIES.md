@@ -1,32 +1,33 @@
-# Penalties after loop 13 (Evaluator)
+# Penalties after loop 14 (Evaluator)
 
-I gave visual **13/25** (unchanged; a separate Evaluator agent reviewed the images, state/eval_visual_13.json). `python3 -I eval/run_eval.py --loop 13 --visual state/eval_visual_13.json` gives **score=84**: site 25, brick 15, visual 13, web 16, code 15. G1–G4 pass, ip_hits 0, console errors 0. bricks 1788 (tower 1014 + orange 774), floating_bricks 0. glb_mb 1.33 (was 1.89), initial 2.94 of 10 MB, 53 draw calls (was 43), 224k tris. Tower diff vs best/cam2 0.044/255 (Cycles), 0.009/255 (viewer).
+I gave visual **14/25** (+1; a separate Evaluator agent reviewed the images, state/eval_visual_14.json).
+`python3 -I eval/run_eval.py --loop 14 --visual state/eval_visual_14.json` gives **score=85**: site 25,
+brick 15, visual 14, web 16, code 15. G1–G4 pass, ip_hits 0, console errors 0. bricks 1788, floating 0.
+glb 1.33 MB, initial 2.95 of 10 MB, 51 draw calls, overview 187k tris (was 224k). Cycles images byte-identical
+to loop 13. Tower viewer vs Cycles 11.3/255 (was 26.7).
 
-Acceptance: 1 TRUE, 2 TRUE, 3 TRUE, 4 TRUE.
-- Check 1: 12 EXT_mesh_gpu_instancing nodes (z01, z02 × brick_4x2/4x1/2x2/2x1/1x1 + stud), 2890 instances = 1788 bricks + 1102 studs, each with a float _COLOR_0; three.js loads them as InstancedMesh with instanceColor. No merged brick mesh is left.
-- Check 2: tower 1014 bricks, 0 floating; diffs above.
-- Check 3: orange 774 bricks, 0 floating, seams 0.289, colour_leak_cells 0 (loop 12's form had 4); the cap is flush and sand-coloured, so the tan leg is gone in Cycles and the viewer.
-- Check 4: gates green, initial 2.94 MB, 53 draw calls.
+Acceptance: 1 FALSE (orange G +13, B +25), 2 TRUE, 3 TRUE, 4 TRUE.
 
-Closed since loop 12: old rank 4 (tan plinth leg); old rank 17 part 1 (per-zone instanced export).
+Closed since loop 13: old rank 16 (stud LOD + viewer switch, except a merged far hull); old rank 3 in part
+(viewer ambient level now matches Cycles; per-channel orange drift remains).
 
-Ranked by points lost ÷ effort (S≈1, M≈3, L≈8).
+Ranked by points lost ÷ effort (S≈1, M≈3, L≈8). Carry-over rows keep loop 13's detail (see git history).
 
 | rank | category | points lost | issue | fix (one line) | effort | phase |
 |---|---|---|---|---|---|---|
-| 1 | Visual | 1 | Coaster residue. (c) Offset-line cusp: coaster_z11's inner rail folds at (140.2, −205.4), where one ring's vertices scatter and the rail turns about 90° between rings 0.5 m apart. z06 also has 30–33° turns at (−132.7, 212.5). (d) The Cycles Garden Loop still reads as a picket fence (cam1 x430-480 y150-170; cam3 x250-350 y215-245). New: rail tubes are wound inward, and their normals point into the tube (hidden only because every material is doubleSided) | Clamp the curve radius to ≥ 2× half-gauge in the spline (or smooth the offset line). Thin or darken the Garden Loop supports. Reverse the ring order in rides.tube() | S | P1 / P3 |
-| 2 | Visual + web | 1 | Viewer aliasing. There is a hotel glazing checker (viewer_cam1 x400-620 y130-170). Coaster lines break into dots in the overviews (viewer_cam1 x400-480 y215-245; viewer_cam3 x240-350 y215-245). The black coping reads as a hard stroke at distance (viewer_cam3 x100-140 y175-220) | Use a mipmapped stripe texture for glazing, a minimum screen width for rails and kerbs, and a dark-brown coping in the viewer | S | P1 / P5 |
-| 3 | Visual + web | 1 | Orange viewer colours drift from Cycles (now per-instance colour, same values): viewer x240-400 y120-210 averages (124,66,23) with 47% dark pixels vs Cycles (134,74,12) and 17%; shaded faces read as dark ribs and the cup goes near-black. Likely the viewer ambient: HemisphereLight irradiance is ~1/π of the Cycles sky (three divides indirect by π) | Drive the viewer ambient from the sky dome (PMREM scene.environment or hemisphere × π with a sky-average colour), check every viewer camera against Cycles; ties into P4 AgX match | S | P2 / P4 |
-| 4 | Visual | 1 | Zone kerbs: hard dark strokes on the outer rim (cam2 x410-640 y215-245), and floating dashes on the hillside in the tour (viewer_tour_30 x290-630 y150-190) | Edge only the interior dividers. Conform the kerb to the mesh, or give it polygonOffset and a distance fade | S | P1 |
-| 5 | Web | 1 | Tour and hotspot UX. 11 numbered discs crowd the overviews and sit on the coasters (viewer_cam1 x225-500 y145-225). The zone pole stands centred on the path (viewer_tour_97 x318-322 y135-222) | Hide markers in Orbit beyond a distance, offset them off coaster footprints, and offset the pole from the path | S | P1 / P5 |
-| 6 | Visual | 1 | The flower field is a flat, hard-edged striped rug (cam1 x410-630 y100-135). hotel_b's sky-tone plinth makes the slab hover (cam2 x13-110 y215-232). The forecourt stops dead 0.45 m past the hedge, and the promenade cusp remains (cam2 x86-90 y280-284) | Contour, jitter and mute the bands. Give the plinth a darker base. Fade the forecourt into an apron. Run one Chaikin pass on the promenade | S | P1 |
-| 7 | Code | 1 | Some measurements are still made by construction. Terrace flatness is exactly 0.0, support_base_err_m is 0.1 by construction, ride speed has a floor of 2.5 m/s, and forecourt_spoke_gap_m and gate_width_m are written values. layout_checks don't test the gate, the hedge gap or the coaster rail/tie rules | Measure them from the exported GLB and move them into layout_checks (including rail spacing and tie gaps) | S | P1 / P2 |
-| 8 | Web | 1 | The viewer casts no shadow (viewer_cam2 x0-240 y315-345 vs the cam2 tower shadow), and the coaster supports cast none either (viewer_ride_1_45 x290-640 y190-320) | Directional-light shadow map scoped to the site | S | P4 / P5 |
-| 9 | Brick | 0 (risk) | Support pass is heavy: orange needs 966 interior support cells, bench throughput fell from ~13k to ~2.2k bricks/s, and the orange's seam ratio is 0.295 (limit 0.3) with 170 1x1s | Stop support columns where a wider brick can bridge (inward-first), add plates for thin steps, and pack per zone | M | P2 |
-| 10 | Visual | 3 | Terraces read as flat lighter wedges with no risers, so the 24 m level range doesn't read (cam1 x180-570 y150-245) | A darker riser colour on the blend bands now; brick retaining walls in P3 | M | P1 / P3 |
-| 11 | Visual | 3 | The ground is untextured vertex-colour mottle everywhere, including close up (viewer_ride_1_45 x0-640 y200-360) | Baseplate/stud-grid grass: procedural in Cycles, a tiled texture in the viewer | M | P4 |
-| 12 | Visual + brick | 3 | Bricks read as matte, with no gloss, bevel catch-light or seam AO (cam2 x240-410 y130-330) | ABS material factory (roughness about 0.25, clearcoat, bevel/normal trick, seam AO), matched in three.js. Keep the tower's colours and scale | M | P4 |
-| 13 | Site fidelity + visual | 2 | The park reads as a plate on a flat field, with a ridge line across the surround (cam1 x175-570 y185-250). The coast is a straight tan slab (cam1 x400-640 y45-90) | Blend the terrace skirt into the surround, model a coast strip (road + beach) and exaggerate the west fall | M | P1 |
-| 14 | Web | 4 | No hotspot panoramas | Cycles equirect panos per hotspot, listed in web/config.json, with a pano viewer on card click | L | P6 |
-| 15 | Site fidelity | 2 | Schematic, near-circular footprint with a radial pie layout | Replace it with a parcel outline if a geometry source becomes reachable (BLOCKERS.md) | L | — |
-| 16 | Web + brick | rubric | No stud LOD or viewer LOD switch (instancing done in loop 13: 12 instanced nodes, +10 draw calls) | Stud LOD: instanced stud geometry near camera, normal-mapped plate mid-range, merged hull far; viewer switches by distance | M | P2 / P5 |
+| 1 | Visual + web | 1 | Orange viewer still lighter/yellower than Cycles: (139,87,36) vs (134,74,12) in viewer_detail_orange x240-400 y120-210. Light level now matches (tower 11.3/255), so the per-channel drift points at three AgX vs Blender 5 AgX; brighter ambient also lifts the lagoon ((131,168,169) vs (110,150,149)) and hazes the foreground (viewer_cam1 y280-360) | Match the tone mapper (custom AgX matching Blender 5's matrices/look) and check every camera with eval/colour_match.py | S | P2 / P4 |
+| 2 | Web + visual | 1 | No cast shadows in the viewer (detail_tower_mid x150-300 y300-360, cam2 tower, orange, coaster supports) | One directional shadow map scoped to the camera's zone | S | P4 / P5 |
+| 3 | Visual | 1 | Coaster residue: z11 inner rail cusp at (140.2, −205.4), z06 30–33° turns, Garden Loop picket fence in Cycles, rail tubes wound inward | Clamp curve radius ≥ 2× half-gauge, thin/darken supports, reverse ring order in rides.tube() | S | P1 / P3 |
+| 4 | Visual + web | 1 | Viewer aliasing: hotel glazing checker, coaster lines dotted in overviews, hard coping stroke, stud relief edges 2–3× sharper than Cycles on the mid-band roof (viewer_detail_tower_mid x270-380 y190-245) | Mipmapped glazing stripe, min screen width for rails/kerbs, softer relief rim (wider edge) | S | P1 / P5 |
+| 5 | Visual | 1 | Zone kerbs: dark strokes on the outer rim, floating dashes in the tour | Edge interior dividers only; conform kerb or polygonOffset + distance fade | S | P1 |
+| 6 | Web | 1 | Tour/hotspot UX: discs crowd overviews and sit on coasters; zone pole centred on the path | Hide markers by distance in Orbit, offset off coasters and path | S | P1 / P5 |
+| 7 | Visual | 1 | Flower field is a flat striped rug; hotel_b plinth hovers; forecourt stops dead; promenade cusp | Contour/jitter bands, darker plinth base, apron fade, one Chaikin pass | S | P1 |
+| 8 | Code | 1 | Some metrics are by construction (terrace flatness, support_base_err_m, ride speed floor, gate width); layout_checks miss gate/hedge/rail/tie rules | Measure from the exported GLB, move into layout_checks | S | P1 / P2 |
+| 9 | Brick | 0 (risk) | Support pass heavy (966 interior cells on the orange, ~2.2k bricks/s, seams 0.289 vs 0.3 limit) | Inward-first bridging, plates for thin steps, per-zone packing | M | P2 |
+| 10 | Visual | 3 | Terraces read as flat lighter wedges, no risers | Darker riser colour now; brick retaining walls in P3 | M | P1 / P3 |
+| 11 | Visual | 3 | Ground is untextured mottle, also close up | Baseplate/stud-grid grass (procedural Cycles, tiled viewer texture) | M | P4 |
+| 12 | Visual + brick | 3 | Bricks matte: no gloss, bevel catch-light or seam AO in either renderer | ABS material factory (roughness ~0.25, clearcoat, bevel normal, seam AO), matched in three.js; keep tower colours/scale | M | P4 |
+| 13 | Site + visual | 2 | Park reads as a plate on a flat field; straight tan coast slab; loose plate box (cam1 x210-262 y232-258) | Blend terrace skirt, coast strip, exaggerate west fall | M | P1 |
+| 14 | Web | 4 | No hotspot panoramas | Cycles equirect panos per hotspot in web/config.json, pano viewer on card click | L | P6 |
+| 15 | Site fidelity | 2 | Schematic near-circular footprint, radial pie layout | Parcel outline if a geometry source becomes reachable (BLOCKERS.md) | L | — |
+| 16 | Web + brick | 0 (rubric) | Stud LOD has no merged far hull (far band = flat-topped instanced bricks) | Per-zone greedy-meshed shell hull swapped in beyond mid_m once zones carry thousands of bricks | M | P3 / P5 |
