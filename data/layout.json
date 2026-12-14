@@ -1571,5 +1571,99 @@
     ]
    }
   ]
- }
+ },
+  "detail_cameras": [
+    {"id": "detail_orange", "name": "z02_giant_orange_closeup", "location": [-120.2, -167.4, 47.6], "target": [-111.51, -159.02, 45.6], "lens_mm": 35, "note": "Loop 12: detail view of the first mesh-built form (extra shot, not one of the 3 fixed eval cameras)."}
+  ],
+  "brick_forms": [
+    {
+      "id": "z02_giant_orange",
+      "zone": "z02",
+      "note": "Loop 12: first mesh-built original form, a giant brick orange on a whitewashed plinth (z02 theme line). Placed 8 m off the z02 hotspot, clear of the path and tour line.",
+      "centre": [
+        -111.51,
+        -159.02
+      ],
+      "embed_m": 0.05,
+      "shell_thickness": 2,
+      "parts": [
+        {
+          "name": "plinth",
+          "shape": "cylinder",
+          "colour": "white",
+          "radius_m": 1.45,
+          "z0_m": 0.0,
+          "z1_m": 0.48,
+          "segments": 32,
+          "priority": 1
+        },
+        {
+          "name": "plinth_cap",
+          "shape": "cylinder",
+          "colour": "tan",
+          "radius_m": 1.55,
+          "z0_m": 0.48,
+          "z1_m": 0.72,
+          "segments": 32,
+          "priority": 2
+        },
+        {
+          "name": "cup",
+          "shape": "cylinder",
+          "colour": "dark_green",
+          "radius_m": 1.4,
+          "radius_top_m": 1.75,
+          "z0_m": 0.72,
+          "z1_m": 1.45,
+          "segments": 32,
+          "priority": 2,
+          "note": "leafy cup that carries the body's underside (interior support instead of exterior corbels)"
+        },
+        {
+          "name": "body",
+          "shape": "ellipsoid",
+          "colour": "orange",
+          "radii_m": [
+            1.9,
+            1.9,
+            1.72
+          ],
+          "centre_z_m": 2.3,
+          "priority": 3
+        },
+        {
+          "name": "stem",
+          "shape": "cylinder",
+          "colour": "reddish_brown",
+          "radius_m": 0.22,
+          "z0_m": 3.7,
+          "z1_m": 4.5,
+          "segments": 16,
+          "priority": 5
+        },
+        {
+          "name": "leaf",
+          "shape": "ellipsoid",
+          "colour": "green",
+          "radii_m": [
+            0.95,
+            0.42,
+            0.17
+          ],
+          "centre_m": [
+            0.62,
+            0.18
+          ],
+          "centre_z_m": 4.13,
+          "yaw_deg": 20,
+          "pitch_deg": -14,
+          "priority": 4
+        }
+      ],
+      "clearance_min_m": {
+        "path_edge": 3.0,
+        "tour": 6.0
+      }
+    }
+  ]
 }

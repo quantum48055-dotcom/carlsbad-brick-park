@@ -56,7 +56,7 @@ async function probe() {
     metrics = await page.evaluate(() => window.__metrics);
   } catch (e) { errors.push(`metrics timeout: ${e.message.split('\n')[0]}`); metrics = await page.evaluate(() => window.__metrics).catch(() => null); }
   const shots = [];
-  const camCount = await page.evaluate(() => (window.__setCamera ? 3 : 0)).catch(() => 0);
+  const camCount = await page.evaluate(() => (window.__setCamera ? (window.__cameraCount || 3) : 0)).catch(() => 0);
   for (let i = 0; i < camCount; i++) {
     const id = await page.evaluate((k) => window.__setCamera(k), i);
     await page.waitForTimeout(400);

@@ -14,6 +14,8 @@ import terrain
 # (dx, dy) footprints in studs; plates come in P2
 SHAPES_EVEN = [(4, 2), (2, 4), (2, 2), (4, 1), (1, 4), (2, 1), (1, 2), (1, 1)]
 SHAPES_ODD = [(2, 4), (4, 2), (2, 2), (1, 4), (4, 1), (1, 2), (2, 1), (1, 1)]
+KEY_BRICK_WEIGHT = 0.25
+SEEDED_VARIANTS = 16       # extra seeded shape-priority variants per layer for wide packs  # wide packs (mesh forms): a stacked seam costs as much as two extra bricks
 NEIGH6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 
 
@@ -128,12 +130,45 @@ def _fits(cells, x, y, dx, dy, colour, free):
     return out
 
 
-def pack_layer(cells, below, z, variant=None):
+def _bridge_joints(cells, free, below_owner, shapes):
+    """Place bricks that straddle the joints of the layer below first (running bond on curved forms)."""
+    out = []
+    for (x, y), k in sorted(below_owner.items()):
+        for dx, dy in ((1, 0), (0, 1)):
+            o = (x + dx, y + dy)
+            if below_owner.get(o, k) == k or (x, y) not in free or o not in free or cells[(x, y)] != cells[o]:
+                continue
+            for sx, sy in shapes:
+                hit = None
+                for ox in range(sx):
+                    for oy in range(sy):
+                        got = _fits(cells, x - ox, y - oy, sx, sy, cells[(x, y)], free)
+                        if got and o in got:
+                            hit = (x - ox, y - oy, sx, sy, got)
+                            break
+                    if hit:
+                        break
+                if hit:
+                    free.difference_update(hit[4])
+                    out.append(hit)
+                    break
+    return out
+
+
+def pack_layer(cells, below, z, variant=None, below_owner=None):
     """Greedy pack one layer. cells: {(x, y): colour}. below: set of (x, y) occupied in layer z-1.
     Phase A covers unsupported cells first with a brick that also has a supported cell (bridges over
     openings and overhangs); phase B packs the rest in scan order with alternating orientation."""
     v = z % 2 if variant is None else variant
+    seeded = v >= 16                        # seeded shape priority (fixed seed per variant and layer)
+    bridge = v >= 8
+    seed = v * 7919 + z
+    v = v % 8
     shapes = SHAPES_EVEN if v % 2 == 0 else SHAPES_ODD
+    if seeded:
+        big, small = shapes[:4], shapes[4:]
+        rng = random.Random(seed)
+        shapes = rng.sample(big, len(big)) + rng.sample(small, len(small))
     free = set(cells)
     sup = lambda c: z == 0 or c in below  # noqa: E731
     bricks = []
@@ -156,8 +191,11 @@ def pack_layer(cells, below, z, variant=None):
             placed = (c[0], c[1], 1, 1, [c])
         free.difference_update(placed[4])
         bricks.append(placed)
-    row_major = (v in (0, 3))
-    order = sorted(free, key=(lambda c: (c[1], c[0])) if row_major else (lambda c: (c[0], c[1])))
+    if bridge and below_owner:
+        bricks.extend(_bridge_joints(cells, free, below_owner, shapes))
+    row_major = (v % 4 in (0, 3))
+    order = sorted(free, key=(lambda c: (c[1], c[0])) if row_major else (lambda c: (c[0], c[1])),
+                   reverse=v >= 4)
     for c in order:
         if c not in free:
             continue
@@ -186,9 +224,43 @@ def _aligned_with(below_owner, bricks):
     return n
 
 
-def pack(shell):
+def _merge_aligned(cells, bricks, below_owner, any_joint=False):
+    """Merge two same-colour bricks that meet on a joint sitting on a joint below (any joint with
+    any_joint=True), when their union is a legal brick (e.g. 1x2 + 1x2 → 2x2 or 1x4). Removes stacked
+    seams and stray small bricks without touching any other layer."""
+    legal = set(SHAPES_EVEN)
+    bricks = list(bricks)
+    changed = True
+    while changed:
+        changed = False
+        own = _owner_map(bricks)
+        for (x, y), k in sorted(own.items()):
+            for dx, dy in ((1, 0), (0, 1)):
+                o = (x + dx, y + dy)
+                j = own.get(o)
+                if j is None or j == k or cells[(x, y)] != cells[o]:
+                    continue
+                if not any_joint and ((x, y) not in below_owner or o not in below_owner
+                                      or below_owner[(x, y)] == below_owner[o]):
+                    continue
+                a, b = bricks[k], bricks[j]
+                x0, y0 = min(a[0], b[0]), min(a[1], b[1])
+                x1, y1 = max(a[0] + a[2], b[0] + b[2]), max(a[1] + a[3], b[1] + b[3])
+                if (x1 - x0, y1 - y0) not in legal or (x1 - x0) * (y1 - y0) != a[2] * a[3] + b[2] * b[3]:
+                    continue
+                bricks[k] = (x0, y0, x1 - x0, y1 - y0, a[4] + b[4])
+                bricks.pop(j)
+                changed = True
+                break
+            if changed:
+                break
+    return bricks
+
+
+def pack(shell, wide=False):
     """Pack layer by layer. Each layer tries 4 variants (orientation preference × scan order) and keeps
-    the one with the fewest joints sitting on a joint below (running bond), then fewest bricks."""
+    the one with the fewest joints sitting on a joint below (running bond), then fewest bricks.
+    wide=True (mesh forms) also tries the 4 reversed scan orders; the loop 3 tower keeps the 4."""
     layers = {}
     for (x, y, z), v in shell.items():
         layers.setdefault(z, {})[(x, y)] = v
@@ -196,9 +268,15 @@ def pack(shell):
     for z in sorted(layers):
         below = set(layers.get(z - 1, {}))
         best = None
-        for variant in (z % 2, (z + 1) % 2, 2 + z % 2, 2 + (z + 1) % 2):
-            cand = pack_layer(layers[z], below, z, variant)
-            key = (_aligned_with(below_owner, cand), len(cand))
+        base = (z % 2, (z + 1) % 2, 2 + z % 2, 2 + (z + 1) % 2)
+        extra = tuple(4 + b for b in base) + tuple(8 + b for b in base) + tuple(12 + b for b in base)
+        extra += tuple(range(16, 16 + SEEDED_VARIANTS))
+        for variant in base + (extra if wide else ()):
+            cand = pack_layer(layers[z], below, z, variant, below_owner)
+            if wide:
+                cand = _merge_aligned(layers[z], _merge_aligned(layers[z], cand, below_owner), below_owner, True)
+            al = _aligned_with(below_owner, cand)
+            key = (al + KEY_BRICK_WEIGHT * len(cand), al) if wide else (al, len(cand))
             if best is None or key < best[0]:
                 best = (key, cand)
         layer_bricks = best[1]
@@ -213,6 +291,11 @@ def count_floating_bricks(bricks):
     """A brick is grounded if it sits on layer 0, or rests (shares an (x, y) cell) on a grounded brick
     in the layer below. Grounding propagates upward only, so a brick that hangs from the underside of
     a grounded brick with nothing beneath it counts as floating. Returns the floating count."""
+    return len(floating_indices(bricks))
+
+
+def floating_indices(bricks):
+    """Indices of bricks with no upward-only chain of stud overlaps to layer 0 (see count_floating_bricks)."""
     by_cell = {}
     for idx, b in enumerate(bricks):
         for cell in b["cells"]:
@@ -226,7 +309,60 @@ def count_floating_bricks(bricks):
             if j is not None and j not in grounded:
                 grounded.add(j)
                 frontier.append(j)
-    return len(bricks) - len(grounded)
+    return set(range(len(bricks))) - grounded
+
+
+def support_and_pack(shell, solid, max_iter=40, wide=False):
+    """Pack the shell; while any brick floats, add a cell directly under each of its cells that has
+    nothing below (a cell inside the solid first, so the outside look is unchanged; an exterior
+    'corbel' cell in the brick's colour only when no solid cell lies below), then repack. A no-op when
+    nothing floats, so forms that already pack clean (the loop 3 tower) stay identical.
+    Inward thickening of the layer comes before any corbel. Returns (bricks, cells, report)."""
+    cells = dict(shell)
+    added_in = added_out = 0
+    bricks = pack(cells, wide)
+    it = 0
+    for it in range(1, max_iter + 1):
+        bad = floating_indices(bricks)
+        if not bad:
+            it -= 1
+            break
+        grow = {}
+        for i in bad:
+            b = bricks[i]
+            for (x, y, z) in b["cells"]:
+                c = (x, y, z - 1)
+                if z == 0 or c in cells:
+                    continue
+                if c in solid:
+                    grow[c] = solid[c]
+            if not any((x, y, z - 1) in grow or (x, y, z - 1) in cells for (x, y, z) in b["cells"] if z > 0):
+                # nothing solid below: thicken the shell inward in this layer so a wider brick can
+                # reach a supported column (keeps the outside look); exterior corbel only as a last step
+                inward = {}
+                for (x, y, z) in b["cells"]:
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        c = (x + dx, y + dy, z)
+                        if c in solid and c not in cells:
+                            inward[c] = solid[c]
+                if inward:
+                    grow.update(inward)
+                    continue
+                for (x, y, z) in b["cells"]:          # stepped exterior corbel
+                    c = (x, y, z - 1)
+                    if z > 0 and c not in cells:
+                        grow[c] = b["colour"]
+        if not grow:
+            break
+        for c, v in grow.items():
+            if c in solid:
+                added_in += 1
+            else:
+                added_out += 1
+            cells[c] = v
+        bricks = pack(cells, wide)
+    return bricks, cells, {"support_iters": it, "support_cells_interior": added_in,
+                           "support_cells_corbel": added_out}
 
 
 def seam_alignment(bricks):
@@ -343,12 +479,15 @@ def engine_selftest(pitch, height):
     vox = {c: "white" for c in voxelize_triangles(_sphere_tris(r), (-r, -r, -r), pitch, height)}
     lo = min(c[2] for c in vox)
     vox = {(c[0], c[1], c[2] - lo): v for c, v in vox.items()}
-    packed = pack(hollow_shell(vox, 2))
+    res["bench_unsupported_floating"] = count_floating_bricks(pack(hollow_shell(vox, 2)))
+    t = time.time()
+    packed, _, sup = support_and_pack(hollow_shell(vox, 2), vox)
     dt = max(time.time() - t, 1e-6)
     res["bench_bricks"], res["bench_bricks_per_s"] = len(packed), round(len(packed) / dt, 1)
     res["bench_floating"] = count_floating_bricks(packed)
+    res.update({"bench_" + k: v for k, v in sup.items()})
     res["pass"] = (res["box_cells"] == res["box_expected"] and res["sphere_vol_err"] <= 0.05
-                   and res["hanging_floating"] == 1)
+                   and res["hanging_floating"] == 1 and res["bench_floating"] == 0)
     return res
 
 
@@ -407,6 +546,126 @@ def bricks_mesh(name, bricks, shell, origin, pitch, height, palette, spec):
     return obj, studs, len(mesh.loop_triangles)
 
 
+# ---------- mesh-built forms (P2): layout.brick_forms ----------
+
+def _part_geometry(part):
+    """(verts, faces) of one form part in form-local metres (x, y centred on the form, z up from its base)."""
+    import math
+    if part["shape"] == "cylinder":
+        n, r, z0, z1 = part.get("segments", 24), part["radius_m"], part["z0_m"], part["z1_m"]
+        rt = part.get("radius_top_m", r) / r          # frustum when the top radius differs
+        ring = [(r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+        verts = [(x, y, z0) for x, y in ring] + [(x * rt, y * rt, z1) for x, y in ring]
+        faces = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+        faces += [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+        return verts, faces
+    rx, ry, rz = part["radii_m"]                       # ellipsoid: scale → pitch (about y) → yaw → move
+    seg, rings = part.get("segments", 40), part.get("rings", 20)
+    cx, cy = part.get("centre_m", [0.0, 0.0])
+    cz = part["centre_z_m"]
+    yaw, pit = math.radians(part.get("yaw_deg", 0.0)), math.radians(part.get("pitch_deg", 0.0))
+    verts = [(0.0, 0.0, rz)]
+    for j in range(1, rings):
+        b = math.pi * j / rings
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            verts.append((rx * math.sin(b) * math.cos(a), ry * math.sin(b) * math.sin(a), rz * math.cos(b)))
+    verts.append((0.0, 0.0, -rz))
+    out = []
+    for (x, y, z) in verts:
+        x, z = x * math.cos(pit) + z * math.sin(pit), -x * math.sin(pit) + z * math.cos(pit)
+        x, y = x * math.cos(yaw) - y * math.sin(yaw), x * math.sin(yaw) + y * math.cos(yaw)
+        out.append((x + cx, y + cy, z + cz))
+    last = len(out) - 1
+    faces = [(0, 1 + i, 1 + (i + 1) % seg) for i in range(seg)]
+    for j in range(rings - 2):
+        a0, a1 = 1 + j * seg, 1 + (j + 1) * seg
+        faces += [(a0 + i, a1 + i, a1 + (i + 1) % seg, a0 + (i + 1) % seg) for i in range(seg)]
+    b0 = 1 + (rings - 2) * seg
+    faces += [(b0 + (i + 1) % seg, b0 + i, last) for i in range(seg)]
+    return out, faces
+
+
+def form_voxels(form, pitch, height):
+    """Model each part as a bpy mesh object, read it back with mesh_triangles(), voxelize it, and merge
+    the parts by priority. Returns ({(i, j, k): colour}, half_extent_m) with cell (0, 0, 0) at
+    (-half, -half, 0) in form-local metres."""
+    import math
+    reach = 0.0
+    geo = []
+    for part in form["parts"]:
+        v, f = _part_geometry(part)
+        reach = max(reach, max(math.hypot(x, y) for x, y, _ in v))
+        geo.append((part, v, f))
+    half = math.ceil(reach / pitch + 1) * pitch
+    vox, pri = {}, {}
+    for part, v, f in geo:
+        me = bpy.data.meshes.new("tmp_" + part["name"])
+        me.from_pydata(v, [], f)
+        me.update()
+        ob = bpy.data.objects.new("tmp_" + part["name"], me)
+        tris = mesh_triangles(ob)
+        bpy.data.objects.remove(ob)
+        bpy.data.meshes.remove(me)
+        for c in voxelize_triangles(tris, (-half, -half, 0.0), pitch, height):
+            if c[2] >= 0 and part["priority"] > pri.get(c, -1):
+                vox[c], pri[c] = part["colour"], part["priority"]
+    return vox, half
+
+
+def _seg_dist(px, py, a, b):
+    ax, ay, bx, by = a[0], a[1], b[0], b[1]
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / ((dx * dx + dy * dy) or 1e-9)))
+    return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
+
+
+def _line_dist(px, py, pts, closed):
+    rng = range(len(pts)) if closed else range(1, len(pts))
+    return min(_seg_dist(px, py, pts[i - 1], pts[i]) for i in rng)
+
+
+def form_clearance(data, form, cells, pitch, origin):
+    """Measured from the packed cells' footprint: inside its zone, path-edge and tour-line clearance."""
+    zone = next(z for z in data["zones"]["zones"] if z["id"] == form["zone"])
+    ox, oy = origin[0], origin[1]
+    foot = {(c[0], c[1]) for c in cells}
+    corners = [(ox + (i + a) * pitch, oy + (j + b) * pitch) for (i, j) in foot for a in (0, 1) for b in (0, 1)]
+    segs = data["layout"]["paths"]["segments"]
+    width = data["layout"]["paths"].get("width_m", 6.0)
+    path_edge = min(_line_dist(x, y, s["points"], s.get("closed", False)) - s.get("width_m", width) / 2.0
+                    for (x, y) in corners for s in segs)
+    tour = [p[:2] for p in data["splines"]["tour"]["points"]]
+    tour_d = min(_line_dist(x, y, tour, True) for (x, y) in corners)
+    inside = all(terrain.point_in_poly(x, y, zone["boundary"]) for (x, y) in corners)
+    want = form.get("clearance_min_m", {})
+    return {"in_zone": inside, "path_edge_m": round(path_edge, 2), "tour_m": round(tour_d, 2),
+            "ok": inside and path_edge >= want.get("path_edge", 3.0) and tour_d >= want.get("tour", 6.0)}
+
+
+def build_form(data, form, mat, palette, spec):
+    pitch, height = data["layout"]["stud_pitch_m"], data["layout"]["brick_height_m"]
+    solid, half = form_voxels(form, pitch, height)
+    shell = hollow_shell(solid, form.get("shell_thickness", 2))
+    bricks, cells, sup = support_and_pack(shell, solid, wide=True)
+    cx, cy = form["centre"]
+    base_z = terrain.height_at(data, cx, cy) - form.get("embed_m", 0.0)
+    origin = (cx - half, cy - half, base_z)
+    # studs only where the cell above lies outside the solid (truly exposed tops)
+    obj, studs, tris = bricks_mesh(form["id"] + "_bricks", bricks, solid, origin, pitch, height, palette, spec)
+    obj.data.materials.append(mat)
+    link_object(obj, get_collection("bricks_" + form["zone"]))
+    ratio, joints = seam_alignment(bricks)
+    rep = {"id": form["id"], "object": obj.name, "bricks": len(bricks),
+           "floating_bricks": count_floating_bricks(bricks), "solid_cells": len(solid),
+           "shell_cells": len(shell), "studs": studs, "tris": tris, "aligned_seam_ratio": round(ratio, 3),
+           "joints": joints, "staggered": bool(joints) and ratio <= spec.get("max_aligned_seam_ratio", 0.3),
+           "height_m": round((max(c[2] for c in cells) + 1) * height, 2), "base_z": round(base_z, 2)}
+    rep.update(sup)
+    rep.update(form_clearance(data, form, cells, pitch, origin))
+    return obj, rep
+
+
 def build_brickify(data):
     layout, palette = data["layout"], data["palette"]
     spec = layout["test_form"]
@@ -429,9 +688,19 @@ def build_brickify(data):
         k = "%dx%d" % tuple(sorted((b["dx"], b["dy"])))
         by_shape[k] = by_shape.get(k, 0) + 1
     selftest = engine_selftest(pitch, height)
-    return {"objects": [obj.name], "tris": tris, "bricks": len(bricks), "floating_bricks": floating,
-            "selftest": selftest,
+    objects, forms = [obj.name], []
+    for form in layout.get("brick_forms", []):
+        fobj, rep = build_form(data, form, mat, palette, spec)
+        objects.append(fobj.name)
+        forms.append(rep)
+    tower_staggered = bool(joints) and ratio <= spec.get("max_aligned_seam_ratio", 0.3)
+    return {"objects": objects, "tris": tris + sum(f["tris"] for f in forms),
+            "bricks": len(bricks) + sum(f["bricks"] for f in forms),
+            "floating_bricks": floating + sum(f["floating_bricks"] for f in forms),
+            "selftest": selftest, "forms": forms,
+            "tower": {"bricks": len(bricks), "floating_bricks": floating, "tris": tris},
             "shell_cells": len(shell), "studs": studs, "by_shape": by_shape,
             "aligned_seam_ratio": round(ratio, 3), "joints": joints,
-            "staggered": bool(joints) and ratio <= spec.get("max_aligned_seam_ratio", 0.3),
+            "staggered": tower_staggered and all(f["staggered"] for f in forms),
+            "forms_placed_ok": all(f["ok"] for f in forms),
             "base_z": round(base_z, 2)}
