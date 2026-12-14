@@ -1573,8 +1573,11 @@
   ]
  },
   "detail_cameras": [
-    {"id": "detail_orange", "name": "z02_giant_orange_closeup", "location": [-120.2, -167.4, 47.6], "target": [-111.51, -159.02, 45.6], "lens_mm": 35, "note": "Loop 12: detail view of the first mesh-built form (extra shot, not one of the 3 fixed eval cameras)."}
+    {"id": "detail_orange", "name": "z02_giant_orange_closeup", "location": [-120.2, -167.4, 47.6], "target": [-111.51, -159.02, 45.6], "lens_mm": 35, "note": "Loop 12: detail view of the first mesh-built form (extra shot, not one of the 3 fixed eval cameras)."},
+    {"id": "detail_tower_mid", "name": "z01_tower_mid_range", "location": [-26.0, -222.0, 80.0], "target": [0.0, -185.0, 60.0], "lens_mm": 50, "note": "Loop 14: tower from ~50 m, inside the stud LOD mid band (viewer draws stud relief, Cycles real studs)."}
   ],
+  "stud_lod": {"near_m": 40.0, "mid_m": 150.0, "hysteresis": 0.1, "radius_frac": 0.3, "relief_tilt": 0.9, "far_tone": 0.94,
+    "note": "Loop 14: viewer stud LOD by camera distance to each zone's brick bounds. near: instanced stud geometry; mid: procedural stud relief in the brick shader (web/studlod.js); far: flat tops with a slight tone. near_m ~ where a 0.12 m stud drops below ~3 px at 640 px wide."},
   "brick_forms": [
     {
       "id": "z02_giant_orange",

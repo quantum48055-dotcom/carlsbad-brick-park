@@ -1,0 +1,43 @@
+{
+ "visual_quality": 14,
+ "visual_ip_ok": true,
+ "images_ip_ok": true,
+ "names_ip_ok": true,
+ "acceptance": {
+  "1": false,
+  "2": true,
+  "3": true,
+  "4": true
+ },
+ "notes": [
+  "Start 13/25 (prev_eval_visual.json). Net +1 -> 14/25.",
+  "Cycles renders unchanged: cam1, cam2, cam3, detail_orange are 0.00/255 mean abs diff vs prev/ (whole frame). detail_tower_mid.png is new.",
+  "Viewer light credit +1: the brighter sky ambient brings the viewer much closer to Cycles. viewer_cam2.png tower x240-410 y130-330 is (124,133,125) vs Cycles cam2.png (130,138,126), mean abs diff 11.3/255 (prev/viewer_cam2.png was (112,112,100), 26.7/255). Grass viewer_cam2.png x430-640 y250-360 is (111,136,94) vs Cycles (102,132,92); prev was (104,122,75). Tower walls in viewer_detail_tower_mid.png x275-330 y270-330 (112,130,123) match detail_tower_mid.png (113,131,117).",
+  "Orange colour drift -1 kept (improved but not fixed): viewer_detail_orange.png x240-400 y120-210 is (139,87,36) vs detail_orange.png (134,74,12); G +13, B +25, so the viewer orange is lighter and yellower/tan than Cycles' saturated orange. The dark vertical ribs are gone (dark share 0.0 vs Cycles 0.043, colour_match.json). The green cup x250-340 y255-270 is now (3,38,28) vs Cycles (9,32,22), no longer near-black (prev (3,22,13)).",
+  "Brighter ambient, no new washout but slightly flatter: viewer frame contrast (luma std) drops about 10% everywhere (e.g. viewer_cam1.png 30.0 -> 27.2, viewer_ride_0_30.png 63.7 -> 58.2). Fully saturated white is unchanged (viewer_tour_30.png 4.3% vs 4.2%, all in the pre-existing info panel x80-333 y20-333). The lagoon viewer_cam1.png x345-395 y175-195 is (131,168,169) vs Cycles cam1.png (110,150,149), a little brighter than before (125,159,157). Foreground ground viewer_cam1.png x0-640 y280-360 (93,122,98) vs Cycles (79,114,91) reads slightly hazier/greyer. Coasters in viewer_ride_0_30.png x100-640 y150-360 keep their colour and rail detail. Noted, not deducted.",
+  "LOD near band: no missing studs at close range. viewer_cam2.png roof x230-420 y30-150 (3x zoom) shows the same stud rows as prev/viewer_cam2.png; viewer_detail_orange.png top tiers x230-420 y50-140 show studs on every tier, same as prev. No black faces or holes in either.",
+  "LOD mid band: viewer_detail_tower_mid.png roof x270-380 y190-245 shows a dotted stud-relief line along each roof step, reading as studs at this distance, with no moire or banding. Its high-frequency gradient energy is 2-3x Cycles' (9.1/11.0 vs 3.5/5.5 mean abs neighbour diff), i.e. crisper/aliased rather than shimmering; covered by the existing viewer aliasing deduction. Walls and the window x330-360 y250-290 match Cycles.",
+  "Matte ABS bricks -3 kept: tower walls and roof still flat matte with no specular on brick faces (cam2.png x240-410 y130-330; detail_tower_mid.png x260-385 y170-355).",
+  "Ground mottle and flat terraces -3 kept: flat pie-chart green terraces (cam1.png x180-520 y140-250, cam3.png x150-500 y150-250; same in viewer_cam1.png).",
+  "Plate on field -2 kept: loose white/blue slab box (cam1.png x210-262 y232-258, viewer_cam1.png x210-262 y230-258).",
+  "Kerbs -1 kept: thin dark ring and kerb lines read as drawn lines (cam1.png x120-610 y150-280; viewer_detail_tower_mid.png x200-640 y0-80 dark lines on the slope).",
+  "Coast slab -1 kept: hard slab edge and tan shelf (cam1.png x0-640 y60-95).",
+  "Viewer aliasing -1 kept: stair-stepped edges on rails, kerbs, hotel stripes and now the mid-band roof steps (viewer_ride_0_30.png x200-640 y100-360, viewer_detail_tower_mid.png x260-385 y180-250).",
+  "No viewer shadow -1 kept: viewer_detail_tower_mid.png x150-300 y300-360 has no cast shadow while detail_tower_mid.png shows a clear shadow there; same for viewer_cam2.png x230-420 y320-345 and viewer_detail_orange.png x230-420 y300-330.",
+  "Flower rug -1 kept (cam1.png x410-640 y100-135, viewer_cam1.png x400-640 y100-135). Coaster residue -1 kept (viewer_tour_30.png x0-330 y135-200). Orange sculpture credit +1 kept (detail_orange.png x215-425 y55-305).",
+  "Framing (not deducted, test camera): detail_tower_mid.png and viewer_detail_tower_mid.png cut the tower base off at the bottom edge (x260-385 y340-360).",
+  "Acceptance 1 FAIL: mean RGB delta (5.2, 13.0, 24.6) exceeds 12/255 on G and B (colour_match.json; viewer_detail_orange.png vs detail_orange.png x240-400 y120-210). Dark share 0% passes.",
+  "Acceptance 2 PASS: tower region x240-410 y130-330 viewer vs Cycles mean abs diff 11.3/255 now vs 26.7/255 for loop 13's viewer.",
+  "Acceptance 3 PASS: lod_by_camera.json shows studs drawn at cam2 (z01 near, 808) and detail_orange (z02 near, 294), 0 at cam1/cam3 (far) with 186,754 triangles < 224k; detail_tower_mid has both zones in mid band and the relief is visible on the roof steps of viewer_detail_tower_mid.png.",
+  "Acceptance 4 PASS (gates assumed green per brief, no image contradicts): draw calls max 51 (cam1/cam3) <= 60, initial 2.95 MB <= 5 MB, no visible floaters; G4 visual check below passes.",
+  "IP (G4 visual): no logos, wordmarks, stud lettering or minifigure-like figures in any now/ frame; studs are plain (viewer_cam2.png roof zoom). Tower, orange, hotels and steel coasters are original. Visible names (Ore-Cart Runaway, Canyon Railroad, Lantern Night Market) are generic."
+ ],
+ "top_penalties": [
+  "Orange viewer colour still too light/yellow vs Cycles (B +25, G +13): fails acceptance 1, cheap (-1)",
+  "No cast shadow in viewer (detail_tower_mid, cam2, orange): one shadow-casting sun (-1)",
+  "Matte ABS with no specular in both renderers (-3, material roughness/clearcoat tweak)",
+  "Viewer aliasing on rails, kerbs and mid-band roof steps: MSAA/FXAA (-1)",
+  "Loose plate box on field (-2)",
+  "Flat pie-chart ground terraces (-3, higher effort)"
+ ]
+}

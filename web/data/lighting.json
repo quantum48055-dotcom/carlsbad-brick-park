@@ -28,8 +28,9 @@
   "note": "Gradient by view elevation, used by render/preview.py (world shader) and web/main.js (sky dome); both go through AgX."
  },
  "hemisphere": {
-  "sky": "#BFDCFF",
+  "sky": "dome",
   "ground": "#3A5A3A",
-  "intensity": 0.9
+  "intensity": 3.14159,
+  "note": "Loop 14: viewer ambient. sky 'dome' = cosine-weighted average of the lighting.sky gradient (the Cycles world); three.js divides hemisphere irradiance by pi, so intensity pi matches a sky of that radiance. ground stands in for the terrain bounce Cycles sees below the horizon."
  }
 }
