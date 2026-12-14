@@ -11,6 +11,7 @@ from PIL import Image
 REGIONS = [  # (name, image stem, x0, y0, x1, y1) in 640x360 pixels
     ("orange", "detail_orange", 240, 120, 400, 210),
     ("tower", "cam2", 240, 130, 410, 330),
+    ("ocean", "cam1", 250, 15, 640, 55),   # Pacific band above the coast (loop 16)
 ]
 
 

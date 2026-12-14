@@ -1,10 +1,10 @@
 {
-  "loop": 16,
+  "loop": 17,
   "loop_budget": 50,
   "phase": "P2",
-  "last_kept": 86,
+  "last_kept": 87,
   "last_kept_commit": "dc828f1",
-  "best": 86,
+  "best": 87,
   "best_commit": "dc828f1",
   "kept_commits": {
     "01": "404a790",
@@ -23,9 +23,6 @@
     "14": "39d35e9",
     "15": "dc828f1"
   },
-  "lock": {
-    "loop": 16,
-    "started": "2026-12-14T11:19:07Z"
-  },
-  "next_hint": "Loop 16 (P2, last engine loops 16-17): speed up the brick engine on mesh forms first (z02 orange 43 bricks/s, 17.9 s vs z01 4,852 bricks/s; brickify.zone_bench in build metrics; support_and_pack dominates: profile it, inward-first bridging, plates for thin steps, keep floating 0 and seams <= 0.3). Cheap first: viewer sea too dark/navy since the Blender LUT (PENALTIES rank 1; re-tune water.ocean_env_intensity / ocean colour vs Cycles, add an ocean region to eval/colour_match.py). Viewer now: Blender display LUT (web/tonemap.js, lighting.viewer_lut), environment ambient (lighting.viewer_ambient). Keep loop 3's tower look and scale (owner-approved)."
+  "lock": null,
+  "next_hint": "Loop 17 (P2, last engine loop): close P2 with the far stud LOD hull or the viewer cast shadow (PENALTIES rank 1: one directional shadow map scoped to the camera's zone, cheap) and viewer aliasing (rank 3); engine now memoizes per layer (pack memo) and is 5x faster with identical bricks (z02 205 bricks/s). P3 content starts loop 18. Keep loop 3's tower look and scale (owner-approved)."
 }

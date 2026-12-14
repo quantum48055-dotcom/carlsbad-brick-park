@@ -1,0 +1,33 @@
+{
+ "visual_quality": 16,
+ "visual_ip_ok": true,
+ "images_ip_ok": true,
+ "names_ip_ok": true,
+ "acceptance": {
+  "1": true,
+  "2": true,
+  "3": true,
+  "4": true
+ },
+ "notes": [
+  "Start 15/25 (prev_eval_visual.json). +1 sea colour fixed (removes loop-15 -1). No other visible change -> 16/25.",
+  "Sea credit +1: viewer_cam1.png x250-640 y15-55 is (113.1,142.2,191.8) vs cam1.png (117.7,142.9,182.4), delta (-4.6,-0.7,+9.4); loop 15 viewer was (70.8,111.3,169.2). x250-640 y40-60 now (116,142,185) vs Cycles (119,142,178). viewer_cam3.png x250-640 y40-60 (127.5,152.0,192.8) vs cam3.png (132.9,153.8,185.1), loop 15 (93.5,127.0,174.7). Reads lavender blue like Cycles, no longer navy. Whole-frame viewer vs Cycles mean abs diff cam1 11.70->8.07, cam3 9.91->6.81.",
+  "Residual sea, not deducted: viewer still ~+8-10 B bluer and flatter vertically than Cycles (viewer_cam1 x300-600 rows y10->y50 R 114->111 vs Cycles 124->114; B constant 193 vs 184-183). No banding: max row luma step 0.35 (cam1 y15-55), 1.69 (cam3 y48-85).",
+  "Only viewer_cam1, viewer_cam3 and thin sea bands in viewer_ride_0_30.png (x0-185 y142-149), viewer_tour_30.png (x0-385 y116-126), viewer_tour_97.png (x0-307 y119-128) changed vs prev/; viewer_cam2, viewer_detail_orange, viewer_detail_tower_mid, viewer_ride_1_45 are byte-identical (mean abs 0.0). Changed bands show only the lighter sea, no new holes, seams, z-fighting or black faces.",
+  "Unchanged and not deducted again: matte ABS -3, flat pie-chart terraces -3, plate on field -2, kerbs -1, coast slab -1, viewer aliasing -1, no viewer cast shadow -1 (viewer_detail_tower_mid.png x150-300 y300-360), flower rug -1, coaster residue -1; orange sculpture +1 kept. Pale diagonal strip viewer_detail_orange.png x15-75 y0-360 still present (unchanged, not deducted).",
+  "Cycles previews unchanged: cam1, cam2, cam3, detail_orange, detail_tower_mid are pixel-identical to prev/ (mean and max abs diff 0.0).",
+  "Acceptance 1 TRUE: ocean region within 12/255 per channel (max |9.4| on B); colour_match_16.json has an ocean row (viewer (113.1,142.2,191.8), cycles (117.7,142.9,182.4), mean_abs_diff 5.15).",
+  "Acceptance 2 TRUE (by the substituted test, no hash in pack): bricks 1788, floating_bricks 0; zone_bench z01 1014 bricks/808 studs/39,640 tris and z02 774 bricks/294 studs/19,284 tris equal loop 15's values in prev_eval_visual.json; orange form aligned_seam_ratio 0.289, joints 1240, staggered; overall aligned_seam_ratio 0.266; selftest bench 744 bricks, bench_floating 0; Cycles previews identical. Caveat: metrics.json carries no brick-order hash and the pack holds no loop-15 seam ratio or sphere-bench baseline, so 'same order' and 'seams unchanged' are inferred from identical counts and identical renders.",
+  "Acceptance 3 TRUE: z02 engine_bricks_per_s 204.8 (bricks_per_s 201.6) >= 200, up from 43.4; engine 17.777 s -> 3.779 s for the same 774 bricks. Caveat: sphere bench now 2294.7 bricks/s, but no loop-15 sphere-bench figure is in the pack to confirm 'up'.",
+  "Acceptance 4 TRUE: G1-G4 pass, console_errors [], initial 3.097 MB <= 5, draw_calls 51 <= 60, tris 186,754, Cycles previews unchanged.",
+  "IP (G4 visual): no logos, wordmarks, stud lettering or minifigure-like figures in any now/ frame; studs plain; tower, orange sculpture, hotels and steel coasters original. Visible names (Ore-Cart Runaway, Canyon Railroad, Lantern Night Market, Mosaic Lagoon) generic."
+ ],
+ "top_penalties": [
+  "No cast shadow in viewer (viewer_detail_tower_mid x150-300 y300-360, viewer_cam2 x230-420 y320-345, orange gaps): one shadow-casting sun, cheap (-1)",
+  "Viewer aliasing on rails, kerbs and mid-band roof steps: MSAA/FXAA, cheap (-1)",
+  "Matte ABS with no specular in both renderers: roughness/clearcoat tweak (-3)",
+  "Loose plate box on field (-2)",
+  "Flat pie-chart ground terraces (-3, higher effort)",
+  "Minor: viewer sea still ~+9 B and flatter gradient than Cycles (viewer_cam1 x250-640 y15-55), not deducted"
+ ]
+}
