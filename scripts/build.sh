@@ -12,6 +12,7 @@ run_bpy() {  # run a bpy script with either a Blender binary or the pip module
 }
 {
   echo "== build_scene"; run_bpy build/build_scene.py --out out/park_raw.glb || exit 11
+  echo "== viewer display LUT (Blender view transform → web/assets/view_lut.bin)"; run_bpy scripts/gen_view_lut.py --check || exit 12
   echo "== shared data → web/data"; mkdir -p web/data && cp data/*.json web/data/ && cp out/ride_rails.json web/data/ || exit 12
   echo "== brick instancing (EXT_mesh_gpu_instancing + per-instance _COLOR_0)"
   node scripts/instance_bricks.mjs out/park_raw.glb out/park_inst.glb out/instancing.json || exit 12

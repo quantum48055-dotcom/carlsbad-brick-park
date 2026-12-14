@@ -1,0 +1,36 @@
+{
+ "visual_quality": 15,
+ "visual_ip_ok": true,
+ "images_ip_ok": true,
+ "names_ip_ok": true,
+ "acceptance": {
+  "1": true,
+  "2": true,
+  "3": true,
+  "4": true
+ },
+ "notes": [
+  "Start 14/25 (prev_eval_visual.json). +1 orange fixed, +1 broad viewer/Cycles match gain, -1 new sea colour shift. Net +1 -> 15/25.",
+  "Cycles previews unchanged: cam1, cam2, cam3, detail_orange, detail_tower_mid are 0.03-0.04/255 mean abs diff vs prev/ (whole frame), luma std identical.",
+  "Orange credit +1 (removes the -1 from loop 14): viewer_detail_orange.png x240-400 y120-210 is (138.6,84.9,16.7) vs detail_orange.png (134.1,73.7,11.6), delta (+4.5,+11.2,+5.1); loop 14 was (+5.2,+13.0,+24.6). Visually saturated orange now, no longer tan. Still a little flat: dark share 0.0 vs Cycles 0.043 (no occlusion in the gaps), covered by the existing no-shadow deduction. Green cup x250-340 y255-270 (8.5,44.6,31.2) vs Cycles (8.5,31.9,21.9), slightly lighter than before.",
+  "Viewer match credit +1: whole-frame viewer vs Cycles mean abs diff drops on cam2 10.3->6.8, cam3 10.8->9.9, detail_orange 17.5->15.1, detail_tower_mid 12.4->8.3. Tower cam2 x240-410 y130-330 mean abs 11.3->7.7, means (127,138,125) vs (130,138,126). Red roof cam2 x230-420 y30-150 (147,135,139) vs Cycles (150,134,139), loop 14 viewer was darker (149,128,131). Ground cam1 x0-640 y300-360 (77,110,85) vs Cycles (79,114,91), loop 14 (93,122,99) was hazier; lagoon cam1 x345-395 y175-195 (112,151,150) vs (110,150,149), loop 14 (131,168,169). The haze/flatness noted last loop is gone (viewer_cam1 luma std 22.9->24.1, Cycles 19.7).",
+  "New sea colour shift -1: viewer_cam1.png x250-640 y40-60 is (78,114,165) vs cam1.png (119,142,178), off by (-41,-28,-13); loop 14 viewer was (104,142,195). Same on viewer_cam3.png (94,127,175) vs (133,154,185). The sea now reads dark navy and flat, while Cycles shows a greyish lavender blue with a vertical gradient (crop sea.png). cam1 whole-frame mean abs worsened 11.1->11.7 and the viewer cam1 is darker overall (86.6 vs 95.1 mean).",
+  "Minor, not deducted: grass reads slightly more yellow-green than Cycles (viewer_cam2.png x430-640 y250-360 (95,126,79) vs (102,132,92), B -12.7). Sky gradient smooth with no banding (viewer_cam2.png x300-640 y35-130: max row step 2.4 luma, 1441 distinct colours; top/bottom luma 171/148 vs Cycles 171/143).",
+  "Ride/tour frames: same content as prev; near-black share drops (viewer_ride_0_30.png 2.7%->0.5%, viewer_ride_1_45.png 3.4%->2.0%), the car frame x160-480 y290-360 is dark slate instead of near black; blown white unchanged (0.8%, UI panel). No new holes, black faces or z-fighting.",
+  "Unchanged and not deducted again: matte ABS -3, flat pie-chart terraces -3, plate on field -2, kerbs -1, coast slab -1, viewer aliasing -1, no viewer cast shadow -1 (viewer_detail_tower_mid.png x150-300 y300-360 is (94,124,80) vs Cycles shadow (73,105,71); viewer_cam2.png x230-420 y320-345), flower rug -1, coaster residue -1; orange sculpture +1 kept.",
+  "Observation (present in prev/ too, not deducted): viewer_detail_orange.png x15-75 y0-360 has a pale diagonal strip that is absent in detail_orange.png; probably a near-camera path or pole. Worth checking.",
+  "Acceptance 1 PASS: view_lut_check mean abs 0.312/255 <= 1, p99 2.16/255 <= 3 (max 8.37/255 noted, single outliers).",
+  "Acceptance 2 PASS: orange delta (+4.5,+11.2,+5.1) all within 12/255 (G is the tightest at 11.2); tower mean abs diff 7.68 <= 11.3 (colour_match.json).",
+  "Acceptance 3 PASS: zone_bench z01 1014 bricks, 808 studs, 39,640 tris, engine 0.109 s, total 0.209 s, 4,852 bricks/s; z02 774 bricks, 294 studs, 19,284 tris, engine 17.777 s, total 17.852 s, 43.4 bricks/s. Flag: z02 is about 110x slower per brick than z01, a hotspot to look at.",
+  "Acceptance 4 PASS: G1-G4 true, console_errors empty, initial 3.097 MB <= 5, draw calls 51 <= 60, floating_bricks 0, textures 14 = 13 + 1 (one LUT texture, not one per material). avg_frame_ms 405.9 (hq 32.8) noted, likely headless.",
+  "IP (G4 visual): no logos, wordmarks, stud lettering or minifigure-like figures in any now/ frame; studs plain; tower, orange sculpture, hotels and steel coasters original. Visible names (Ore-Cart Runaway, Garden Loop, Canyon Railroad, Glasshouse Gardens, Lantern Night Market, Mosaic Lagoon) are generic."
+ ],
+ "top_penalties": [
+  "Viewer sea too dark/saturated navy vs Cycles (cam1/cam3 x250-640 y40-60, off by about 41/28/13): sea material or LUT input, cheap (-1)",
+  "No cast shadow in viewer (detail_tower_mid, cam2, orange); would also restore the orange's dark gaps: one shadow-casting sun (-1)",
+  "Matte ABS with no specular in both renderers (-3, material roughness/clearcoat tweak)",
+  "Viewer aliasing on rails, kerbs and mid-band roof steps: MSAA/FXAA (-1)",
+  "Loose plate box on field (-2)",
+  "Flat pie-chart ground terraces (-3, higher effort)"
+ ]
+}

@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
 import { makeRideCar, rideClearance, ridePose, rideSpeed, rideTracks } from './ride.js';
 import { setupStudLod } from './studlod.js';
+import { addViewLut, useViewLut } from './tonemap.js';
 
 const t0 = performance.now();
 window.__metrics = { ready: false };
@@ -30,7 +31,7 @@ function makeRenderer(container) {
   return renderer;
 }
 
-function addLights(scene, lighting) {
+function addLights(scene, lighting, palette) {
   const preset = lighting.presets[lighting.default];
   const el = THREE.MathUtils.degToRad(preset.sun_elevation_deg);
   const az = THREE.MathUtils.degToRad(preset.sun_azimuth_deg);
@@ -40,7 +41,20 @@ function addLights(scene, lighting) {
   scene.add(sun);
   const hemi = lighting.hemisphere;
   const skyCol = hemi.sky === 'dome' ? skyIrradianceColor(lighting.sky) : new THREE.Color(hemi.sky);
-  scene.add(new THREE.HemisphereLight(skyCol, new THREE.Color(hemi.ground), hemi.intensity));
+  const groundCol = hemi.ground === 'bounce' ? groundBounceColor(preset, skyCol, palette) : new THREE.Color(hemi.ground);
+  if (lighting.viewer_ambient === 'environment') return groundCol;   // sky + lawn bounce as image-based light
+  scene.add(new THREE.HemisphereLight(skyCol, groundCol, hemi.intensity));
+  return null;
+}
+
+// Light bounced off the lawn (the Cycles terrain): a diffuse ground of albedo a under sun + sky irradiance
+// E has radiance a * E / pi, which a HemisphereLight at intensity pi uses as its lower half.
+function groundBounceColor(preset, skyCol, palette) {
+  const albedo = new THREE.Color(palette.colors[palette.ground.grass] ?? palette.ground.grass);
+  const sinEl = Math.sin(THREE.MathUtils.degToRad(preset.sun_elevation_deg));
+  const e = new THREE.Color(preset.sun_color).multiplyScalar(preset.sun_strength * sinEl)
+    .add(skyCol.clone().multiplyScalar(Math.PI));
+  return albedo.multiply(e).multiplyScalar(1 / Math.PI);
 }
 
 // Cosine-weighted average radiance of the sky gradient over the upper hemisphere (the Cycles world:
@@ -61,18 +75,34 @@ function skyIrradianceColor(sky, steps = 64) {
 }
 
 // Sky dome with the same gradient as the Cycles world (render/preview.py): horizon → zenith by
-// view elevation ** exponent, tone-mapped (AgX) like the rest of the scene.
-function skyDome(sky) {
+// view elevation ** exponent, evaluated per pixel (per-vertex colours band near the horizon, where the
+// exponent is steep). Below the horizon it shows the horizon colour like the Cycles world, or `below`
+// (the lawn bounce) when it is used as the environment light.
+function skyDome(sky, below = null) {
   const geo = new THREE.SphereGeometry(15000, 48, 24);
-  const horizon = new THREE.Color(sky.horizon), zenith = new THREE.Color(sky.zenith);
-  const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const up = Math.max(0, pos.getY(i) / 15000);
-    c.copy(horizon).lerp(zenith, Math.pow(up, sky.exponent)).multiplyScalar(sky.strength);
-    cols.set([c.r, c.g, c.b], i * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false });
+  const u = {
+    uHorizon: { value: new THREE.Color(sky.horizon).multiplyScalar(sky.strength) },
+    uZenith: { value: new THREE.Color(sky.zenith).multiplyScalar(sky.strength) },
+    uBelow: { value: below ? below.clone() : new THREE.Color(sky.horizon).multiplyScalar(sky.strength) },
+    uExp: { value: sky.exponent },
+  };
+  const mat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
+  mat.onBeforeCompile = (shader) => {
+    addViewLut(shader);
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSkyDir;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkyDir = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vSkyDir;
+uniform vec3 uHorizon;
+uniform vec3 uZenith;
+uniform vec3 uBelow;
+uniform float uExp;`)
+      .replace('#include <color_fragment>', `float skyUp = normalize( vSkyDir ).y;
+diffuseColor.rgb = skyUp < 0.0 ? uBelow : mix( uHorizon, uZenith, pow( max( skyUp, 0.0 ), uExp ) );`);
+  };
   const dome = new THREE.Mesh(geo, mat);
   dome.name = 'sky_dome';
   dome.renderOrder = -1;
@@ -100,6 +130,18 @@ function addSky(scene, sky) {
   const dome = skyDome(sky);
   scene.add(dome);
   return dome;
+}
+
+// Image-based ambient (lighting.viewer_ambient = 'environment'): the Cycles world gradient above the
+// horizon and the lawn bounce below, prefiltered, so bricks get both the sky's diffuse light and its
+// glossy reflection (Cycles' Principled specular reflects the sky; a HemisphereLight gives no reflection).
+function skyEnvironment(renderer, sky, below) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(skyDome(sky, below));
+  const env = pmrem.fromScene(envScene, 0, 0.1, 20000).texture;
+  pmrem.dispose();
+  return env;
 }
 
 // Water reflects the same sky gradient as the Cycles world, so ocean and lagoon tint match the
@@ -150,9 +192,11 @@ async function main() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 80000);
   renderer.toneMappingExposure = Math.pow(2, lighting.exposure ?? 0);
+  const viewLut = await useViewLut(renderer, lighting.viewer_lut);   // Blender's display transform (before any shader compiles)
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  addLights(scene, lighting);
+  const envGround = addLights(scene, lighting, palette);
+  if (envGround) scene.environment = skyEnvironment(renderer, lighting.sky, envGround);
   const sky = addSky(scene, lighting.sky);
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);   // park.glb is meshopt + quantized
@@ -370,6 +414,7 @@ async function main() {
       avg_frame_ms: +(frameMs / Math.max(1, baseFrames)).toFixed(2),
       idle_frames: frames - baseFrames - hqFrames,
       water_env: reflective,
+      view_lut: viewLut,
       lod,
       features: {
         lod: !!studLod && studLod.zones > 0,

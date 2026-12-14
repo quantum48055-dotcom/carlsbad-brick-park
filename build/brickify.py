@@ -3,6 +3,7 @@ structure check → one vertex-coloured mesh. P2 grows this into per-zone instan
 Functions only; the test form is data-driven by layout.test_form and fully deterministic."""
 import colorsys
 import random
+import time
 from collections import deque
 
 import bpy
@@ -705,17 +706,20 @@ def form_clearance(data, form, cells, pitch, origin):
 
 def build_form(data, form, mat, palette, spec):
     pitch, height = data["layout"]["stud_pitch_m"], data["layout"]["brick_height_m"]
+    t0 = time.time()
     solid, half = form_voxels(form, pitch, height)
     shell = hollow_shell(solid, form.get("shell_thickness", 2))
     bricks, cells, sup = support_and_pack(shell, solid, wide=True)
+    engine_s = time.time() - t0
     cx, cy = form["centre"]
     base_z = terrain.height_at(data, cx, cy) - form.get("embed_m", 0.0)
     origin = (cx - half, cy - half, base_z)
     # studs only where the cell above lies outside the solid (truly exposed tops)
     objs, studs, tris = bricks_instances(form["id"], form["zone"], bricks, solid, origin, pitch, height,
                                          palette, spec, mat)
+    total_s = time.time() - t0
     ratio, joints = seam_alignment(bricks)
-    rep = {"id": form["id"], "objects": len(objs), "bricks": len(bricks),
+    rep = {"id": form["id"], "engine_s": round(engine_s, 3), "total_s": round(total_s, 3), "objects": len(objs), "bricks": len(bricks),
            "floating_bricks": count_floating_bricks(bricks), "solid_cells": len(solid),
            "shell_cells": len(shell), "studs": studs, "tris": tris, "aligned_seam_ratio": round(ratio, 3),
            "joints": joints, "staggered": bool(joints) and ratio <= spec.get("max_aligned_seam_ratio", 0.3),
@@ -726,12 +730,33 @@ def build_form(data, form, mat, palette, spec):
     return rep
 
 
+def zone_benchmark(rows):
+    """P2 benchmark per zone: bricks, studs, triangles (instanced export geometry, studs included),
+    engine seconds (voxelize → shell → support → pack) and total seconds (+ instancing), bricks/s."""
+    out = {}
+    for zone, bricks, studs, tris, engine_s, total_s in rows:
+        z = out.setdefault(zone, {"bricks": 0, "studs": 0, "tris": 0, "engine_s": 0.0, "total_s": 0.0})
+        z["bricks"] += bricks
+        z["studs"] += studs
+        z["tris"] += tris
+        z["engine_s"] += engine_s
+        z["total_s"] += total_s
+    for z in out.values():
+        z["engine_s"], z["total_s"] = round(z["engine_s"], 3), round(z["total_s"], 3)
+        z["engine_bricks_per_s"] = round(z["bricks"] / max(z["engine_s"], 1e-6), 1)
+        z["bricks_per_s"] = round(z["bricks"] / max(z["total_s"], 1e-6), 1)
+        z["tris_per_brick"] = round(z["tris"] / max(z["bricks"], 1), 1)
+    return out
+
+
 def build_brickify(data):
     layout, palette = data["layout"], data["palette"]
     spec = layout["test_form"]
     pitch, height = layout["stud_pitch_m"], layout["brick_height_m"]
+    t0 = time.time()
     shell = hollow_shell(tower_voxels(spec), spec["shell_thickness"])
     bricks = pack(shell)
+    tower_engine_s = time.time() - t0
     floating = count_floating_bricks(bricks)
     ratio, joints = seam_alignment(bricks)
     cx, cy = spec["centre"]
@@ -741,6 +766,7 @@ def build_brickify(data):
     m = palette.get("material", {})
     mat = object_color_material("brick_abs", roughness=m.get("roughness", 0.2), specular=m.get("specular_ior_level", 0.5))
     objs, studs, tris = bricks_instances("testform", "z01", bricks, shell, origin, pitch, height, palette, spec, mat)
+    tower_total_s = time.time() - t0
     by_shape = {}
     for b in bricks:
         k = "%dx%d" % tuple(sorted((b["dx"], b["dy"])))
@@ -750,8 +776,11 @@ def build_brickify(data):
     by_zone = {}
     for zone, n in [("z01", len(objs))] + [(f["zone"], fr["objects"]) for f, fr in zip(layout.get("brick_forms", []), forms)]:
         by_zone[zone] = by_zone.get(zone, 0) + n
+    zone_bench = zone_benchmark([("z01", len(bricks), studs, tris, tower_engine_s, tower_total_s)] +
+                                [(f["zone"], fr["bricks"], fr["studs"], fr["tris"], fr["engine_s"], fr["total_s"])
+                                 for f, fr in zip(layout.get("brick_forms", []), forms)])
     tower_staggered = bool(joints) and ratio <= spec.get("max_aligned_seam_ratio", 0.3)
-    return {"instances_by_zone": by_zone, "instance_shapes": sorted(m.name for m in bpy.data.meshes
+    return {"instances_by_zone": by_zone, "zone_bench": zone_bench, "instance_shapes": sorted(m.name for m in bpy.data.meshes
                                                                     if m.name.startswith("brick_")),
             "tris": tris + sum(f["tris"] for f in forms),
             "bricks": len(bricks) + sum(f["bricks"] for f in forms),
