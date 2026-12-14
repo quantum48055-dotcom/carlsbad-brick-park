@@ -1,4 +1,4 @@
-"""glTF export. P2 adds per-zone instanced meshes (EXT_mesh_gpu_instancing). Functions only."""
+"""glTF export. Brick instancing is finished by scripts/instance_bricks.mjs. Functions only."""
 import os
 
 import bpy
@@ -7,9 +7,10 @@ import bpy
 def export_glb(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     kwargs = dict(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
-                  export_cameras=False, export_lights=False)
-    if bpy.app.version >= (3, 6, 0):
-        kwargs["export_gpu_instances"] = True
+                  export_cameras=False, export_lights=False, export_extras=True)
+    # bricks leave as one node per brick under bricks_zNN (colour in extras); scripts/instance_bricks.mjs
+    # folds them into EXT_mesh_gpu_instancing with per-instance colour, which Blender's own GPU-instance
+    # export cannot carry
     bpy.ops.export_scene.gltf(**kwargs)
     return os.path.getsize(path)
 

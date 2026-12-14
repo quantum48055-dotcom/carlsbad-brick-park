@@ -1601,11 +1601,12 @@
           "name": "plinth_cap",
           "shape": "cylinder",
           "colour": "tan",
-          "radius_m": 1.55,
+          "radius_m": 1.45,
           "z0_m": 0.48,
           "z1_m": 0.72,
           "segments": 32,
-          "priority": 2
+          "priority": 2,
+          "note": "Loop 13: flush with the drum (was 1.55), so the cap no longer overhangs and needs no tan corbel leg"
         },
         {
           "name": "cup",

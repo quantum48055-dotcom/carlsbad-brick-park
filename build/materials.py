@@ -41,3 +41,22 @@ def vertex_color_material(name, roughness=0.5, specular=0.5, attr="Col"):
     key = "Specular IOR Level" if "Specular IOR Level" in bsdf.inputs else "Specular"
     bsdf.inputs[key].default_value = specular
     return mat
+
+
+def object_color_material(name, roughness=0.5, specular=0.5):
+    """Base colour from the object's colour (Object Info), so linked-duplicate bricks share one mesh and
+    one material yet keep their own colour in Cycles; the glTF export carries the same colour per
+    instance (_COLOR_0, see scripts/instance_bricks.mjs)."""
+    mat = bpy.data.materials.get(name)
+    if mat is not None:
+        return mat
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    node = nt.nodes.new("ShaderNodeObjectInfo")
+    nt.links.new(node.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = roughness
+    key = "Specular IOR Level" if "Specular IOR Level" in bsdf.inputs else "Specular"
+    bsdf.inputs[key].default_value = specular
+    return mat
