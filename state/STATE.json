@@ -1,11 +1,11 @@
 {
-  "loop": 15,
+  "loop": 16,
   "loop_budget": 50,
   "phase": "P2",
-  "last_kept": 85,
-  "last_kept_commit": "39d35e9",
-  "best": 85,
-  "best_commit": "39d35e9",
+  "last_kept": 86,
+  "last_kept_commit": "dc828f1",
+  "best": 86,
+  "best_commit": "dc828f1",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -20,13 +20,9 @@
     "11": "ccdad80",
     "12": "2c1a08b",
     "13": "98e0099",
-    "14": "39d35e9"
+    "14": "39d35e9",
+    "15": "dc828f1"
   },
-  "lock": {
-    "loop": 15,
-    "started": "2026-12-14T06:19:08Z",
-    "refreshed": "2026-12-14T11:01:33Z",
-    "by": "thread session loop 15 (resumed after usage limit)"
-  },
-  "next_hint": "Loop 15 (P2): close the brick-engine phase. Cheap first (PENALTIES rank 1): match the viewer tone mapper to Blender 5 AgX (orange still G +13, B +25 vs Cycles with the light level now matched; eval/colour_match.py measures it). Then the engine's remaining P2 items: benchmark bricks/s and tris per zone into metrics, and lighten the support pass (rank 9: inward-first bridging, plates for thin steps). Stud LOD lives in web/studlod.js + layout.stud_lod (near 40 m stud instancers, mid 150 m shader relief, far flat). Keep loop 3's tower look and scale (owner-approved)."
+  "lock": null,
+  "next_hint": "Loop 16 (P2, last engine loops 16-17): speed up the brick engine on mesh forms first (z02 orange 43 bricks/s, 17.9 s vs z01 4,852 bricks/s; brickify.zone_bench in build metrics; support_and_pack dominates: profile it, inward-first bridging, plates for thin steps, keep floating 0 and seams <= 0.3). Cheap first: viewer sea too dark/navy since the Blender LUT (PENALTIES rank 1; re-tune water.ocean_env_intensity / ocean colour vs Cycles, add an ocean region to eval/colour_match.py). Viewer now: Blender display LUT (web/tonemap.js, lighting.viewer_lut), environment ambient (lighting.viewer_ambient). Keep loop 3's tower look and scale (owner-approved)."
 }
