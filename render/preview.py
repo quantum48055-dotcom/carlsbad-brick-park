@@ -117,7 +117,8 @@ def render_previews(args):
     setup_sky_and_sun(scene, load_json("lighting.json"))
     os.makedirs(args.outdir, exist_ok=True)
     written = []
-    for spec in load_json("layout.json")["preview_cameras"]:
+    layout = load_json("layout.json")
+    for spec in layout["preview_cameras"] + layout.get("detail_cameras", []):
         scene.camera = make_camera(scene, spec)
         scene.render.filepath = os.path.join(args.outdir, f"{spec['id']}.png")
         bpy.ops.render.render(write_still=True)

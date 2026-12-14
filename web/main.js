@@ -255,7 +255,8 @@ async function main() {
 
   document.getElementById('loader').remove();
 
-  window.__setCamera = cameraSetter(camera, controls, layout.preview_cameras, () => setMode('orbit'));
+  window.__setCamera = cameraSetter(camera, controls, [...layout.preview_cameras, ...(layout.detail_cameras || [])], () => setMode('orbit'));
+  window.__cameraCount = layout.preview_cameras.length + (layout.detail_cameras || []).length;
   window.__setCamera(0);
   // Eval hooks: jump the tour to a fraction of its length (paused), report the card and zone; clearance.
   window.__tour = (frac) => {
