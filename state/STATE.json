@@ -3,9 +3,9 @@
   "loop_budget": 50,
   "phase": "P2",
   "last_kept": 87,
-  "last_kept_commit": "dc828f1",
+  "last_kept_commit": "2efb9e0",
   "best": 87,
-  "best_commit": "dc828f1",
+  "best_commit": "2efb9e0",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -21,7 +21,8 @@
     "12": "2c1a08b",
     "13": "98e0099",
     "14": "39d35e9",
-    "15": "dc828f1"
+    "15": "dc828f1",
+    "16": "2efb9e0"
   },
   "lock": null,
   "next_hint": "Loop 17 (P2, last engine loop): close P2 with the far stud LOD hull or the viewer cast shadow (PENALTIES rank 1: one directional shadow map scoped to the camera's zone, cheap) and viewer aliasing (rank 3); engine now memoizes per layer (pack memo) and is 5x faster with identical bricks (z02 205 bricks/s). P3 content starts loop 18. Keep loop 3's tower look and scale (owner-approved)."
