@@ -23,6 +23,9 @@
     "14": "39d35e9",
     "15": "dc828f1"
   },
-  "lock": null,
+  "lock": {
+    "loop": 16,
+    "started": "2026-12-14T11:19:07Z"
+  },
   "next_hint": "Loop 16 (P2, last engine loops 16-17): speed up the brick engine on mesh forms first (z02 orange 43 bricks/s, 17.9 s vs z01 4,852 bricks/s; brickify.zone_bench in build metrics; support_and_pack dominates: profile it, inward-first bridging, plates for thin steps, keep floating 0 and seams <= 0.3). Cheap first: viewer sea too dark/navy since the Blender LUT (PENALTIES rank 1; re-tune water.ocean_env_intensity / ocean colour vs Cycles, add an ocean region to eval/colour_match.py). Viewer now: Blender display LUT (web/tonemap.js, lighting.viewer_lut), environment ambient (lighting.viewer_ambient). Keep loop 3's tower look and scale (owner-approved)."
 }
