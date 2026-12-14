@@ -28,9 +28,11 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
 ## Run
 ```
 scripts/bootstrap.sh          # Blender (official build or pip bpy), Node tools, headless Chromium
-scripts/build.sh              # build → out/park_raw.glb → web/assets/park.glb → previews
+scripts/build.sh              # build → out/park_raw.glb → instance_bricks.mjs → web/assets/park.glb → previews
 python3 eval/run_eval.py      # → out/eval/metrics.json
 python3 eval/plan.py          # → out/eval/plan.svg
 npx http-server web           # or any static server, then open http://localhost:8080
 ```
 Blender binary (Windows 5.2 / Colab 5.3): `blender -b --python build/build_scene.py -- --out out/park_raw.glb`.
+Bricks are linked duplicates (one mesh per brick shape, colour per object); `scripts/instance_bricks.mjs`
+folds them into one EXT_mesh_gpu_instancing node per shape per zone with a per-instance `_COLOR_0`.

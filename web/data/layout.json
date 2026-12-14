@@ -1600,12 +1600,13 @@
         {
           "name": "plinth_cap",
           "shape": "cylinder",
-          "colour": "tan",
-          "radius_m": 1.55,
+          "colour": "sand",
+          "radius_m": 1.45,
           "z0_m": 0.48,
           "z1_m": 0.72,
           "segments": 32,
-          "priority": 2
+          "priority": 2,
+          "note": "Loop 13: flush with the drum (was 1.55), so it needs no corbel leg; sand (was tan) so the ring reads as a light trim, not a dark band"
         },
         {
           "name": "cup",

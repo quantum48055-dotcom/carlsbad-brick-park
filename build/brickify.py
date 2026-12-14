@@ -7,8 +7,8 @@ from collections import deque
 
 import bpy
 
-from common import get_collection, hex_to_rgba, link_object
-from materials import vertex_color_material
+from common import get_collection, hex_to_rgba
+from materials import object_color_material
 import terrain
 
 # (dx, dy) footprints in studs; plates come in P2
@@ -312,10 +312,19 @@ def floating_indices(bricks):
     return set(range(len(bricks))) - grounded
 
 
+def _corbel_colour(c, cells, fallback):
+    """A corbel cell takes the colour of the part it leans on in its own layer (the most common colour of
+    its 4-neighbours that are already filled), so a step under an overhang reads as part of the body
+    below it, not as a stripe of the overhang's colour; the brick's own colour when it touches nothing."""
+    x, y, z = c
+    near = [cells[n] for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z)) if n in cells]
+    return max(sorted(set(near)), key=near.count) if near else fallback
+
+
 def support_and_pack(shell, solid, max_iter=40, wide=False):
     """Pack the shell; while any brick floats, add a cell directly under each of its cells that has
     nothing below (a cell inside the solid first, so the outside look is unchanged; an exterior
-    'corbel' cell in the brick's colour only when no solid cell lies below), then repack. A no-op when
+    'corbel' cell coloured like the part it leans on only when no solid cell lies below), then repack. A no-op when
     nothing floats, so forms that already pack clean (the loop 3 tower) stay identical.
     Inward thickening of the layer comes before any corbel. Returns (bricks, cells, report)."""
     cells = dict(shell)
@@ -351,7 +360,7 @@ def support_and_pack(shell, solid, max_iter=40, wide=False):
                 for (x, y, z) in b["cells"]:          # stepped exterior corbel
                     c = (x, y, z - 1)
                     if z > 0 and c not in cells:
-                        grow[c] = b["colour"]
+                        grow[c] = _corbel_colour(c, cells, b["colour"])
         if not grow:
             break
         for c, v in grow.items():
@@ -493,57 +502,95 @@ def engine_selftest(pitch, height):
 
 # ---------- mesh ----------
 
-def bricks_mesh(name, bricks, shell, origin, pitch, height, palette, spec):
-    gap, segs = spec["seam_gap_m"], spec["stud_segments"]
-    sr, sh = spec["stud_radius_frac"] * pitch, spec["stud_height_frac"] * height
-    rng = random.Random(palette.get("seed", 0))
-    ox, oy, oz = origin
-    verts, faces, cols = [], [], []
+def _shape_mesh(key, a, b, pitch, height, gap):
+    """Shared body mesh of an a x b brick (a >= b, long side along x), centred in x/y, base at z = 0."""
+    me = bpy.data.meshes.get(key)
+    if me is not None:
+        return me
+    x1, y1, z1 = a * pitch / 2.0 - gap, b * pitch / 2.0 - gap, height - gap * 0.5
+    verts = [(-x1, -y1, 0.0), (x1, -y1, 0.0), (x1, y1, 0.0), (-x1, y1, 0.0),
+             (-x1, -y1, z1), (x1, -y1, z1), (x1, y1, z1), (-x1, y1, z1)]
+    faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    me = bpy.data.meshes.new(key)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    return me
 
-    def box(x0, y0, z0, x1, y1, z1, c):
-        b = len(verts)
-        verts.extend([(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
-                      (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)])
-        cols.extend([c] * 8)
-        faces.extend([(b, b + 3, b + 2, b + 1), (b + 4, b + 5, b + 6, b + 7), (b, b + 1, b + 5, b + 4),
-                      (b + 1, b + 2, b + 6, b + 5), (b + 2, b + 3, b + 7, b + 6), (b + 3, b, b + 4, b + 7)])
 
+def _stud_mesh(pitch, height, spec):
+    """Shared stud mesh: open-bottom cylinder with a top cap, base at z = 0."""
     import math
-    ring = [(math.cos(2 * math.pi * k / segs), math.sin(2 * math.pi * k / segs)) for k in range(segs)]
+    me = bpy.data.meshes.get("brick_stud")
+    if me is not None:
+        return me
+    segs = spec["stud_segments"]
+    sr, sh = spec["stud_radius_frac"] * pitch, spec["stud_height_frac"] * height
+    ring = [(sr * math.cos(2 * math.pi * k / segs), sr * math.sin(2 * math.pi * k / segs)) for k in range(segs)]
+    verts = [(x, y, 0.0) for x, y in ring] + [(x, y, sh) for x, y in ring]
+    faces = [(k, (k + 1) % segs, segs + (k + 1) % segs, segs + k) for k in range(segs)]
+    faces.append(tuple(segs + k for k in range(segs)))
+    me = bpy.data.meshes.new("brick_stud")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    return me
 
-    def stud(cx, cy, z0, c):
-        b = len(verts)
-        for (u, v) in ring:
-            verts.append((cx + u * sr, cy + v * sr, z0))
-        for (u, v) in ring:
-            verts.append((cx + u * sr, cy + v * sr, z0 + sh))
-        cols.extend([c] * (2 * segs))
-        for k in range(segs):
-            k2 = (k + 1) % segs
-            faces.append((b + k, b + k2, b + segs + k2, b + segs + k))
-        faces.append(tuple(b + segs + k for k in range(segs)))
 
-    studs = 0
+def _zone_root(zone):
+    """One empty per zone; brick instances are its children, so the glTF export step
+    (scripts/instance_bricks.mjs) can turn each (zone, shape) group into one EXT_mesh_gpu_instancing node."""
+    name = "bricks_" + zone
+    obj = bpy.data.objects.get(name)
+    if obj is None:
+        obj = bpy.data.objects.new(name, None)
+        get_collection(name).objects.link(obj)
+    return obj
+
+
+def bricks_instances(name, zone, bricks, above, origin, pitch, height, palette, spec, mat):
+    """Bricks as linked duplicates: one shared mesh per brick shape and one stud mesh, each object
+    carrying its jittered colour (obj.color for Cycles via Object Info; custom prop brick_rgb → glTF
+    extras → per-instance _COLOR_0). Studs only where the cell above is not in `above`.
+    Returns (objects, studs, tris)."""
+    import math
+    gap = spec["seam_gap_m"]
+    rng = random.Random(palette.get("seed", 0))
     jit = palette.get("jitter", {"hue": 0.0, "value": 0.0})
-    for br in bricks:
+    ox, oy, oz = origin
+    root = _zone_root(zone)
+    coll = root.users_collection[0]
+    stud_me = _stud_mesh(pitch, height, spec)
+    if not len(stud_me.materials):
+        stud_me.materials.append(mat)
+    objs, studs, tris = [], 0, 0
+    stud_tris = spec["stud_segments"] * 2 + (spec["stud_segments"] - 2)
+
+    def place(me, nm, loc, rot_z, c):
+        ob = bpy.data.objects.new(nm, me)
+        ob.location = loc
+        ob.rotation_euler = (0.0, 0.0, rot_z)
+        ob.color = c
+        ob["brick_rgb"] = [round(v, 6) for v in c[:3]]
+        ob.parent = root
+        coll.objects.link(ob)
+        objs.append(ob)
+
+    for k, br in enumerate(bricks):
         c = jitter_colour(palette["colors"][br["colour"]], rng, jit)
+        a, b = max(br["dx"], br["dy"]), min(br["dx"], br["dy"])
+        me = _shape_mesh("brick_%dx%d" % (a, b), a, b, pitch, height, gap)
+        if not len(me.materials):
+            me.materials.append(mat)
         x0, y0, z0 = ox + br["x"] * pitch, oy + br["y"] * pitch, oz + br["z"] * height
-        box(x0 + gap, y0 + gap, z0, x0 + br["dx"] * pitch - gap, y0 + br["dy"] * pitch - gap, z0 + height - gap * 0.5, c)
-        for (cx, cy, cz) in br["cells"]:
-            if (cx, cy, cz + 1) not in shell:            # studs only on exposed tops
-                stud(ox + (cx + 0.5) * pitch, oy + (cy + 0.5) * pitch, z0 + height - gap * 0.5, c)
+        rot = 0.0 if br["dx"] >= br["dy"] else math.pi / 2.0
+        place(me, "%s_%04d" % (name, k), (x0 + br["dx"] * pitch / 2.0, y0 + br["dy"] * pitch / 2.0, z0), rot, c)
+        tris += 12
+        for (cx, cy, cz) in sorted(br["cells"]):
+            if (cx, cy, cz + 1) not in above:            # studs only on exposed tops
+                place(stud_me, "%s_%04d_s%d" % (name, k, studs),
+                      (ox + (cx + 0.5) * pitch, oy + (cy + 0.5) * pitch, z0 + height - gap * 0.5), 0.0, c)
                 studs += 1
-    mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata(verts, [], faces)
-    attr = mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-    for k, c in enumerate(cols):
-        attr.data[k].color = c
-    mesh.color_attributes.active_color = attr
-    mesh.update()
-    obj = bpy.data.objects.new(name, mesh)
-    bpy.context.scene.collection.objects.link(obj)
-    mesh.calc_loop_triangles()
-    return obj, studs, len(mesh.loop_triangles)
+                tris += stud_tris
+    return objs, studs, tris
 
 
 # ---------- mesh-built forms (P2): layout.brick_forms ----------
@@ -625,6 +672,19 @@ def _line_dist(px, py, pts, closed):
     return min(_seg_dist(px, py, pts[i - 1], pts[i]) for i in rng)
 
 
+def colour_leaks(form, cells, height):
+    """Cells whose colour belongs to no part spanning that layer's height (e.g. a support column in the
+    cap's colour running down the drum). Measured on the packed cells; 0 means every colour stays in
+    its own part's height band."""
+    bands = {}
+    for part in form["parts"]:
+        lo, hi = ((part["z0_m"], part["z1_m"]) if part["shape"] == "cylinder" else
+                  (part["centre_z_m"] - max(part["radii_m"]), part["centre_z_m"] + max(part["radii_m"])))
+        bands.setdefault(part["colour"], []).append((lo - height, hi + height))
+    return sum(1 for (i, j, k), col in cells.items()
+               if not any(lo <= (k + 0.5) * height <= hi for lo, hi in bands.get(col, [])))
+
+
 def form_clearance(data, form, cells, pitch, origin):
     """Measured from the packed cells' footprint: inside its zone, path-edge and tour-line clearance."""
     zone = next(z for z in data["zones"]["zones"] if z["id"] == form["zone"])
@@ -652,18 +712,18 @@ def build_form(data, form, mat, palette, spec):
     base_z = terrain.height_at(data, cx, cy) - form.get("embed_m", 0.0)
     origin = (cx - half, cy - half, base_z)
     # studs only where the cell above lies outside the solid (truly exposed tops)
-    obj, studs, tris = bricks_mesh(form["id"] + "_bricks", bricks, solid, origin, pitch, height, palette, spec)
-    obj.data.materials.append(mat)
-    link_object(obj, get_collection("bricks_" + form["zone"]))
+    objs, studs, tris = bricks_instances(form["id"], form["zone"], bricks, solid, origin, pitch, height,
+                                         palette, spec, mat)
     ratio, joints = seam_alignment(bricks)
-    rep = {"id": form["id"], "object": obj.name, "bricks": len(bricks),
+    rep = {"id": form["id"], "objects": len(objs), "bricks": len(bricks),
            "floating_bricks": count_floating_bricks(bricks), "solid_cells": len(solid),
            "shell_cells": len(shell), "studs": studs, "tris": tris, "aligned_seam_ratio": round(ratio, 3),
            "joints": joints, "staggered": bool(joints) and ratio <= spec.get("max_aligned_seam_ratio", 0.3),
            "height_m": round((max(c[2] for c in cells) + 1) * height, 2), "base_z": round(base_z, 2)}
     rep.update(sup)
+    rep["colour_leak_cells"] = colour_leaks(form, cells, height)
     rep.update(form_clearance(data, form, cells, pitch, origin))
-    return obj, rep
+    return rep
 
 
 def build_brickify(data):
@@ -679,22 +739,21 @@ def build_brickify(data):
     base_z = terrain.height_at(data, cx, cy) - spec.get("embed_m", 0.0)
     origin = (cx - w * pitch / 2.0, cy - w * pitch / 2.0, base_z)
     m = palette.get("material", {})
-    mat = vertex_color_material("brick_abs", roughness=m.get("roughness", 0.2), specular=m.get("specular_ior_level", 0.5))
-    obj, studs, tris = bricks_mesh("testform_bricks", bricks, shell, origin, pitch, height, palette, spec)
-    obj.data.materials.append(mat)
-    link_object(obj, get_collection("bricks_z01"))
+    mat = object_color_material("brick_abs", roughness=m.get("roughness", 0.2), specular=m.get("specular_ior_level", 0.5))
+    objs, studs, tris = bricks_instances("testform", "z01", bricks, shell, origin, pitch, height, palette, spec, mat)
     by_shape = {}
     for b in bricks:
         k = "%dx%d" % tuple(sorted((b["dx"], b["dy"])))
         by_shape[k] = by_shape.get(k, 0) + 1
     selftest = engine_selftest(pitch, height)
-    objects, forms = [obj.name], []
-    for form in layout.get("brick_forms", []):
-        fobj, rep = build_form(data, form, mat, palette, spec)
-        objects.append(fobj.name)
-        forms.append(rep)
+    forms = [build_form(data, form, mat, palette, spec) for form in layout.get("brick_forms", [])]
+    by_zone = {}
+    for zone, n in [("z01", len(objs))] + [(f["zone"], fr["objects"]) for f, fr in zip(layout.get("brick_forms", []), forms)]:
+        by_zone[zone] = by_zone.get(zone, 0) + n
     tower_staggered = bool(joints) and ratio <= spec.get("max_aligned_seam_ratio", 0.3)
-    return {"objects": objects, "tris": tris + sum(f["tris"] for f in forms),
+    return {"instances_by_zone": by_zone, "instance_shapes": sorted(m.name for m in bpy.data.meshes
+                                                                    if m.name.startswith("brick_")),
+            "tris": tris + sum(f["tris"] for f in forms),
             "bricks": len(bricks) + sum(f["bricks"] for f in forms),
             "floating_bricks": floating + sum(f["floating_bricks"] for f in forms),
             "selftest": selftest, "forms": forms,

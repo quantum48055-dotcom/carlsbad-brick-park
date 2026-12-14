@@ -13,8 +13,10 @@ run_bpy() {  # run a bpy script with either a Blender binary or the pip module
 {
   echo "== build_scene"; run_bpy build/build_scene.py --out out/park_raw.glb || exit 11
   echo "== shared data → web/data"; mkdir -p web/data && cp data/*.json web/data/ && cp out/ride_rails.json web/data/ || exit 12
+  echo "== brick instancing (EXT_mesh_gpu_instancing + per-instance _COLOR_0)"
+  node scripts/instance_bricks.mjs out/park_raw.glb out/park_inst.glb out/instancing.json || exit 12
   echo "== gltf-transform"
-  npx --no-install gltf-transform dedup out/park_raw.glb out/park_dedup.glb || exit 12
+  npx --no-install gltf-transform dedup out/park_inst.glb out/park_dedup.glb || exit 12
   npx --no-install gltf-transform prune out/park_dedup.glb out/park_prune.glb || exit 12
   # meshopt (EXT_meshopt_compression, level medium = no lossy filters) on top of KHR_mesh_quantization:
   # positions 16-bit (per-mesh grid, <= 3 cm on the 2 km terrain), normals 8-bit, vertex colours 16-bit
