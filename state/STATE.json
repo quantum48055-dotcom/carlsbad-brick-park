@@ -25,7 +25,8 @@
   "lock": {
     "loop": 15,
     "started": "2026-12-14T06:19:08Z",
-    "by": "thread session loop 15"
+    "refreshed": "2026-12-14T11:01:33Z",
+    "by": "thread session loop 15 (resumed after usage limit)"
   },
   "next_hint": "Loop 15 (P2): close the brick-engine phase. Cheap first (PENALTIES rank 1): match the viewer tone mapper to Blender 5 AgX (orange still G +13, B +25 vs Cycles with the light level now matched; eval/colour_match.py measures it). Then the engine's remaining P2 items: benchmark bricks/s and tris per zone into metrics, and lighten the support pass (rank 9: inward-first bridging, plates for thin steps). Stud LOD lives in web/studlod.js + layout.stud_lod (near 40 m stud instancers, mid 150 m shader relief, far flat). Keep loop 3's tower look and scale (owner-approved)."
 }
