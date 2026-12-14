@@ -1,11 +1,11 @@
 {
-  "loop": 14,
+  "loop": 15,
   "loop_budget": 50,
   "phase": "P2",
-  "last_kept": 84,
-  "last_kept_commit": "98e0099",
-  "best": 84,
-  "best_commit": "7264250",
+  "last_kept": 85,
+  "last_kept_commit": "39d35e9",
+  "best": 85,
+  "best_commit": "39d35e9",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -19,11 +19,9 @@
     "10": "7264250",
     "11": "ccdad80",
     "12": "2c1a08b",
-    "13": "98e0099"
+    "13": "98e0099",
+    "14": "39d35e9"
   },
-  "lock": {
-    "loop": 14,
-    "set_at": "2026-12-14T03:19:14Z"
-  },
-  "next_hint": "Loop 14 (P2): stud LOD \u2014 instanced stud geometry near camera, normal-mapped plate mid-range, merged hull far, plus the viewer distance switch (bricks are now per-zone EXT_mesh_gpu_instancing with per-instance _COLOR_0 via scripts/instance_bricks.mjs; 53 draw calls). If cheap first: PENALTIES rank 3, orange viewer colour drift \u2014 viewer ambient is ~1/\u03c0 of the Cycles sky (HemisphereLight irradiance /\u03c0 in three); try sky-dome PMREM as scene.environment or hemisphere \u00d7 \u03c0 and check every viewer camera vs Cycles. Keep loop 3's tower look and scale (owner-approved)."
+  "lock": null,
+  "next_hint": "Loop 15 (P2): close the brick-engine phase. Cheap first (PENALTIES rank 1): match the viewer tone mapper to Blender 5 AgX (orange still G +13, B +25 vs Cycles with the light level now matched; eval/colour_match.py measures it). Then the engine's remaining P2 items: benchmark bricks/s and tris per zone into metrics, and lighten the support pass (rank 9: inward-first bridging, plates for thin steps). Stud LOD lives in web/studlod.js + layout.stud_lod (near 40 m stud instancers, mid 150 m shader relief, far flat). Keep loop 3's tower look and scale (owner-approved)."
 }
