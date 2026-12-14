@@ -19,6 +19,9 @@
     "10": "7264250",
     "11": "ccdad80"
   },
-  "lock": null,
+  "lock": {
+    "loop": 12,
+    "set_utc": "2026-12-14T01:18:58Z"
+  },
   "next_hint": "Loop 12 (P2): brick-engine support so voxelized overhangs stay grounded (sphere bench: 173/477 floating under the strict upward check) \u2014 e.g. fill/support cells under overhangs or a stepped-inward shell rule, then pack a first voxelized original form from mesh_triangles(). Then PENALTIES rank 1 coaster residue if cheap (z11 inner-rail folded cusp at (140.2,-205.4); rail tubes wound inside-out). Web initial is now 3.26/10 MB. Keep loop 3's tower look and scale (owner-approved)."
 }
