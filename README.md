@@ -16,9 +16,13 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
   hollow shell → greedy pack (2×4 … 1×1, running bond chosen per layer) → seeded colour jitter →
   stud-overlap structure check; reports bricks, floating_bricks and the aligned-seam ratio
 - `render/` CPU previews, panoramas, cinematic
-- `web/` three.js viewer (three r170 vendored, pinned via import map); sky gradient, hemisphere
-  light and exposure come from `data/lighting.json`, same as the Cycles previews (the ambient is the
-  cosine-weighted sky gradient × π, matching three's /π convention). `web/studlod.js` is the stud LOD:
+- `web/` three.js viewer (three r170 vendored, pinned via import map); sky gradient, ambient light
+  and exposure come from `data/lighting.json`, same as the Cycles previews. The ambient is image-based
+  (`viewer_ambient: environment`): the Cycles sky gradient above the horizon and the lawn bounce below,
+  prefiltered, so bricks get the sky's diffuse light and its glossy reflection. The display transform is
+  Blender's own: `scripts/gen_view_lut.py` samples Blender's view transform into a 33³ LUT
+  (`web/assets/view_lut.bin`, `lighting.viewer_lut`) that `web/tonemap.js` applies as three's custom tone
+  mapper (falls back to three's AgX without it). `web/studlod.js` is the stud LOD:
   per zone by camera distance (`layout.stud_lod`), stud geometry near, shader stud relief mid, flat far
 - `eval/` `run_eval.py` (gates G1–G4, IP scan, layout sanity checks, brick metrics, score), `probe.js` (headless viewer probe, LOD state per camera), `colour_match.py` (viewer vs Cycles region colours), `plan.py` (top-down SVG of the layout data)
 - `scripts/gen_layout.py` authors the site schematic into `data/layout.json`, `zones.json`, `splines.json` (seeded; edit and re-run, then the JSON is the source of truth)

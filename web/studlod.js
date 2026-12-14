@@ -6,6 +6,7 @@
 //   far   (beyond mid_m): flat tops with a slight tone for the sub-pixel stud shading.
 // The switch runs per zone every frame from the camera's distance to that zone's brick bounds.
 import * as THREE from 'three';
+import { addViewLut } from './tonemap.js';
 
 const BODY = /^bricks_(z\d\d)_brick_(\d+)x(\d+)$/;
 const STUD = /^bricks_(z\d\d)_brick_stud$/;
@@ -22,6 +23,7 @@ function reliefMaterial(base, mesh, a, b, spec, uniforms) {
     uStudCount: { value: new THREE.Vector2(a, b) },   // long side a along local x, b along local z
   };
   mat.onBeforeCompile = (shader) => {
+    addViewLut(shader);
     Object.assign(shader.uniforms, local, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>

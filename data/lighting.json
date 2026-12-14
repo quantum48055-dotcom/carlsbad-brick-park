@@ -29,8 +29,16 @@
  },
  "hemisphere": {
   "sky": "dome",
-  "ground": "#3A5A3A",
+  "ground": "bounce",
   "intensity": 3.14159,
-  "note": "Loop 14: viewer ambient. sky 'dome' = cosine-weighted average of the lighting.sky gradient (the Cycles world); three.js divides hemisphere irradiance by pi, so intensity pi matches a sky of that radiance. ground stands in for the terrain bounce Cycles sees below the horizon."
- }
+  "note": "Loop 14: viewer ambient. sky 'dome' = cosine-weighted average of the lighting.sky gradient (the Cycles world); three.js divides hemisphere irradiance by pi, so intensity pi matches a sky of that radiance. ground stands in for the terrain bounce Cycles sees below the horizon. Loop 15: ground 'bounce' = lawn albedo (palette.ground.grass) x (sun + sky irradiance) / pi, the radiance Cycles' terrain sends back up."
+ },
+ "viewer_lut": {
+  "file": "assets/view_lut.bin",
+  "size": 33,
+  "log2_min": -12.47393,
+  "log2_span": 16.5,
+  "note": "Loop 15: the viewer's tone mapper is a 3D LUT sampled from Blender's own view_transform (scripts/gen_view_lut.py), so web and Cycles share one display transform. Axis u maps to linear sRGB 2^(log2_min + u*log2_span), red fastest, RGBA8 display sRGB. Viewer falls back to three's AgX if the file is missing."
+ },
+ "viewer_ambient": "environment"
 }
