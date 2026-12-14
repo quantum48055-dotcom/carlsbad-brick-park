@@ -14,7 +14,8 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
   `terrain.py`: procedural hillside from `layout.terrain` (ramp, hills, seeded noise, graded pads,
   lagoon basin) + coarse surround falling to the Pacific plane. `brickify.py`: voxel form → 2-cell
   hollow shell → greedy pack (2×4 … 1×1, running bond chosen per layer) → seeded colour jitter →
-  stud-overlap structure check; reports bricks, floating_bricks and the aligned-seam ratio
+  stud-overlap structure check; reports bricks, floating_bricks and the aligned-seam ratio. Support
+  repacks reuse each unchanged layer's packing (memo), so the support pass only redoes the layers it touched
 - `render/` CPU previews, panoramas, cinematic
 - `web/` three.js viewer (three r170 vendored, pinned via import map); sky gradient, ambient light
   and exposure come from `data/lighting.json`, same as the Cycles previews. The ambient is image-based

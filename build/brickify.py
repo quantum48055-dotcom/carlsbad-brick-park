@@ -121,6 +121,9 @@ def hollow_shell(vox, thickness):
 
 
 def _fits(cells, x, y, dx, dy, colour, free):
+    far = (x + dx - 1, y + dy - 1)           # cheap reject: most misses fail at the far corner
+    if far not in free or cells[far] != colour:
+        return None
     out = []
     for i in range(dx):
         for j in range(dy):
@@ -225,62 +228,104 @@ def _aligned_with(below_owner, bricks):
     return n
 
 
-def _merge_aligned(cells, bricks, below_owner, any_joint=False):
+def _merge_candidates(cells, below_owner, any_joint=False):
+    """Candidate joints for _merge_aligned in scan order: same-colour neighbours (cell, cell + x or y),
+    on a joint below unless any_joint; plus, per cell, the first candidate index that involves it.
+    Depends only on the layer's cells and the layer below, so a layer computes it once for all variants."""
+    pairs = []
+    for (x, y) in sorted(cells):
+        col = cells[(x, y)]
+        for dx, dy in ((1, 0), (0, 1)):
+            o = (x + dx, y + dy)
+            if o not in cells or cells[o] != col:
+                continue
+            if not any_joint and ((x, y) not in below_owner or o not in below_owner
+                                  or below_owner[(x, y)] == below_owner[o]):
+                continue
+            pairs.append(((x, y), o))
+    touch = {}
+    for n, (c, o) in enumerate(pairs):
+        touch.setdefault(c, n)
+        touch.setdefault(o, n)
+    return pairs, touch
+
+
+def _merge_aligned(cells, bricks, below_owner, any_joint=False, cand=None):
     """Merge two same-colour bricks that meet on a joint sitting on a joint below (any joint with
     any_joint=True), when their union is a legal brick (e.g. 1x2 + 1x2 → 2x2 or 1x4). Removes stacked
-    seams and stray small bricks without touching any other layer."""
+    seams and stray small bricks without touching any other layer.
+    Scans the candidate joints (_merge_candidates) in sorted cell order and always merges the first legal
+    pair. After a merge only pairs that touch the merged brick can have changed, so the scan resumes at
+    the first of those instead of restarting (same result as a full restart, in far fewer steps)."""
     legal = set(SHAPES_EVEN)
-    bricks = list(bricks)
-    changed = True
-    while changed:
-        changed = False
-        own = _owner_map(bricks)
-        for (x, y), k in sorted(own.items()):
-            for dx, dy in ((1, 0), (0, 1)):
-                o = (x + dx, y + dy)
-                j = own.get(o)
-                if j is None or j == k or cells[(x, y)] != cells[o]:
-                    continue
-                if not any_joint and ((x, y) not in below_owner or o not in below_owner
-                                      or below_owner[(x, y)] == below_owner[o]):
-                    continue
-                a, b = bricks[k], bricks[j]
-                x0, y0 = min(a[0], b[0]), min(a[1], b[1])
-                x1, y1 = max(a[0] + a[2], b[0] + b[2]), max(a[1] + a[3], b[1] + b[3])
-                if (x1 - x0, y1 - y0) not in legal or (x1 - x0) * (y1 - y0) != a[2] * a[3] + b[2] * b[3]:
-                    continue
-                bricks[k] = (x0, y0, x1 - x0, y1 - y0, a[4] + b[4])
-                bricks.pop(j)
-                changed = True
-                break
-            if changed:
-                break
-    return bricks
+    live = dict(enumerate(bricks))
+    own = _owner_map(bricks)
+    pairs, touch = cand if cand is not None else _merge_candidates(cells, below_owner, any_joint)
+    i = 0
+    while i < len(pairs):
+        c, o = pairs[i]
+        k, j = own[c], own[o]
+        if j == k:
+            i += 1
+            continue
+        a, b = live[k], live[j]
+        x0, y0 = min(a[0], b[0]), min(a[1], b[1])
+        x1, y1 = max(a[0] + a[2], b[0] + b[2]), max(a[1] + a[3], b[1] + b[3])
+        if (x1 - x0, y1 - y0) not in legal or (x1 - x0) * (y1 - y0) != a[2] * a[3] + b[2] * b[3]:
+            i += 1
+            continue
+        merged = (x0, y0, x1 - x0, y1 - y0, a[4] + b[4])
+        live[k] = merged
+        del live[j]
+        for cc in b[4]:
+            own[cc] = k
+        i = min([i] + [touch[cc] for cc in merged[4] if cc in touch])
+    return [live[k] for k in sorted(live)]
 
 
-def pack(shell, wide=False):
+def pack(shell, wide=False, memo=None):
     """Pack layer by layer. Each layer tries 4 variants (orientation preference × scan order) and keeps
     the one with the fewest joints sitting on a joint below (running bond), then fewest bricks.
-    wide=True (mesh forms) also tries the 4 reversed scan orders; the loop 3 tower keeps the 4."""
+    wide=True (mesh forms) also tries the 4 reversed scan orders; the loop 3 tower keeps the 4.
+    memo (a dict kept across calls) caches each layer's choice on its exact inputs (layer cells, cells
+    below, ownership of the packed layer below), so a repack after a few support cells were added only
+    redoes the layers those cells touch and the ones above; the output is identical with or without it."""
     layers = {}
     for (x, y, z), v in shell.items():
         layers.setdefault(z, {})[(x, y)] = v
     bricks, below_owner = [], {}
     for z in sorted(layers):
         below = set(layers.get(z - 1, {}))
+        mkey = None
+        if memo is not None:
+            mkey = (z, wide, frozenset(layers[z].items()), frozenset(below), frozenset(below_owner.items()))
+            hit = memo.get(mkey)
+        if memo is not None and hit is not None:
+            layer_bricks = hit
+            below_owner = _owner_map(layer_bricks) if z + 1 in layers else {}
+            for (x, y, dx, dy, got) in layer_bricks:
+                bricks.append({"x": x, "y": y, "z": z, "dx": dx, "dy": dy, "colour": layers[z][(x, y)],
+                               "cells": {(cx, cy, z) for (cx, cy) in got}})
+            continue
         best = None
         base = (z % 2, (z + 1) % 2, 2 + z % 2, 2 + (z + 1) % 2)
         extra = tuple(4 + b for b in base) + tuple(8 + b for b in base) + tuple(12 + b for b in base)
         extra += tuple(range(16, 16 + SEEDED_VARIANTS))
+        if wide:
+            m_on = _merge_candidates(layers[z], below_owner)
+            m_any = _merge_candidates(layers[z], below_owner, True)
         for variant in base + (extra if wide else ()):
             cand = pack_layer(layers[z], below, z, variant, below_owner)
             if wide:
-                cand = _merge_aligned(layers[z], _merge_aligned(layers[z], cand, below_owner), below_owner, True)
+                cand = _merge_aligned(layers[z], _merge_aligned(layers[z], cand, below_owner, cand=m_on),
+                                      below_owner, True, cand=m_any)
             al = _aligned_with(below_owner, cand)
             key = (al + KEY_BRICK_WEIGHT * len(cand), al) if wide else (al, len(cand))
             if best is None or key < best[0]:
                 best = (key, cand)
         layer_bricks = best[1]
+        if mkey is not None:
+            memo[mkey] = layer_bricks
         below_owner = _owner_map(layer_bricks) if z + 1 in layers else {}
         for (x, y, dx, dy, got) in layer_bricks:
             bricks.append({"x": x, "y": y, "z": z, "dx": dx, "dy": dy, "colour": layers[z][(x, y)],
@@ -330,7 +375,8 @@ def support_and_pack(shell, solid, max_iter=40, wide=False):
     Inward thickening of the layer comes before any corbel. Returns (bricks, cells, report)."""
     cells = dict(shell)
     added_in = added_out = 0
-    bricks = pack(cells, wide)
+    memo = {}
+    bricks = pack(cells, wide, memo)
     it = 0
     for it in range(1, max_iter + 1):
         bad = floating_indices(bricks)
@@ -370,7 +416,7 @@ def support_and_pack(shell, solid, max_iter=40, wide=False):
             else:
                 added_out += 1
             cells[c] = v
-        bricks = pack(cells, wide)
+        bricks = pack(cells, wide, memo)
     return bricks, cells, {"support_iters": it, "support_cells_interior": added_in,
                            "support_cells_corbel": added_out}
 
