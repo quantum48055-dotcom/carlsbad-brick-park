@@ -1,9 +1,9 @@
 {
-  "loop": 13,
+  "loop": 14,
   "loop_budget": 50,
   "phase": "P2",
   "last_kept": 84,
-  "last_kept_commit": "2c1a08b",
+  "last_kept_commit": "98e0099",
   "best": 84,
   "best_commit": "7264250",
   "kept_commits": {
@@ -18,11 +18,9 @@
     "09": "f3acf63",
     "10": "7264250",
     "11": "ccdad80",
-    "12": "2c1a08b"
+    "12": "2c1a08b",
+    "13": "98e0099"
   },
-  "lock": {
-    "loop": 13,
-    "set_utc": "2026-12-14T02:19:01Z"
-  },
-  "next_hint": "Loop 13 (P2): instanced export \u2014 one InstancedMesh per brick shape per zone with per-instance colour (EXT_mesh_gpu_instancing) for the tower + orange, then stud LOD start. If cheap first: PENALTIES rank 3/4 (orange viewer colour drift vs Cycles; colour support/corbel cells like the part they rest on so the plinth has no tan leg). Watch: orange seam ratio 0.295 (limit 0.3), support pass slows the bench to ~2.2k bricks/s. Keep loop 3's tower look and scale (owner-approved)."
+  "lock": null,
+  "next_hint": "Loop 14 (P2): stud LOD \u2014 instanced stud geometry near camera, normal-mapped plate mid-range, merged hull far, plus the viewer distance switch (bricks are now per-zone EXT_mesh_gpu_instancing with per-instance _COLOR_0 via scripts/instance_bricks.mjs; 53 draw calls). If cheap first: PENALTIES rank 3, orange viewer colour drift \u2014 viewer ambient is ~1/\u03c0 of the Cycles sky (HemisphereLight irradiance /\u03c0 in three); try sky-dome PMREM as scene.environment or hemisphere \u00d7 \u03c0 and check every viewer camera vs Cycles. Keep loop 3's tower look and scale (owner-approved)."
 }
