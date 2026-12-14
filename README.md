@@ -24,7 +24,8 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
   Blender's own: `scripts/gen_view_lut.py` samples Blender's view transform into a 33³ LUT
   (`web/assets/view_lut.bin`, `lighting.viewer_lut`) that `web/tonemap.js` applies as three's custom tone
   mapper (falls back to three's AgX without it). `web/studlod.js` is the stud LOD:
-  per zone by camera distance (`layout.stud_lod`), stud geometry near, shader stud relief mid, flat far
+  per zone by camera distance (`layout.stud_lod`), stud geometry near, shader stud relief mid, flat far.
+  `web/shadow.js` casts one sun shadow map scoped to the view focus (`lighting.viewer_shadow`)
 - `eval/` `run_eval.py` (gates G1–G4, IP scan, layout sanity checks, brick metrics, score), `probe.js` (headless viewer probe, LOD state per camera), `colour_match.py` (viewer vs Cycles region colours), `plan.py` (top-down SVG of the layout data)
 - `scripts/gen_layout.py` authors the site schematic into `data/layout.json`, `zones.json`, `splines.json` (seeded; edit and re-run, then the JSON is the source of truth)
 - `scripts/gen_coasters.py` rewrites only `splines.coasters`: four original coaster layouts fitted to their zone wedges (in-zone margin, path and water-ride clearance). The `rides` build step builds them; the viewer's Ride mode (`web/ride.js`) rides any of them with energy-based speed

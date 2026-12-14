@@ -8,6 +8,7 @@ import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneA
 import { makeRideCar, rideClearance, ridePose, rideSpeed, rideTracks } from './ride.js';
 import { setupStudLod } from './studlod.js';
 import { addViewLut, useViewLut } from './tonemap.js';
+import { setupSunShadow } from './shadow.js';
 
 const t0 = performance.now();
 window.__metrics = { ready: false };
@@ -38,13 +39,14 @@ function addLights(scene, lighting, palette) {
   const sun = new THREE.DirectionalLight(new THREE.Color(preset.sun_color), preset.sun_strength);
   // azimuth measured clockwise from north in the Blender ground plane
   sun.position.copy(blenderToThree([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]).multiplyScalar(1000));
+  sun.name = 'sun';
   scene.add(sun);
   const hemi = lighting.hemisphere;
   const skyCol = hemi.sky === 'dome' ? skyIrradianceColor(lighting.sky) : new THREE.Color(hemi.sky);
   const groundCol = hemi.ground === 'bounce' ? groundBounceColor(preset, skyCol, palette) : new THREE.Color(hemi.ground);
-  if (lighting.viewer_ambient === 'environment') return groundCol;   // sky + lawn bounce as image-based light
+  if (lighting.viewer_ambient === 'environment') return { sun, ground: groundCol };   // sky + lawn bounce as image-based light
   scene.add(new THREE.HemisphereLight(skyCol, groundCol, hemi.intensity));
-  return null;
+  return { sun, ground: null };
 }
 
 // Light bounced off the lawn (the Cycles terrain): a diffuse ground of albedo a under sun + sky irradiance
@@ -195,7 +197,7 @@ async function main() {
   const viewLut = await useViewLut(renderer, lighting.viewer_lut);   // Blender's display transform (before any shader compiles)
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  const envGround = addLights(scene, lighting, palette);
+  const { sun, ground: envGround } = addLights(scene, lighting, palette);
   if (envGround) scene.environment = skyEnvironment(renderer, lighting.sky, envGround);
   const sky = addSky(scene, lighting.sky);
 
@@ -207,6 +209,7 @@ async function main() {
   }
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
   const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod) : null;
+  const shadow = setupSunShadow(renderer, scene, sun, lighting.viewer_shadow);   // before markers/car are added
   document.getElementById('credit').textContent = (config.credits || []).join(' · ');
 
   // Ground meshes for raycasts (everything built except sky and markers); the paths ribbon is the walk surface.
@@ -381,6 +384,7 @@ async function main() {
     sky.position.copy(camera.position);
     camera.updateMatrixWorld();
     const lod = studLod ? studLod.update(camera) : null;
+    if (shadow) shadow.update(camera, state.mode === 'orbit' ? controls.target : null);
     view.still = viewChanged() ? 0 : view.still + 1;
     const now0 = performance.now();
     if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; }
@@ -416,6 +420,7 @@ async function main() {
       water_env: reflective,
       view_lut: viewLut,
       lod,
+      shadow: shadow ? shadow.info() : { enabled: false },
       features: {
         lod: !!studLod && studLod.zones > 0,
         tour: samples.length > 1 && tourLength > 0,
