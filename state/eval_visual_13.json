@@ -1,0 +1,35 @@
+{
+ "visual_quality": 13,
+ "visual_ip_ok": true,
+ "images_ip_ok": true,
+ "names_ip_ok": true,
+ "acceptance": {
+  "1": true,
+  "2": true,
+  "3": true,
+  "4": true
+ },
+ "notes": [
+  "Re-checked against the final build's images. Start 13/25; net change 0 -> 13/25.",
+  "Orange (a) fixed in both renderers: the tan column on the white plinth is gone. detail_orange.png x365-385 y270-305 is now white (141,152,136), was tan (102,108,90) in prev/detail_orange.png; viewer_detail_orange.png same region is (141,142,126), was (96,92,78) with 19% dark pixels in prev/viewer_detail_orange.png, now 1%. The dark stepped ring under the cup is replaced by a flush sand cap course (detail_orange.png x245-400 y268-284 now (92,102,83) with 19% dark pixels, was (63,75,66) with 41%). It reads as the plinth's cap, not a leg or a loose band.",
+  "Orange -1 kept, now for (b) only: the viewer's colours still drift from Cycles. Orange body x240-400 y120-210 is (124,66,23) with 47% dark pixels in viewer_detail_orange.png vs (134,74,12) with 17% in detail_orange.png: browner, with dark vertical ribs. This region is unchanged from prev/viewer_detail_orange.png (123,66,23). The green cup x250-340 y255-270 is near black in the viewer (~(0,10,6)) vs dark green (~(8,37,27)) in Cycles. The sand cap is lighter and warmer in the viewer (~(149,129,98) at x340-385 y273-282) than in Cycles (~(108,110,75)). The drum has improved: the right side x300-395 y285-305 is (127,135,130) vs Cycles (128,148,143), and the blue-grey cast left of centre matches Cycles' sky-lit side.",
+  "The viewer orange now differs from the previous loop: mean abs diff 8.2/255 over x230-410 y230-320 (0.94/255 over the whole frame), all in the plinth and cap. The body above y230 is unchanged. So the plinth fix reached the exported viewer build; the earlier stale-shot concern no longer applies.",
+  "Matte ABS bricks -3 kept: tower walls and roof are still flat and matte, with no specular highlight on brick faces (cam2.png x240-410 y130-330; 0.044/255 from best/cam2.png).",
+  "Ground mottle and flat terraces -3 kept: flat green terraces with faint mottle, segmented like a pie chart (cam1.png x180-520 y140-250, cam3.png x150-500 y150-250).",
+  "Plate on field -2 kept: the white/blue slab box sits on the field like a loose plate (cam1.png x210-262 y232-258, cam3.png x95-135 y200-222).",
+  "Kerbs -1 kept: thin dark ring and zone kerb lines read as drawn lines, not brick kerbs (cam1.png x120-610 y150-280).",
+  "Coast slab -1 kept: hard slab edge and tan shelf at the coast (cam1.png x0-640 y60-95, upper right x420-640 y55-75).",
+  "Viewer aliasing -1 kept: stair-stepped edges on rails, kerb lines and hotel stripes (viewer_ride_0_30.png x200-640 y100-360, viewer_cam1.png x120-610 y150-280).",
+  "No viewer shadow -1 kept: the tower and the orange cast no ground shadow in the viewer (viewer_cam2.png x230-420 y320-345 vs cam2.png; viewer_detail_orange.png x230-420 y300-330 is flat ground (104,124,74), while detail_orange.png shows a cast shadow to the left).",
+  "Flower rug / hotel plinth -1 kept: the striped flower rug still reads as a flat stripe mat (cam1.png x410-640 y100-135, viewer_cam1.png x400-640 y100-135).",
+  "Coaster residue -1 kept: thin orange/red residue lines across the field near the coasters (viewer_tour_30.png x0-330 y135-200, viewer_ride_0_30.png x0-210 y150-240).",
+  "Orange credit +1 kept: the brick-built orange is a recognisable, staggered sculpture on a now-clean white plinth with a sand cap (detail_orange.png x215-425 y55-305).",
+  "Seen but not newly deducted (already in the baseline): a tall white vertical bar at viewer_detail_orange.png x15-75 y0-360 blocks part of the view.",
+  "All other frames match best/ closely: mean abs diff 0.04-0.12/255 for cam1-3, viewer_cam1-3 and the tour shots. viewer_ride_0_30 is 0.89/255 and viewer_ride_1_45 is 0.27/255, from slightly different ride timing (car and rail positions). There is no new artefact.",
+  "Acceptance 1: instancing.json has 12 holders (z01 and z02, each with brick_1x1/2x1/2x2/4x1/4x2/stud). Bricks 1014 + 774 = 1788 = bricks; studs 808 + 294 = 1102; 2890 instances = 1788 + 1102. Per-instance colour is still only inferred from multicoloured shapes inside one zone holder (instancing.json has no colour field). The viewer orange now shows the new sand cap, so the instanced build is current.",
+  "Acceptance 2: Cycles cam2 tower region x240-410 y130-330 is 0.044/255 from best/cam2.png (limit 2). viewer_cam2 same region is 0.009/255 from best/viewer_cam2.png (limit 3). Pass.",
+  "Acceptance 3: build_metrics.json steps.brickify.forms[0] (z02_giant_orange): floating_bricks 0, aligned_seam_ratio 0.289 (limit 0.3), colour_leak_cells 0. No tan leg is visible in either detail_orange.png or viewer_detail_orange.png. Pass.",
+  "Acceptance 4: metrics.json gates G1-G4 all true, console_errors [], initial 2.939 MB (limit 5), draw calls 53 (limit 60). G4 visual_checked is false in metrics.json; this review covers it. Pass.",
+  "IP (G4 visual): no logos, wordmarks, lettering on studs or minifigure-like figures in any frame. The tower, the giant orange, the hotels and the generic steel coasters are not look-alikes of real theme-park sculptures or rides. Visible names (Ore-Cart Runaway, Canyon Railroad, Lantern Night Market, Mosaic Lagoon) are generic."
+ ]
+}
