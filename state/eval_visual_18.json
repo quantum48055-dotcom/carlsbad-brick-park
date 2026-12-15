@@ -1,0 +1,30 @@
+{
+ "visual_quality": 17,
+ "visual_ip_ok": true,
+ "images_ip_ok": true,
+ "names_ip_ok": true,
+ "acceptance": {"1": false, "2": true, "3": false, "4": true},
+ "notes": [
+  "Start 17/25 (eval_visual_17). No carried deduction is fixed in any image; the new packing house adds no artifact worth a deduction, but the set piece is half-built (no lemon trees), so no bonus -> 17/25.",
+  "Packing house reads well in both renderers: whitewashed running-bond walls, red stepped gable roof, brown door, two navy windows, one crate (orange plate on grey bricks). detail_citrus x200-430 y95-275 (Cycles) and the same box in viewer_detail_citrus.",
+  "Grounded: tan base plate meets the lawn with a continuous contact line (detail_citrus x280-420 y255-272), cast shadow attaches to the house at the right (x420-530 y185-235); no gap or floating brick seen; metrics floating_bricks 0, colour_leak_cells 0, staggered true.",
+  "Cycles vs viewer region means (RGB) are close: left wall (191,190,187) vs (189,188,184); front wall (118,143,147) vs (116,144,152); door (56,42,25) vs (51,38,23); window (10,41,59) vs (3,38,60); ground shadow (58,96,67) vs (52,92,60); roof front x300-400 y110-140 (112,27,11) vs (106,41,23), viewer roof slightly less saturated. Crate x205-250 y236-248 (193,135,100) vs (179,128,90).",
+  "Minor, not deducted: studs stick up on the door and window tops (detail_citrus x362-388 y172-180, x322-347 y195-200); crate reads as a stack of bricks more than a fruit crate (x200-255 y235-275); gable ends are red stepped bricks, not white wall (x205-290 y120-175); viewer shows harder brick seams and slight aliasing on roof steps (viewer_detail_citrus x210-420 y100-175).",
+  "No lemon trees anywhere: build_metrics steps.brickify.forms lists only z02_giant_orange and z02_packing_house, and detail_citrus shows a lone house on empty lawn (whole frame x0-640 y80-360); the giant orange is not in the frame either. The 'citrus' detail shot shows no citrus.",
+  "Other frames: cam2, detail_tower_mid and all viewer ride/tour/orange/tower frames are unchanged (0 px > 12). Cycles cam1/cam3/detail_orange differ only by render noise (mean 0.11-0.18) plus a small new cluster at cam1 x217-221 y189-192 and cam3 x214-217 y166-168, also present at the same spot in viewer_cam1/cam3 (the new house). detail_orange Cycles 25 px > 12 on the orange top x271-377 y79-124 with viewer identical = sampling noise.",
+  "Carried deductions (unchanged): matte ABS -3 (detail_citrus walls and roof show almost no specular), flat pie-chart terraces -3, plate on field -2, kerbs -1, coast slab -1, viewer aliasing -1, flower rug -1, coaster residue -1; orange sculpture +1 kept. Pale diagonal strip in viewer_detail_orange x15-75 y0-360 still there (not deducted, as before).",
+  "Acceptance 1 FALSE: z02 has 1 packing house (floating 0, staggered, leak 0, in_zone, path_edge 16.73 m, tour 20.23 m, ok) but 0 lemon trees; the check needs >= 4.",
+  "Acceptance 2 TRUE: z02 engine_s 9.83 <= 30; build 14.41 s <= 2 x 11.76 (loop 17); G3 initial 3.136 MB <= 5; draw calls 51 <= 80.",
+  "Acceptance 3 FALSE: detail_citrus renders in Cycles and viewer and is original, but there are no trees to read as trees, so the orchard part of the check fails.",
+  "Acceptance 4 TRUE: G1-G4 pass, console_errors [] in G2 probe; cam1-cam3 change only in a small cluster consistent with the new z02 house (I could not project the zone box to confirm it exactly). Note G4 visual_checked is false in metrics; this review is the visual check.",
+  "IP (G4 visual): no logos, wordmarks, stud lettering or minifigure-like figures in detail_citrus or viewer_detail_citrus; studs are plain; the house is a generic whitewashed farm building, not a look-alike of any real park's theming. UI shows only Orbit / Guided tour / Ride."
+ ],
+ "top_penalties": [
+  "Missing lemon trees (fails acceptance 1 and 3, detail_citrus frame empty apart from the house): add the 4 tree forms to layout.brick_forms and confirm they appear in brickify.forms and in detail_citrus.",
+  "Matte ABS with no specular in both renderers (-3): lower roughness to ~0.25-0.35 and add a light clearcoat/specular in Cycles and the viewer material.",
+  "Loose plate box on the field (-2): remove it or ground and integrate it.",
+  "Viewer aliasing on rails, kerbs and roof steps (-1, also visible on the new roof steps): enable MSAA or SMAA in the still/HQ pass.",
+  "Flat pie-chart ground terraces (-3): brick-built retaining edges and slope transitions (higher effort).",
+  "Small polish, not deducted: cap door and window tops with tiles so studs do not poke out, and give the crate slatted sides with fruit studs so it reads as a crate."
+ ]
+}

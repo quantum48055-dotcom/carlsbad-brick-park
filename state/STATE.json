@@ -1,5 +1,5 @@
 {
-  "loop": 18,
+  "loop": 19,
   "loop_budget": 50,
   "phase": "P3",
   "last_kept": 88,
@@ -25,9 +25,6 @@
     "16": "2efb9e0",
     "17": "ad041ee"
   },
-  "lock": {
-    "loop": 18,
-    "started": "2026-12-15T02:19:48Z"
-  },
-  "next_hint": "Loop 18 (P3 content starts): first original zone theme content with the brick engine (one zone, e.g. a brick sculpture + planting for Citrus Grove Village), keeping loop 3's tower look and scale (owner-approved). Cheap carry-overs from PENALTIES: coaster residue (rank 1), viewer aliasing (rank 2: mipmapped glazing, min screen width for rails; 3x still supersampling made it worse). Viewer shadow now exists (web/shadow.js); far hotels outside the focus box stay unshadowed."
+  "lock": null,
+  "next_hint": "Loop 19 (P3): finish the Citrus Grove orchard. Loop 18 reverted at 88: its packing house (engine part shapes 'box' + 'gable', house at (-135,-182.5), yaw 0, door/windows on +y, crates) was clean and can be re-applied; lemon trees failed visually because support_and_pack drops exterior corbel columns to the ground (stilts) under any outward-stepping canopy base. Fix first in the engine: stop a corbel column after ~2 cells and instead extend the brick inward or widen the trunk/solid under the canopy (or build canopies on a solid core with shell only at the surface), then add 4 trees at (-124,-176), (-129.5,-170.5), (-119.5,-181.5), (-127,-187). Also re-apply the corbel colour fallback (nearest filled cell). Keep loop 3's tower look and scale (owner-approved)."
 }
