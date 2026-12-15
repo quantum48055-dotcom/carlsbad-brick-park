@@ -25,6 +25,9 @@
     "16": "2efb9e0",
     "17": "ad041ee"
   },
-  "lock": null,
+  "lock": {
+    "loop": 18,
+    "started": "2026-12-15T02:19:48Z"
+  },
   "next_hint": "Loop 18 (P3 content starts): first original zone theme content with the brick engine (one zone, e.g. a brick sculpture + planting for Citrus Grove Village), keeping loop 3's tower look and scale (owner-approved). Cheap carry-overs from PENALTIES: coaster residue (rank 1), viewer aliasing (rank 2: mipmapped glazing, min screen width for rails; 3x still supersampling made it worse). Viewer shadow now exists (web/shadow.js); far hotels outside the focus box stay unshadowed."
 }
