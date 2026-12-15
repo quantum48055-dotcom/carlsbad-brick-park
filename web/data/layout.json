@@ -1574,7 +1574,8 @@
  },
   "detail_cameras": [
     {"id": "detail_orange", "name": "z02_giant_orange_closeup", "location": [-120.2, -167.4, 47.6], "target": [-111.51, -159.02, 45.6], "lens_mm": 35, "note": "Loop 12: detail view of the first mesh-built form (extra shot, not one of the 3 fixed eval cameras)."},
-    {"id": "detail_tower_mid", "name": "z01_tower_mid_range", "location": [-26.0, -222.0, 80.0], "target": [0.0, -185.0, 60.0], "lens_mm": 50, "note": "Loop 14: tower from ~50 m, inside the stud LOD mid band (viewer draws stud relief, Cycles real studs)."}
+    {"id": "detail_tower_mid", "name": "z01_tower_mid_range", "location": [-26.0, -222.0, 80.0], "target": [0.0, -185.0, 60.0], "lens_mm": 50, "note": "Loop 14: tower from ~50 m, inside the stud LOD mid band (viewer draws stud relief, Cycles real studs)."},
+    {"id": "detail_citrus", "name": "z02_citrus_orchard", "location": [-111.0, -165.0, 52.0], "target": [-127.5, -180.0, 45.2], "lens_mm": 35, "note": "Loop 19: Citrus Grove orchard (lemon trees + packing house) from across the path."}
   ],
   "stud_lod": {"near_m": 40.0, "mid_m": 150.0, "hysteresis": 0.1, "radius_frac": 0.3, "relief_tilt": 0.9, "far_tone": 0.94,
     "note": "Loop 14: viewer stud LOD by camera distance to each zone's brick bounds. near: instanced stud geometry; mid: procedural stud relief in the brick shader (web/studlod.js); far: flat tops with a slight tone. near_m ~ where a 0.12 m stud drops below ~3 px at 640 px wide."},
@@ -1661,6 +1662,803 @@
           "centre_z_m": 4.13,
           "yaw_deg": 20,
           "pitch_deg": -14,
+          "priority": 4
+        }
+      ],
+      "clearance_min_m": {
+        "path_edge": 3.0,
+        "tour": 6.0
+      }
+    },
+    {
+      "id": "z02_packing_house",
+      "zone": "z02",
+      "note": "Loop 19 (built loop 18, re-applied): original whitewashed fruit packing house (white walls, sand base course, red gable roof, door and windows on the north face) with stacked fruit crates.",
+      "centre": [
+        -135.0,
+        -182.5
+      ],
+      "embed_m": 0.05,
+      "shell_thickness": 2,
+      "parts": [
+        {
+          "name": "walls",
+          "shape": "box",
+          "colour": "white",
+          "size_m": [
+            5.6,
+            3.6
+          ],
+          "z0_m": 0.0,
+          "z1_m": 2.4,
+          "priority": 1
+        },
+        {
+          "name": "base_course",
+          "shape": "box",
+          "colour": "sand",
+          "size_m": [
+            5.6,
+            3.6
+          ],
+          "z0_m": 0.0,
+          "z1_m": 0.26,
+          "priority": 2
+        },
+        {
+          "name": "roof",
+          "shape": "gable",
+          "colour": "red",
+          "size_m": [
+            5.6,
+            3.6
+          ],
+          "z0_m": 2.4,
+          "z1_m": 3.7,
+          "priority": 3
+        },
+        {
+          "name": "door",
+          "shape": "box",
+          "colour": "reddish_brown",
+          "size_m": [
+            1.0,
+            0.5
+          ],
+          "centre_m": [
+            0.0,
+            1.8
+          ],
+          "z0_m": 0.26,
+          "z1_m": 2.0,
+          "priority": 4
+        },
+        {
+          "name": "window_w",
+          "shape": "box",
+          "colour": "dark_blue",
+          "size_m": [
+            0.8,
+            0.5
+          ],
+          "centre_m": [
+            -1.7,
+            1.8
+          ],
+          "z0_m": 1.0,
+          "z1_m": 1.75,
+          "priority": 4
+        },
+        {
+          "name": "window_e",
+          "shape": "box",
+          "colour": "dark_blue",
+          "size_m": [
+            0.8,
+            0.5
+          ],
+          "centre_m": [
+            1.7,
+            1.8
+          ],
+          "z0_m": 1.0,
+          "z1_m": 1.75,
+          "priority": 4
+        },
+        {
+          "name": "crate_a",
+          "shape": "box",
+          "colour": "tan",
+          "size_m": [
+            0.8,
+            0.6
+          ],
+          "centre_m": [
+            3.6999999999999997,
+            0.6
+          ],
+          "z0_m": 0.0,
+          "z1_m": 0.48,
+          "priority": 2
+        },
+        {
+          "name": "crate_b",
+          "shape": "box",
+          "colour": "tan",
+          "size_m": [
+            0.8,
+            0.6
+          ],
+          "centre_m": [
+            3.6999999999999997,
+            -0.2
+          ],
+          "z0_m": 0.0,
+          "z1_m": 0.48,
+          "priority": 2
+        },
+        {
+          "name": "crate_fruit",
+          "shape": "box",
+          "colour": "orange",
+          "size_m": [
+            0.6,
+            1.2
+          ],
+          "centre_m": [
+            3.6999999999999997,
+            0.2
+          ],
+          "z0_m": 0.48,
+          "z1_m": 0.72,
+          "priority": 3
+        }
+      ],
+      "clearance_min_m": {
+        "path_edge": 3.0,
+        "tour": 6.0
+      }
+    },
+    {
+      "id": "z02_lemon_tree_a",
+      "zone": "z02",
+      "note": "Loop 19: original brick lemon tree (trunk, cone-shaped canopy base, round dome, six lemons on the upper half).",
+      "centre": [
+        -124.0,
+        -176.0
+      ],
+      "embed_m": 0.05,
+      "shell_thickness": 2,
+      "lean_support": true,
+      "parts": [
+        {
+          "name": "trunk",
+          "shape": "cylinder",
+          "colour": "reddish_brown",
+          "radius_m": 0.36,
+          "z0_m": 0.0,
+          "z1_m": 1.0,
+          "segments": 16,
+          "priority": 1
+        },
+        {
+          "name": "flare",
+          "shape": "cylinder",
+          "colour": "dark_green",
+          "radius_m": 0.36,
+          "radius_top_m": 1.35,
+          "z0_m": 0.7,
+          "z1_m": 2.4,
+          "segments": 32,
+          "priority": 2,
+          "note": "inverted-cone canopy base, widening about 1 cell per layer from the trunk's own radius so every ring rests on the one below (no stilts)"
+        },
+        {
+          "name": "dome",
+          "shape": "ellipsoid",
+          "colour": "green",
+          "radii_m": [
+            1.35,
+            1.35,
+            1.25
+          ],
+          "centre_z_m": 2.4,
+          "z_min_m": 2.4,
+          "priority": 3,
+          "note": "upper half only (z_min_m clips it at the flare top)"
+        },
+        {
+          "name": "lemon0",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            1.099,
+            0.4
+          ],
+          "centre_z_m": 3.025,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon1",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.896,
+            0.752
+          ],
+          "centre_z_m": 3.025,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon2",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.203,
+            -1.151
+          ],
+          "centre_z_m": 3.025,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon3",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            0.134,
+            0.763
+          ],
+          "centre_z_m": 3.424,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon4",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.728,
+            -0.265
+          ],
+          "centre_z_m": 3.424,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon5",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            0.593,
+            -0.498
+          ],
+          "centre_z_m": 3.424,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        }
+      ],
+      "clearance_min_m": {
+        "path_edge": 3.0,
+        "tour": 6.0
+      }
+    },
+    {
+      "id": "z02_lemon_tree_b",
+      "zone": "z02",
+      "note": "Loop 19: original brick lemon tree (trunk, cone-shaped canopy base, round dome, six lemons on the upper half).",
+      "centre": [
+        -129.5,
+        -170.5
+      ],
+      "embed_m": 0.05,
+      "shell_thickness": 2,
+      "lean_support": true,
+      "parts": [
+        {
+          "name": "trunk",
+          "shape": "cylinder",
+          "colour": "reddish_brown",
+          "radius_m": 0.36,
+          "z0_m": 0.0,
+          "z1_m": 1.0,
+          "segments": 16,
+          "priority": 1
+        },
+        {
+          "name": "flare",
+          "shape": "cylinder",
+          "colour": "dark_green",
+          "radius_m": 0.36,
+          "radius_top_m": 1.25,
+          "z0_m": 0.7,
+          "z1_m": 2.5,
+          "segments": 32,
+          "priority": 2,
+          "note": "inverted-cone canopy base, widening about 1 cell per layer from the trunk's own radius so every ring rests on the one below (no stilts)"
+        },
+        {
+          "name": "dome",
+          "shape": "ellipsoid",
+          "colour": "green",
+          "radii_m": [
+            1.25,
+            1.25,
+            1.25
+          ],
+          "centre_z_m": 2.5,
+          "z_min_m": 2.5,
+          "priority": 3,
+          "note": "upper half only (z_min_m clips it at the flare top)"
+        },
+        {
+          "name": "lemon0",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            1.017,
+            0.37
+          ],
+          "centre_z_m": 3.125,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon1",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.829,
+            0.696
+          ],
+          "centre_z_m": 3.125,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon2",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.188,
+            -1.066
+          ],
+          "centre_z_m": 3.125,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon3",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            0.125,
+            0.706
+          ],
+          "centre_z_m": 3.524,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon4",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.674,
+            -0.245
+          ],
+          "centre_z_m": 3.524,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon5",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            0.549,
+            -0.461
+          ],
+          "centre_z_m": 3.524,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        }
+      ],
+      "clearance_min_m": {
+        "path_edge": 3.0,
+        "tour": 6.0
+      }
+    },
+    {
+      "id": "z02_lemon_tree_c",
+      "zone": "z02",
+      "note": "Loop 19: original brick lemon tree (trunk, cone-shaped canopy base, round dome, six lemons on the upper half).",
+      "centre": [
+        -119.5,
+        -181.5
+      ],
+      "embed_m": 0.05,
+      "shell_thickness": 2,
+      "lean_support": true,
+      "parts": [
+        {
+          "name": "trunk",
+          "shape": "cylinder",
+          "colour": "reddish_brown",
+          "radius_m": 0.38,
+          "z0_m": 0.0,
+          "z1_m": 0.95,
+          "segments": 16,
+          "priority": 1
+        },
+        {
+          "name": "flare",
+          "shape": "cylinder",
+          "colour": "dark_green",
+          "radius_m": 0.38,
+          "radius_top_m": 1.3,
+          "z0_m": 0.65,
+          "z1_m": 2.45,
+          "segments": 32,
+          "priority": 2,
+          "note": "inverted-cone canopy base, widening about 1 cell per layer from the trunk's own radius so every ring rests on the one below (no stilts)"
+        },
+        {
+          "name": "dome",
+          "shape": "ellipsoid",
+          "colour": "green",
+          "radii_m": [
+            1.3,
+            1.3,
+            1.25
+          ],
+          "centre_z_m": 2.45,
+          "z_min_m": 2.45,
+          "priority": 3,
+          "note": "upper half only (z_min_m clips it at the flare top)"
+        },
+        {
+          "name": "lemon0",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            1.058,
+            0.385
+          ],
+          "centre_z_m": 3.075,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon1",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.862,
+            0.724
+          ],
+          "centre_z_m": 3.075,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon2",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.195,
+            -1.109
+          ],
+          "centre_z_m": 3.075,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon3",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            0.129,
+            0.734
+          ],
+          "centre_z_m": 3.474,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon4",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.701,
+            -0.255
+          ],
+          "centre_z_m": 3.474,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon5",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            0.571,
+            -0.479
+          ],
+          "centre_z_m": 3.474,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        }
+      ],
+      "clearance_min_m": {
+        "path_edge": 3.0,
+        "tour": 6.0
+      }
+    },
+    {
+      "id": "z02_lemon_tree_d",
+      "zone": "z02",
+      "note": "Loop 19: original brick lemon tree (trunk, cone-shaped canopy base, round dome, six lemons on the upper half).",
+      "centre": [
+        -127.0,
+        -187.0
+      ],
+      "embed_m": 0.05,
+      "shell_thickness": 2,
+      "lean_support": true,
+      "parts": [
+        {
+          "name": "trunk",
+          "shape": "cylinder",
+          "colour": "reddish_brown",
+          "radius_m": 0.4,
+          "z0_m": 0.0,
+          "z1_m": 1.0,
+          "segments": 16,
+          "priority": 1
+        },
+        {
+          "name": "flare",
+          "shape": "cylinder",
+          "colour": "dark_green",
+          "radius_m": 0.4,
+          "radius_top_m": 1.25,
+          "z0_m": 0.7,
+          "z1_m": 2.5,
+          "segments": 32,
+          "priority": 2,
+          "note": "inverted-cone canopy base, widening about 1 cell per layer from the trunk's own radius so every ring rests on the one below (no stilts)"
+        },
+        {
+          "name": "dome",
+          "shape": "ellipsoid",
+          "colour": "green",
+          "radii_m": [
+            1.25,
+            1.25,
+            1.25
+          ],
+          "centre_z_m": 2.5,
+          "z_min_m": 2.5,
+          "priority": 3,
+          "note": "upper half only (z_min_m clips it at the flare top)"
+        },
+        {
+          "name": "lemon0",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            1.017,
+            0.37
+          ],
+          "centre_z_m": 3.125,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon1",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.829,
+            0.696
+          ],
+          "centre_z_m": 3.125,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon2",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.188,
+            -1.066
+          ],
+          "centre_z_m": 3.125,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon3",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            0.125,
+            0.706
+          ],
+          "centre_z_m": 3.524,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon4",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            -0.674,
+            -0.245
+          ],
+          "centre_z_m": 3.524,
+          "segments": 12,
+          "rings": 8,
+          "priority": 4
+        },
+        {
+          "name": "lemon5",
+          "shape": "ellipsoid",
+          "colour": "yellow",
+          "radii_m": [
+            0.2,
+            0.2,
+            0.22
+          ],
+          "centre_m": [
+            0.549,
+            -0.461
+          ],
+          "centre_z_m": 3.524,
+          "segments": 12,
+          "rings": 8,
           "priority": 4
         }
       ],

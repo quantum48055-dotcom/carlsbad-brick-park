@@ -1,12 +1,18 @@
-# Penalties after loop 18 (Evaluator; loop 18 reverted, so loop 17's ranking stands with one new top row)
+# Penalties after loop 19 (Evaluator; KEEP at 88)
+
+Loop 19 scored 88 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 17, web 16, code 15. Visual by a
+separate Evaluator agent (state/eval_visual_19.json). Closed: loop 18's rank 0 (support stilts). Lemon trees use
+`lean_support` (grounded-first layer packing, corbel columns capped at 2, then stepped inward): corbel_max_run
+0/1/2/2, floating 0; tower, orange and house unchanged (1014/774/920). Minor, not deducted: hard seam between the
+dark-green cone and green dome (canopies read as spinning tops), lemons stand up like pegs, right tree cut by the
+detail_citrus frame, one grey stud under the left canopy in viewer_detail_citrus x115-121 y261-264. Loop 17's ranked
+list below stands (ranks 1-10); the matte ABS look (-3) now shows on the new trees and house too.
+
+# (loop 18 note)
 
 Loop 18 scored 88 (= last_kept) and was reverted: the packing house was clean, but the four lemon trees were
 taken out because the support pass grew stilt-like corbel columns down to the lawn under each canopy
 (state/loop_18.md). Visual 17/25 (state/eval_visual_18.json). New rank 0 below; everything else is loop 17's list.
-
-| rank | category | points lost | issue | fix (one line) | effort | phase |
-|---|---|---|---|---|---|---|
-| 0 | Brick + content | 0 now (blocks P3) | support_and_pack extends exterior corbels one cell per iteration to the ground under any outward-stepping form (tree canopy bases become stilts) | Cap a corbel column at ~2 cells and widen inward/solidify the core instead; then re-apply the loop 18 house + 4 trees | M | P3 |
 
 # Penalties after loop 17 (Evaluator)
 
