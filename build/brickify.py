@@ -283,7 +283,7 @@ def _merge_aligned(cells, bricks, below_owner, any_joint=False, cand=None):
     return [live[k] for k in sorted(live)]
 
 
-def pack(shell, wide=False, memo=None):
+def pack(shell, wide=False, memo=None, grounded_first=False):
     """Pack layer by layer. Each layer tries 4 variants (orientation preference × scan order) and keeps
     the one with the fewest joints sitting on a joint below (running bond), then fewest bricks.
     wide=True (mesh forms) also tries the 4 reversed scan orders; the loop 3 tower keeps the 4.
@@ -294,15 +294,19 @@ def pack(shell, wide=False, memo=None):
     for (x, y, z), v in shell.items():
         layers.setdefault(z, {})[(x, y)] = v
     bricks, below_owner = [], {}
+    grounded = set()                  # (x, y) of the layer below that belong to grounded bricks
     for z in sorted(layers):
         below = set(layers.get(z - 1, {}))
+        gbelow = grounded if z - 1 in layers else set()
         mkey = None
         if memo is not None:
-            mkey = (z, wide, frozenset(layers[z].items()), frozenset(below), frozenset(below_owner.items()))
+            mkey = (z, wide, grounded_first, frozenset(layers[z].items()), frozenset(below), frozenset(gbelow),
+                    frozenset(below_owner.items()))
             hit = memo.get(mkey)
         if memo is not None and hit is not None:
             layer_bricks = hit
             below_owner = _owner_map(layer_bricks) if z + 1 in layers else {}
+            grounded = _grounded_cells(layer_bricks, gbelow, z)
             for (x, y, dx, dy, got) in layer_bricks:
                 bricks.append({"x": x, "y": y, "z": z, "dx": dx, "dy": dy, "colour": layers[z][(x, y)],
                                "cells": {(cx, cy, z) for (cx, cy) in got}})
@@ -321,16 +325,28 @@ def pack(shell, wide=False, memo=None):
                                       below_owner, True, cand=m_any)
             al = _aligned_with(below_owner, cand)
             key = (al + KEY_BRICK_WEIGHT * len(cand), al) if wide else (al, len(cand))
+            if grounded_first:                                # a variant that grounds every brick wins
+                key = (_ungrounded(cand, gbelow, z),) + key
             if best is None or key < best[0]:
                 best = (key, cand)
         layer_bricks = best[1]
         if mkey is not None:
             memo[mkey] = layer_bricks
         below_owner = _owner_map(layer_bricks) if z + 1 in layers else {}
+        grounded = _grounded_cells(layer_bricks, gbelow, z)
         for (x, y, dx, dy, got) in layer_bricks:
             bricks.append({"x": x, "y": y, "z": z, "dx": dx, "dy": dy, "colour": layers[z][(x, y)],
                            "cells": {(cx, cy, z) for (cx, cy) in got}})
     return bricks
+
+
+def _grounded_cells(layer_bricks, grounded_below, z):
+    """(x, y) cells of this layer whose brick rests on a grounded cell below (every brick on layer 0)."""
+    return {c for b in layer_bricks if z == 0 or any(g in grounded_below for g in b[4]) for c in b[4]}
+
+
+def _ungrounded(layer_bricks, grounded_below, z):
+    return 0 if z == 0 else sum(1 for b in layer_bricks if not any(g in grounded_below for g in b[4]))
 
 
 def count_floating_bricks(bricks):
@@ -364,19 +380,31 @@ def _corbel_colour(c, cells, fallback):
     below it, not as a stripe of the overhang's colour; the brick's own colour when it touches nothing."""
     x, y, z = c
     near = [cells[n] for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z)) if n in cells]
+    for r in (1, 2, 3):                    # no 4-neighbour: nearest filled cell in this layer (a step
+        if near:                           # beside a trunk reads as its foot, not the canopy's colour)
+            break
+        near = [cells[(x + i, y + j, z)] for i in range(-r, r + 1) for j in range(-r, r + 1)
+                if max(abs(i), abs(j)) == r and (x + i, y + j, z) in cells]
     return max(sorted(set(near)), key=near.count) if near else fallback
 
 
-def support_and_pack(shell, solid, max_iter=40, wide=False):
+def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corbel_run=2):
     """Pack the shell; while any brick floats, add a cell directly under each of its cells that has
     nothing below (a cell inside the solid first, so the outside look is unchanged; an exterior
     'corbel' cell coloured like the part it leans on only when no solid cell lies below), then repack. A no-op when
     nothing floats, so forms that already pack clean (the loop 3 tower) stay identical.
-    Inward thickening of the layer comes before any corbel. Returns (bricks, cells, report)."""
+    Inward thickening of the layer comes before any corbel. lean=True (form key lean_support, loop 19)
+    packs each layer preferring variants that ground every brick, and caps an exterior corbel column at
+    max_corbel_run cells, after which the support steps inward toward the ground footprint (a staircase
+    to the trunk, not a stilt to the lawn). Returns (bricks, cells, report)."""
     cells = dict(shell)
     added_in = added_out = 0
+    run = {}                                   # exterior corbel cell → length of its column so far
+    foot = [c for c in solid if c[2] == 0] or list(solid)
+    ax = round(sum(c[0] for c in foot) / len(foot))
+    ay = round(sum(c[1] for c in foot) / len(foot))
     memo = {}
-    bricks = pack(cells, wide, memo)
+    bricks = pack(cells, wide, memo, lean)
     it = 0
     for it in range(1, max_iter + 1):
         bad = floating_indices(bricks)
@@ -404,10 +432,27 @@ def support_and_pack(shell, solid, max_iter=40, wide=False):
                 if inward:
                     grow.update(inward)
                     continue
-                for (x, y, z) in b["cells"]:          # stepped exterior corbel
+                for (x, y, z) in b["cells"]:          # stepped exterior corbel, capped at max_corbel_run
                     c = (x, y, z - 1)
-                    if z > 0 and c not in cells:
+                    if z == 0 or c in cells:
+                        continue
+                    if not lean or run.get((x, y, z), 0) < max_corbel_run:
                         grow[c] = _corbel_colour(c, cells, b["colour"])
+                        run[c] = run.get((x, y, z), 0) + 1
+                        continue
+                    # column long enough: step inward toward the form's ground footprint instead (one
+                    # cell beside this one in its own layer plus the cell under that), so the support
+                    # leans in as a staircase to the trunk/core rather than a stilt to the lawn
+                    sx = (ax > x) - (ax < x)
+                    sy = (ay > y) - (ay < y)
+                    if abs(ax - x) < abs(ay - y):
+                        sx = 0
+                    else:
+                        sy = 0
+                    for n in ((x + sx, y + sy, z), (x + sx, y + sy, z - 1)):
+                        if n not in cells:
+                            grow[n] = cells[(x, y, z)]
+                            run[n] = run.get((x, y, z), 0)
         if not grow:
             break
         for c, v in grow.items():
@@ -416,9 +461,24 @@ def support_and_pack(shell, solid, max_iter=40, wide=False):
             else:
                 added_out += 1
             cells[c] = v
-        bricks = pack(cells, wide, memo)
+        bricks = pack(cells, wide, memo, lean)
     return bricks, cells, {"support_iters": it, "support_cells_interior": added_in,
-                           "support_cells_corbel": added_out}
+                           "support_cells_corbel": added_out, "corbel_max_run": corbel_max_run(cells, solid)}
+
+
+def corbel_max_run(cells, solid):
+    """Longest vertical run of exterior (outside the solid) cells in any (x, y) column: a stilt under an
+    overhang shows up as a long run. Measured on the packed cells."""
+    best = 0
+    for (x, y, z) in cells:
+        below = (x, y, z - 1)
+        if (x, y, z) in solid or (below in cells and below not in solid):
+            continue                           # count each run once, from its lowest cell
+        n = 0
+        while (x, y, z + n) in cells and (x, y, z + n) not in solid:
+            n += 1
+        best = max(best, n)
+    return best
 
 
 def seam_alignment(bricks):
@@ -653,6 +713,8 @@ def _part_geometry(part):
         faces = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
         faces += [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
         return verts, faces
+    if part["shape"] in ("box", "gable"):
+        return _prism_geometry(part)
     rx, ry, rz = part["radii_m"]                       # ellipsoid: scale → pitch (about y) → yaw → move
     seg, rings = part.get("segments", 40), part.get("rings", 20)
     cx, cy = part.get("centre_m", [0.0, 0.0])
@@ -680,6 +742,30 @@ def _part_geometry(part):
     return out, faces
 
 
+def _prism_geometry(part):
+    """Closed box or gable prism (ridge along local x) in form-local metres: size_m [w, d], z0_m..z1_m,
+    optional eave_m (gable: wall height where the roof starts, default z0), centre_m, yaw_deg."""
+    import math
+    w, d = part["size_m"]
+    z0, z1 = part["z0_m"], part["z1_m"]
+    cx, cy = part.get("centre_m", [0.0, 0.0])
+    yaw = math.radians(part.get("yaw_deg", 0.0))
+    hw, hd = w / 2.0, d / 2.0
+    if part["shape"] == "box":
+        prof = [(-hd, z0), (hd, z0), (hd, z1), (-hd, z1)]
+    else:
+        ze = part.get("eave_m", z0)
+        prof = [(-hd, z0), (hd, z0), (hd, ze), (0.0, z1), (-hd, ze)]
+        prof = [p for i, p in enumerate(prof) if i == 0 or p != prof[i - 1]]
+    n = len(prof)
+    loc = [(-hw, y, z) for y, z in prof] + [(hw, y, z) for y, z in prof]
+    verts = [(x * math.cos(yaw) - y * math.sin(yaw) + cx, x * math.sin(yaw) + y * math.cos(yaw) + cy, z)
+             for x, y, z in loc]
+    faces = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    faces += [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+    return verts, faces
+
+
 def form_voxels(form, pitch, height):
     """Model each part as a bpy mesh object, read it back with mesh_triangles(), voxelize it, and merge
     the parts by priority. Returns ({(i, j, k): colour}, half_extent_m) with cell (0, 0, 0) at
@@ -702,7 +788,9 @@ def form_voxels(form, pitch, height):
         bpy.data.objects.remove(ob)
         bpy.data.meshes.remove(me)
         for c in voxelize_triangles(tris, (-half, -half, 0.0), pitch, height):
-            if c[2] >= 0 and part["priority"] > pri.get(c, -1):
+            if c[2] < 0 or (c[2] + 0.5) * height < part.get("z_min_m", -1.0):   # z_min_m clips a part from below
+                continue
+            if part["priority"] > pri.get(c, -1):
                 vox[c], pri[c] = part["colour"], part["priority"]
     return vox, half
 
@@ -725,7 +813,7 @@ def colour_leaks(form, cells, height):
     its own part's height band."""
     bands = {}
     for part in form["parts"]:
-        lo, hi = ((part["z0_m"], part["z1_m"]) if part["shape"] == "cylinder" else
+        lo, hi = ((part["z0_m"], part["z1_m"]) if "z0_m" in part else
                   (part["centre_z_m"] - max(part["radii_m"]), part["centre_z_m"] + max(part["radii_m"])))
         bands.setdefault(part["colour"], []).append((lo - height, hi + height))
     return sum(1 for (i, j, k), col in cells.items()
@@ -755,7 +843,7 @@ def build_form(data, form, mat, palette, spec):
     t0 = time.time()
     solid, half = form_voxels(form, pitch, height)
     shell = hollow_shell(solid, form.get("shell_thickness", 2))
-    bricks, cells, sup = support_and_pack(shell, solid, wide=True)
+    bricks, cells, sup = support_and_pack(shell, solid, wide=True, lean=form.get("lean_support", False))
     engine_s = time.time() - t0
     cx, cy = form["centre"]
     base_z = terrain.height_at(data, cx, cy) - form.get("embed_m", 0.0)
