@@ -26,6 +26,9 @@
     "17": "ad041ee",
     "19": "ac37794"
   },
-  "lock": null,
+  "lock": {
+    "loop": 20,
+    "set_utc": "2026-12-16T02:19:47Z"
+  },
   "next_hint": "Loop 20 (P3): next original zone content with the brick engine in another zone (e.g. tide-pool cove or canyon railroad theme; check zones.json names), using lean_support for any form with overhangs (canopy bases should widen ~1 cell per layer from a trunk/core at least as wide as their first ring). Cheap polish carried from loop 19 evaluator: blend the dark-green cone into the green dome (shared colour or a mid band) so lemon trees stop reading as spinning tops; lemons as flatter round plates. Keep loop 3's tower look and scale (owner-approved). Top PENALTIES rows still: matte ABS (P4), flat terraces, loose plate box on the field."
 }
