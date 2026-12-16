@@ -2471,235 +2471,68 @@
     {
       "id": "z06_red_butte",
       "zone": "z06",
-      "note": "Loop 20: original red-rock outcrop: a tall stepped butte and a lower one beside it (tan scree, reddish-brown cliffs stepping one stud in per stratum, an orange stratum, tan caprock), a rock spire on the west side and a mine portal with timber posts facing the z06 hotspot. Narrows upward only, so no corbels.",
-      "centre": [
-        -116.0,
-        153.0
-      ],
+      "note": "Loop 21: original eroded red-rock outcrop: four overlapping faceted rock stacks of different heights, each with a near-vertical cliff side; tier steps sit off the strata lines so the bands (reddish-brown, a dark brown seam, orange) run at fixed heights across all cliffs; a small notched sand caprock on the tallest stack, a tapered four-step spire on the west side, rubble piles at the foot, and a mine portal with a near-black opening set back between two rock cheeks. Narrows upward only, so no corbels.",
+      "centre": [-116.0, 153.0],
       "embed_m": 0.05,
       "shell_thickness": 2,
       "lean_support": true,
       "parts": [
-        {
-          "name": "scree",
-          "shape": "cylinder",
-          "colour": "tan",
-          "radius_m": 4.7,
-          "z0_m": 0.0,
-          "z1_m": 0.48,
-          "segments": 11,
-          "priority": 1,
-          "radius_top_m": 4.4
-        },
-        {
-          "name": "butte_a1",
-          "shape": "cylinder",
-          "colour": "reddish_brown",
-          "radius_m": 3.4,
-          "z0_m": 0.0,
-          "z1_m": 2.16,
-          "segments": 11,
-          "priority": 2,
-          "centre_m": [
-            0.6,
-            0.3
-          ]
-        },
-        {
-          "name": "butte_a2",
-          "shape": "cylinder",
-          "colour": "orange",
-          "radius_m": 3.2,
-          "z0_m": 2.16,
-          "z1_m": 2.64,
-          "segments": 11,
-          "priority": 2,
-          "centre_m": [
-            0.6,
-            0.3
-          ]
-        },
-        {
-          "name": "butte_a3",
-          "shape": "cylinder",
-          "colour": "reddish_brown",
-          "radius_m": 3.0,
-          "z0_m": 2.64,
-          "z1_m": 4.32,
-          "segments": 11,
-          "priority": 2,
-          "centre_m": [
-            0.6,
-            0.3
-          ]
-        },
-        {
-          "name": "butte_a_cap",
-          "shape": "cylinder",
-          "colour": "tan",
-          "radius_m": 2.8,
-          "z0_m": 4.32,
-          "z1_m": 4.56,
-          "segments": 11,
-          "priority": 2,
-          "centre_m": [
-            0.6,
-            0.3
-          ]
-        },
-        {
-          "name": "butte_b1",
-          "shape": "cylinder",
-          "colour": "reddish_brown",
-          "radius_m": 2.4,
-          "z0_m": 0.0,
-          "z1_m": 1.68,
-          "segments": 9,
-          "priority": 2,
-          "centre_m": [
-            -2.1,
-            -1.1
-          ]
-        },
-        {
-          "name": "butte_b2",
-          "shape": "cylinder",
-          "colour": "orange",
-          "radius_m": 2.2,
-          "z0_m": 1.68,
-          "z1_m": 2.16,
-          "segments": 9,
-          "priority": 2,
-          "centre_m": [
-            -2.1,
-            -1.1
-          ]
-        },
-        {
-          "name": "butte_b_cap",
-          "shape": "cylinder",
-          "colour": "tan",
-          "radius_m": 2.0,
-          "z0_m": 2.16,
-          "z1_m": 2.4,
-          "segments": 9,
-          "priority": 2,
-          "centre_m": [
-            -2.1,
-            -1.1
-          ]
-        },
-        {
-          "name": "spire",
-          "shape": "cylinder",
-          "colour": "reddish_brown",
-          "radius_m": 1.0,
-          "z0_m": 0.0,
-          "z1_m": 5.76,
-          "segments": 7,
-          "priority": 3,
-          "centre_m": [
-            -4.3,
-            -1.6
-          ]
-        },
-        {
-          "name": "spire_stratum",
-          "shape": "cylinder",
-          "colour": "orange",
-          "radius_m": 1.0,
-          "z0_m": 3.36,
-          "z1_m": 3.84,
-          "segments": 7,
-          "priority": 4,
-          "centre_m": [
-            -4.3,
-            -1.6
-          ]
-        },
-        {
-          "name": "spire_cap",
-          "shape": "cylinder",
-          "colour": "tan",
-          "radius_m": 1.0,
-          "z0_m": 5.76,
-          "z1_m": 6.0,
-          "segments": 7,
-          "priority": 3,
-          "centre_m": [
-            -4.3,
-            -1.6
-          ]
-        },
-        {
-          "name": "portal_post_w",
-          "shape": "box",
-          "colour": "brown",
-          "size_m": [
-            0.4,
-            0.6
-          ],
-          "z0_m": 0.0,
-          "z1_m": 1.92,
-          "centre_m": [
-            -0.30000000000000004,
-            3.35
-          ],
-          "priority": 6
-        },
-        {
-          "name": "portal_post_e",
-          "shape": "box",
-          "colour": "brown",
-          "size_m": [
-            0.4,
-            0.6
-          ],
-          "z0_m": 0.0,
-          "z1_m": 1.92,
-          "centre_m": [
-            1.5,
-            3.35
-          ],
-          "priority": 6
-        },
-        {
-          "name": "portal_lintel",
-          "shape": "box",
-          "colour": "brown",
-          "size_m": [
-            2.2,
-            0.6
-          ],
-          "z0_m": 1.92,
-          "z1_m": 2.4,
-          "centre_m": [
-            0.6,
-            3.35
-          ],
-          "priority": 6
-        },
-        {
-          "name": "portal_opening",
-          "shape": "box",
-          "colour": "black",
-          "size_m": [
-            1.4,
-            0.6
-          ],
-          "z0_m": 0.0,
-          "z1_m": 1.92,
-          "centre_m": [
-            0.6,
-            3.35
-          ],
-          "priority": 7
-        }
+        {"name": "butte_a0_0", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 3.0, "z0_m": 0.0, "z1_m": 1.2, "segments": 7, "priority": 2, "centre_m": [0.0, 0.0]},
+        {"name": "butte_a0_1", "shape": "cylinder", "colour": "brown", "radius_m": 3.0, "z0_m": 1.2, "z1_m": 1.44, "segments": 7, "priority": 2, "centre_m": [0.0, 0.0]},
+        {"name": "butte_a0_2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 3.0, "z0_m": 1.44, "z1_m": 1.68, "segments": 7, "priority": 2, "centre_m": [0.0, 0.0]},
+        {"name": "butte_a1_2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 2.55, "z0_m": 1.68, "z1_m": 2.4, "segments": 7, "priority": 2, "centre_m": [0.191, 0.329]},
+        {"name": "butte_a1_3", "shape": "cylinder", "colour": "orange", "radius_m": 2.55, "z0_m": 2.4, "z1_m": 2.88, "segments": 7, "priority": 2, "centre_m": [0.191, 0.329]},
+        {"name": "butte_a1_4", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 2.55, "z0_m": 2.88, "z1_m": 3.36, "segments": 7, "priority": 2, "centre_m": [0.191, 0.329]},
+        {"name": "butte_a2_4", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 2.05, "z0_m": 3.36, "z1_m": 3.84, "segments": 7, "priority": 2, "centre_m": [0.404, 0.694]},
+        {"name": "butte_a2_5", "shape": "cylinder", "colour": "orange", "radius_m": 2.05, "z0_m": 3.84, "z1_m": 4.08, "segments": 7, "priority": 2, "centre_m": [0.404, 0.694]},
+        {"name": "butte_a2_6", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 2.05, "z0_m": 4.08, "z1_m": 4.56, "segments": 7, "priority": 2, "centre_m": [0.404, 0.694]},
+        {"name": "butte_a_cap", "shape": "cylinder", "colour": "sand", "radius_m": 1.23, "z0_m": 4.56, "z1_m": 4.8, "segments": 5, "priority": 2, "centre_m": [0.154, 0.494]},
+        {"name": "butte_c0_0", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 2.0, "z0_m": 0.0, "z1_m": 1.2, "segments": 6, "priority": 2, "centre_m": [2.7, -1.1]},
+        {"name": "butte_c1_1", "shape": "cylinder", "colour": "brown", "radius_m": 1.6, "z0_m": 1.2, "z1_m": 1.44, "segments": 6, "priority": 2, "centre_m": [2.972, -1.304]},
+        {"name": "butte_c1_2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 1.6, "z0_m": 1.44, "z1_m": 2.4, "segments": 6, "priority": 2, "centre_m": [2.972, -1.304]},
+        {"name": "butte_c1_3", "shape": "cylinder", "colour": "orange", "radius_m": 1.6, "z0_m": 2.4, "z1_m": 2.88, "segments": 6, "priority": 2, "centre_m": [2.972, -1.304]},
+        {"name": "butte_c1_4", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 1.6, "z0_m": 2.88, "z1_m": 3.12, "segments": 6, "priority": 2, "centre_m": [2.972, -1.304]},
+        {"name": "butte_d0_0", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 1.8, "z0_m": 0.0, "z1_m": 1.2, "segments": 8, "priority": 2, "centre_m": [-1.7, 1.0]},
+        {"name": "butte_d0_1", "shape": "cylinder", "colour": "brown", "radius_m": 1.8, "z0_m": 1.2, "z1_m": 1.44, "segments": 8, "priority": 2, "centre_m": [-1.7, 1.0]},
+        {"name": "butte_d0_2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 1.8, "z0_m": 1.44, "z1_m": 2.16, "segments": 8, "priority": 2, "centre_m": [-1.7, 1.0]},
+        {"name": "butte_d1_2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 1.4, "z0_m": 2.16, "z1_m": 2.4, "segments": 8, "priority": 2, "centre_m": [-1.904, 1.272]},
+        {"name": "butte_d1_3", "shape": "cylinder", "colour": "orange", "radius_m": 1.4, "z0_m": 2.4, "z1_m": 2.64, "segments": 8, "priority": 2, "centre_m": [-1.904, 1.272]},
+        {"name": "butte_b0_0", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 2.2, "z0_m": 0.0, "z1_m": 0.96, "segments": 5, "priority": 2, "centre_m": [-2.5, -1.5]},
+        {"name": "butte_b1_0", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 1.8, "z0_m": 0.96, "z1_m": 1.2, "segments": 5, "priority": 2, "centre_m": [-2.738, -1.738]},
+        {"name": "butte_b1_1", "shape": "cylinder", "colour": "brown", "radius_m": 1.8, "z0_m": 1.2, "z1_m": 1.44, "segments": 5, "priority": 2, "centre_m": [-2.738, -1.738]},
+        {"name": "butte_b1_2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 1.8, "z0_m": 1.44, "z1_m": 1.92, "segments": 5, "priority": 2, "centre_m": [-2.738, -1.738]},
+        {"name": "spire_0", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 1.1, "z0_m": 0.0, "z1_m": 1.2, "segments": 6, "priority": 3, "centre_m": [-4.4, -1.9]},
+        {"name": "spire_1", "shape": "cylinder", "colour": "brown", "radius_m": 1.1, "z0_m": 1.2, "z1_m": 1.44, "segments": 6, "priority": 3, "centre_m": [-4.4, -1.9]},
+        {"name": "spire_2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 1.1, "z0_m": 1.44, "z1_m": 2.16, "segments": 6, "priority": 3, "centre_m": [-4.4, -1.9]},
+        {"name": "spire_3", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.9, "z0_m": 2.16, "z1_m": 2.4, "segments": 6, "priority": 3, "centre_m": [-4.32, -1.98]},
+        {"name": "spire_4", "shape": "cylinder", "colour": "orange", "radius_m": 0.9, "z0_m": 2.4, "z1_m": 2.88, "segments": 6, "priority": 3, "centre_m": [-4.32, -1.98]},
+        {"name": "spire_5", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.9, "z0_m": 2.88, "z1_m": 3.6, "segments": 6, "priority": 3, "centre_m": [-4.32, -1.98]},
+        {"name": "spire_6", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.7, "z0_m": 3.6, "z1_m": 3.84, "segments": 6, "priority": 3, "centre_m": [-4.42, -1.86]},
+        {"name": "spire_7", "shape": "cylinder", "colour": "orange", "radius_m": 0.7, "z0_m": 3.84, "z1_m": 4.08, "segments": 6, "priority": 3, "centre_m": [-4.42, -1.86]},
+        {"name": "spire_8", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.7, "z0_m": 4.08, "z1_m": 5.04, "segments": 6, "priority": 3, "centre_m": [-4.42, -1.86]},
+        {"name": "spire_9", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.5, "z0_m": 5.04, "z1_m": 6.24, "segments": 6, "priority": 3, "centre_m": [-4.36, -1.94]},
+        {"name": "boulder_0", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.6, "radius_top_m": 0.42, "z0_m": 0.0, "z1_m": 0.48, "segments": 6, "priority": 1, "centre_m": [3.6, 1.6]},
+        {"name": "boulder_1", "shape": "cylinder", "colour": "orange", "radius_m": 0.5, "radius_top_m": 0.35, "z0_m": 0.0, "z1_m": 0.48, "segments": 6, "priority": 1, "centre_m": [-3.4, 1.9]},
+        {"name": "boulder_2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.7, "radius_top_m": 0.48999999999999994, "z0_m": 0.0, "z1_m": 0.72, "segments": 6, "priority": 1, "centre_m": [1.2, -3.4]},
+        {"name": "boulder_3", "shape": "cylinder", "colour": "brown", "radius_m": 0.5, "radius_top_m": 0.35, "z0_m": 0.0, "z1_m": 0.48, "segments": 6, "priority": 1, "centre_m": [-1.0, -3.6]},
+        {"name": "boulder_4", "shape": "cylinder", "colour": "sand", "radius_m": 0.8, "radius_top_m": 0.5599999999999999, "z0_m": 0.0, "z1_m": 0.24, "segments": 6, "priority": 1, "centre_m": [4.2, -0.6]},
+        {"name": "boulder_5", "shape": "cylinder", "colour": "sand", "radius_m": 0.6, "radius_top_m": 0.42, "z0_m": 0.0, "z1_m": 0.24, "segments": 6, "priority": 1, "centre_m": [2.4, -3.2]},
+        {"name": "boulder_6", "shape": "cylinder", "colour": "sand", "radius_m": 0.7, "radius_top_m": 0.48999999999999994, "z0_m": 0.0, "z1_m": 0.24, "segments": 6, "priority": 1, "centre_m": [-4.4, 0.4]},
+        {"name": "boulder_7", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.5, "radius_top_m": 0.35, "z0_m": 0.0, "z1_m": 0.48, "segments": 6, "priority": 1, "centre_m": [-3.2, -3.4]},
+        {"name": "boulder_8", "shape": "cylinder", "colour": "sand", "radius_m": 0.45, "radius_top_m": 0.315, "z0_m": 0.0, "z1_m": 0.24, "segments": 6, "priority": 1, "centre_m": [3.0, 2.6]},
+        {"name": "portal_post_w", "shape": "box", "colour": "brown", "size_m": [0.4, 0.6], "z0_m": 0.0, "z1_m": 1.92, "centre_m": [-0.3, 3.3], "priority": 6},
+        {"name": "portal_post_e", "shape": "box", "colour": "brown", "size_m": [0.4, 0.6], "z0_m": 0.0, "z1_m": 1.92, "centre_m": [1.5, 3.3], "priority": 6},
+        {"name": "portal_lintel", "shape": "box", "colour": "brown", "size_m": [2.2, 0.6], "z0_m": 1.92, "z1_m": 2.4, "centre_m": [0.6, 3.3], "priority": 6},
+        {"name": "portal_opening", "shape": "box", "colour": "pitch_black", "size_m": [1.4, 1.2], "z0_m": 0.0, "z1_m": 1.92, "centre_m": [0.6, 3.0], "priority": 7},
+        {"name": "cheek_w0", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.7, "z0_m": 0.0, "z1_m": 1.2, "segments": 7, "priority": 2, "centre_m": [-1.0, 3.55]},
+        {"name": "cheek_w1", "shape": "cylinder", "colour": "brown", "radius_m": 0.62, "z0_m": 1.2, "z1_m": 1.44, "segments": 7, "priority": 2, "centre_m": [-1.0, 3.55]},
+        {"name": "cheek_w2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.54, "z0_m": 1.44, "z1_m": 2.4, "segments": 7, "priority": 2, "centre_m": [-1.0, 3.55]},
+        {"name": "cheek_w3", "shape": "cylinder", "colour": "orange", "radius_m": 0.46, "z0_m": 2.4, "z1_m": 2.88, "segments": 7, "priority": 2, "centre_m": [-1.0, 3.55]},
+        {"name": "cheek_e0", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.6, "z0_m": 0.0, "z1_m": 1.2, "segments": 7, "priority": 2, "centre_m": [2.2, 3.55]},
+        {"name": "cheek_e1", "shape": "cylinder", "colour": "brown", "radius_m": 0.52, "z0_m": 1.2, "z1_m": 1.44, "segments": 7, "priority": 2, "centre_m": [2.2, 3.55]},
+        {"name": "cheek_e2", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.44, "z0_m": 1.44, "z1_m": 2.16, "segments": 7, "priority": 2, "centre_m": [2.2, 3.55]}
       ],
-      "clearance_min_m": {
-        "path_edge": 3.0,
-        "tour": 6.0
-      }
+      "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}
     }
   ]
 }
