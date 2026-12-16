@@ -709,7 +709,9 @@ def _part_geometry(part):
         n, r, z0, z1 = part.get("segments", 24), part["radius_m"], part["z0_m"], part["z1_m"]
         rt = part.get("radius_top_m", r) / r          # frustum when the top radius differs
         ring = [(r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n)) for k in range(n)]
-        verts = [(x, y, z0) for x, y in ring] + [(x * rt, y * rt, z1) for x, y in ring]
+        cx, cy = part.get("centre_m", [0.0, 0.0])      # optional offset from the form centre
+        verts = ([(x + cx, y + cy, z0) for x, y in ring] +
+                 [(x * rt + cx, y * rt + cy, z1) for x, y in ring])
         faces = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
         faces += [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
         return verts, faces
