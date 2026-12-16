@@ -1,3 +1,11 @@
+# Penalties after loop 22 (Evaluator; KEEP at 89)
+
+Loop 22 scored 89 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 18, web 16, code 15. Visual by a
+separate Evaluator agent (state/eval_visual_22.json). New: z03 kite tower reads as a kite (no credit yet). Kite polish,
+not deducted: curve the tail away from the mast (straight tail reads as a brace), close the corbel stub gap under the
+kite's lower point, brighter kite face. Loop 17's ranked list stands; largest open items: matte ABS (-3), flat terraces
+(-3), loose plate box on the field (-2), viewer aliasing (-1).
+
 # Penalties after loop 21 (Evaluator; KEEP at 89, new best)
 
 Loop 21 scored 89 (last_kept 88, acceptance 1-4 TRUE): site 25, brick 15, visual 18, web 16, code 15. Visual by a

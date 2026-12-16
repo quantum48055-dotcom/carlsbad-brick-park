@@ -715,7 +715,7 @@ def _part_geometry(part):
         faces = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
         faces += [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
         return verts, faces
-    if part["shape"] in ("box", "gable"):
+    if part["shape"] in ("box", "gable", "diamond"):
         return _prism_geometry(part)
     rx, ry, rz = part["radii_m"]                       # ellipsoid: scale → pitch (about y) → yaw → move
     seg, rings = part.get("segments", 40), part.get("rings", 20)
@@ -746,7 +746,9 @@ def _part_geometry(part):
 
 def _prism_geometry(part):
     """Closed box or gable prism (ridge along local x) in form-local metres: size_m [w, d], z0_m..z1_m,
-    optional eave_m (gable: wall height where the roof starts, default z0), centre_m, yaw_deg."""
+    optional eave_m (gable: wall height where the roof starts, default z0), centre_m, yaw_deg.
+    diamond: upright rhombus slab (points at z0 and z1, widest at mid_m, default halfway), size_m [thickness, width],
+    optional roll_deg tilts it in its own plane about pivot_m [y, z] (default its lower point)."""
     import math
     w, d = part["size_m"]
     z0, z1 = part["z0_m"], part["z1_m"]
@@ -755,6 +757,13 @@ def _prism_geometry(part):
     hw, hd = w / 2.0, d / 2.0
     if part["shape"] == "box":
         prof = [(-hd, z0), (hd, z0), (hd, z1), (-hd, z1)]
+    elif part["shape"] == "diamond":
+        zm = part.get("mid_m", (z0 + z1) / 2.0)
+        prof = [(0.0, z0), (hd, zm), (0.0, z1), (-hd, zm)]
+        rl = math.radians(part.get("roll_deg", 0.0))   # optional tilt in its own plane about pivot_m [y, z]
+        py, pz = part.get("pivot_m", [0.0, z0])
+        prof = [(py + (y - py) * math.cos(rl) - (z - pz) * math.sin(rl),
+                 pz + (y - py) * math.sin(rl) + (z - pz) * math.cos(rl)) for y, z in prof]
     else:
         ze = part.get("eave_m", z0)
         prof = [(-hd, z0), (hd, z0), (hd, ze), (0.0, z1), (-hd, ze)]
