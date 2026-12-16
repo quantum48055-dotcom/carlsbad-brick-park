@@ -1,9 +1,9 @@
 {
-  "loop": 22,
+  "loop": 23,
   "loop_budget": 50,
   "phase": "P3",
   "last_kept": 89,
-  "last_kept_commit": "73f5f18",
+  "last_kept_commit": "92d12cc",
   "best": 89,
   "best_commit": "73f5f18",
   "kept_commits": {
@@ -26,11 +26,9 @@
     "17": "ad041ee",
     "19": "ac37794",
     "20": "8514484",
-    "21": "73f5f18"
+    "21": "73f5f18",
+    "22": "92d12cc"
   },
-  "lock": {
-    "loop": 22,
-    "set_at": "2026-12-16T04:19:26Z"
-  },
-  "next_hint": "Loop 22 (P3): next zone content, e.g. z03 Kite Meadow (original kite tower) or z04 Mosaic Lagoon (tiled mosaic), using the loop 21 rock recipe where rock is needed (tiers drift toward a sheer side, steps off the strata rows). Optional cheap butte polish: darker seam, tan rubble reads as loose plates, orange block on the right shoulder, spire taper. Keep loop 3's tower look and scale (owner-approved). Top PENALTIES rows: matte ABS (P4), flat terraces, loose plate box on the field, viewer aliasing."
+  "lock": null,
+  "next_hint": "Loop 23 (P3): next zone content, e.g. z04 Mosaic Lagoon (original tiled mosaic tiles / tiered fountain) or z05 Lantern Night Market stalls; diamond prism (roll_deg) now available. Optional cheap kite polish: curve the tail away from the mast, close the corbel stub gap under the kite tip. Keep loop 3's tower look and scale (owner-approved). Top PENALTIES rows: matte ABS (P4), flat terraces, loose plate box on the field, viewer aliasing."
 }
