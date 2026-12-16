@@ -27,6 +27,9 @@
     "19": "ac37794",
     "20": "8514484"
   },
-  "lock": null,
+  "lock": {
+    "loop": 21,
+    "set_at": "2026-12-16T03:19:20Z"
+  },
   "next_hint": "Loop 21 (P3): either (a) cheap: make the z06 butte read as rock (PENALTIES rank 0, data only: 3-4 offset cylinder stacks of different heights via centre_m, 3-4 uneven strata, a warmer cap colour than tan (renders grey), recessed black portal, tapered spire; keep brick count <= ~3.7k since the engine took 40 s), or (b) next zone content (e.g. z03 Kite Meadow kite tower or z04 tiled mosaic). Keep loop 3's tower look and scale (owner-approved). Top PENALTIES rows still: matte ABS (P4), flat terraces, loose plate box on the field."
 }
