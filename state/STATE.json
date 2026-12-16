@@ -31,6 +31,9 @@
     "23": "d9e2ce6",
     "24": "85ae41d"
   },
-  "lock": null,
+  "lock": {
+    "loop": 25,
+    "set_at": "2026-12-16T07:19:46Z"
+  },
   "next_hint": "Loop 25 is the NEEDS-YOU midpoint check-in: post the score curve from loops.csv (L1 25 -> L24 89, plateau at 88-89 since L17) and let the Teacher re-plan loops 26-50 (<= 10 min). Content still open in P3 (26-27): z07 Glasshouse Gardens, z08-z11 set pieces, low-poly visitors, palms. Score is flat because new set pieces earn no credit until clean, while the big deductions are matte ABS (-3, P4), flat terraces (-3), loose plate box (-2): consider pulling the P4 ABS material forward. Market polish (z05): whole cart in detail_market frame, move near lanterns, pave lane, straight stripes. Learned in loop 24: tan walls render grey; lanterns need >= 0.55 m radius to read round at 0.2 m pitch; striped awnings = gable segments 0.6 m wide with yaw_deg 90. Keep loop 3's tower look and scale (owner-approved)."
 }
