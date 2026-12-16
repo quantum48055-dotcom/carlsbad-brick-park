@@ -1,3 +1,13 @@
+# Penalties after loop 24 (Evaluator; KEEP at 89)
+
+Loop 24 scored 89 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 18, web 16, code 15. Visual by a
+separate Evaluator agent (state/eval_visual_24.json). New: z05 lantern market lane reads as market stalls with striped
+awnings and standing lanterns (no credit yet). Market polish, not deducted (blocks +1): reframe detail_market so the
+whole cart shows, move or shrink the two near lanterns, show the east row's hatches, cleaner straight stripes (the
+blue/yellow and orange/white awnings read as checker), pave the lane floor, show the market at tour_30. Loop 17's
+ranked list stands; largest open items: matte ABS (-3), flat terraces (-3), loose plate box on the field (-2), viewer
+aliasing (-1).
+
 # Penalties after loop 23 (Evaluator; KEEP at 89)
 
 Loop 23 scored 89 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 18, web 16, code 15. Visual by a
