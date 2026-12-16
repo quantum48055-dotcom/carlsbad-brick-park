@@ -1,3 +1,12 @@
+# Penalties after loop 21 (Evaluator; KEEP at 89, new best)
+
+Loop 21 scored 89 (last_kept 88, acceptance 1-4 TRUE): site 25, brick 15, visual 18, web 16, code 15. Visual by a
+separate Evaluator agent (state/eval_visual_21.json). Closed: loop 20's rank 0 (+1): the z06 butte now reads as
+rock (sheer cliffs, level strata across stacks, recessed near-black portal). Build time fell 66 -> 39 s. Minor butte
+polish, not deducted: top tier still a rounded drum with a pale cap, bright orange block on the right shoulder, tan
+rubble reads as loose plates, dark seam faint in Cycles, spire tapers only a little. Loop 17's ranked list (ranks
+1-12) stands; the largest open items are matte ABS (-3), flat terraces (-3), loose plate box (-2), viewer aliasing (-1).
+
 # Penalties after loop 20 (Evaluator; KEEP at 88)
 
 Loop 20 scored 88 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 17, web 16, code 15. Visual by a
