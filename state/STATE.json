@@ -30,6 +30,9 @@
     "22": "92d12cc",
     "23": "d9e2ce6"
   },
-  "lock": null,
+  "lock": {
+    "loop": 24,
+    "set_at": "2026-12-16T06:19:16Z"
+  },
   "next_hint": "Loop 24 (P3): next zone content, e.g. z05 Lantern Night Market stalls (gable/box parts, lanterns as small ellipsoids) or z07 Glasshouse Gardens. Learned in loop 23: forms that widen upward must widen <= 1 stud per layer and start inside the column below (bowl start radius < column radius), negative embed_m seats a form on the lagoon water. Optional cheap polish: curve the kite tail, flatter fountain bowl with visible water. Keep loop 3's tower look and scale (owner-approved). Loop 25 is a NEEDS-YOU check-in (midpoint + score curve, Teacher may re-plan). Top PENALTIES rows: matte ABS (P4), flat terraces, loose plate box on the field, viewer aliasing."
 }
