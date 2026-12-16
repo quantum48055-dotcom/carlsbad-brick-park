@@ -1,3 +1,15 @@
+# Penalties after loop 20 (Evaluator; KEEP at 88)
+
+Loop 20 scored 88 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 17, web 16, code 15. Visual by a
+separate Evaluator agent (state/eval_visual_20.json). Closed: loop 19's lemon canopy seam (+1, one green now). New
+rank 0 below (-1): the z06 butte is clean but reads as a cake/drum, not rock. Loop 17's ranked list (ranks 1-10)
+stands; the matte ABS look (-3) now shows on the butte too. Build time rose 16 -> 66 s (butte engine 40 s for 3711
+bricks); watch it as more zones fill.
+
+| rank | category | points lost | issue | fix (one line) | effort | phase |
+|---|---|---|---|---|---|---|
+| 0 | Visual | 1 | z06 butte reads as a two-tier cake with a smokestack: round walls show vertical slats, one even orange band, cap/scree tan renders grey (~117,120,118), straight-sided spire, flush door-like portal, low butte hidden from detail_canyon | Irregular overlapping footprints (3-4 offset stacks of different heights), 3-4 uneven strata, warmer cap colour, recessed black portal, tapered spire | S | P3 |
+
 # Penalties after loop 19 (Evaluator; KEEP at 88)
 
 Loop 19 scored 88 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 17, web 16, code 15. Visual by a

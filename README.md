@@ -16,7 +16,7 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
   hollow shell → greedy pack (2×4 … 1×1, running bond chosen per layer) → seeded colour jitter →
   stud-overlap structure check; reports bricks, floating_bricks and the aligned-seam ratio. Support
   repacks reuse each unchanged layer's packing (memo), so the support pass only redoes the layers it touched
-  Forms are data (`layout.brick_forms`): cylinder/frustum, ellipsoid (optional `z_min_m` clip), box and gable parts.
+  Forms are data (`layout.brick_forms`): cylinder/frustum (optional `centre_m` offset), ellipsoid (optional `z_min_m` clip), box and gable parts.
   `lean_support: true` (lemon trees) prefers layer packings that ground every brick and caps exterior corbel
   columns at 2 cells, then steps the support inward, so overhanging canopies get no stilts (`corbel_max_run`).
 - `render/` CPU previews, panoramas, cinematic
