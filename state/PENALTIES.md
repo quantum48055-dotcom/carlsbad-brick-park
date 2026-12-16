@@ -1,3 +1,12 @@
+# Penalties after loop 23 (Evaluator; KEEP at 89)
+
+Loop 23 scored 89 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 18, web 16, code 15. Visual by a
+separate Evaluator agent (state/eval_visual_23.json). New: z04 lagoon fountain reads as a three-tier fountain (no
+credit yet; pass 1 read as a tower, -1, fixed in pass 2). Fountain polish, not deducted: flatter azure bowl (about 3
+layers), water visible in the upper bowls, falling water between tiers, rounder finial, true coral tiles, move hotspot
+4 off the fountain. Fountain is packed solid (shell_thickness 99), not a hollow shell. Loop 17's ranked list stands;
+largest open items: matte ABS (-3), flat terraces (-3), loose plate box on the field (-2), viewer aliasing (-1).
+
 # Penalties after loop 22 (Evaluator; KEEP at 89)
 
 Loop 22 scored 89 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 18, web 16, code 15. Visual by a
