@@ -29,6 +29,9 @@
     "21": "73f5f18",
     "22": "92d12cc"
   },
-  "lock": null,
+  "lock": {
+    "loop": 23,
+    "set_utc": "2026-12-16T05:19:25Z"
+  },
   "next_hint": "Loop 23 (P3): next zone content, e.g. z04 Mosaic Lagoon (original tiled mosaic tiles / tiered fountain) or z05 Lantern Night Market stalls; diamond prism (roll_deg) now available. Optional cheap kite polish: curve the tail away from the mast, close the corbel stub gap under the kite tip. Keep loop 3's tower look and scale (owner-approved). Top PENALTIES rows: matte ABS (P4), flat terraces, loose plate box on the field, viewer aliasing."
 }
