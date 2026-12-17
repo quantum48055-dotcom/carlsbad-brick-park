@@ -501,6 +501,14 @@
    "edging_lift_m": 0.08,
    "note": "Each zones.json zone is graded flat at the raw ground height of its area centroid (rounded), easing back to the hillside over blend_m inside its boundary."
   },
+  "lawn": {
+   "feather_in_m": 18.0,
+   "feather_out_m": 42.0,
+   "jitter_m": 12.0,
+   "jitter_scale_m": 55.0,
+   "patch": 0.35,
+   "note": "Ground colour only (loop 25): lawn tone weighted by signed distance to the zone union's outer edge, noise-jittered, eased over feather_out + feather_in; patch = +/- share of lawn_mix from 38 m mown-patch noise. Terrace heights unchanged."
+  },
   "far_ring": {
    "min_x": -2500.0,
    "max_x": 40000.0,

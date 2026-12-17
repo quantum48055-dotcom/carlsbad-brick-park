@@ -227,6 +227,53 @@ def _outward_nodes(lo, hi, far_lo, far_hi, first, growth):
     return sorted(set(round(n, 3) for n in nodes))
 
 
+_LAWN_EDGES = {}
+
+
+def lawn_edges(data):
+    """Exterior edges of the zone union (an edge whose outward side is in no other zone), cached.
+    Internal zone-zone edges are left out so the lawn tone runs across them without a seam."""
+    key = id(data)
+    if key not in _LAWN_EDGES:
+        tzs = zone_terraces(data)
+        segs = []
+        for tz in tzs:
+            b = tz["boundary"]
+            cx, cy = tz["centroid"]
+            for i in range(len(b)):
+                ax, ay = b[i]
+                bx, by = b[(i + 1) % len(b)]
+                mx, my = 0.5 * (ax + bx), 0.5 * (ay + by)
+                dx, dy = mx - cx, my - cy
+                ln = math.hypot(dx, dy) or 1.0
+                ox, oy = mx + 1.5 * dx / ln, my + 1.5 * dy / ln
+                if not any(o is not tz and point_in_poly(ox, oy, o["boundary"]) for o in tzs):
+                    segs.append((ax, ay, bx, by))
+        _LAWN_EDGES[key] = segs
+    return _LAWN_EDGES[key]
+
+
+def lawn_weight(data, x, y, seed):
+    """Lawn tone weight for the whole park: signed distance to the zone union's outer edge (+ inside),
+    noise-jittered, eased from -feather_out_m (0) to +feather_in_m (1). One feather for the park,
+    so zone boundaries draw no wedges and the rim draws no plate edge (layout.terrain.lawn)."""
+    spec = data["layout"]["terrain"].get("lawn", {})
+    f_in, f_out = spec.get("feather_in_m", 18.0), spec.get("feather_out_m", 42.0)
+    d = 1e18
+    for ax, ay, bx, by in lawn_edges(data):
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 1e-12)))
+        d = min(d, math.hypot(x - ax - t * dx, y - ay - t * dy))
+    inside = any(tz["bbox"][0] - 0.5 <= x <= tz["bbox"][2] + 0.5 and tz["bbox"][1] - 0.5 <= y <= tz["bbox"][3] + 0.5
+                 and (point_in_poly(x, y, tz["boundary"]) or dist_to_poly_edge(x, y, tz["boundary"]) < 0.25)
+                 for tz in zone_terraces(data))  # a point on a shared zone edge counts as inside
+    if d > f_in + f_out + spec.get("jitter_m", 12.0) + 1.0:
+        return 1.0 if inside else 0.0
+    sd = (d if inside else -d) + spec.get("jitter_m", 12.0) * value_noise(x - 211.0, y + 587.0,
+                                                                          spec.get("jitter_scale_m", 55.0), seed + 5)
+    return _smooth(max(0.0, min(1.0, (sd + f_out) / (f_in + f_out))))
+
+
 def _ground_colour(data, seed):
     pal = data["palette"]["colors"]
     g = data["palette"].get("ground", {})
@@ -235,6 +282,7 @@ def _ground_colour(data, seed):
     shore = hex_to_rgba(pal[g.get("shore", "sand")])
     lawn = hex_to_rgba(pal[g.get("lawn", "lime")])
     lawn_mix = g.get("lawn_mix", 0.22)
+    patch = data["layout"]["terrain"].get("lawn", {}).get("patch", 0.35)
     coast_x = data["layout"]["water"]["ocean"]["edge_x"]
     lagoon = data["layout"]["water"].get("lagoon")
 
@@ -242,9 +290,10 @@ def _ground_colour(data, seed):
         n = 0.5 + 0.5 * value_noise(x + 913.0, y - 377.0, 140.0, seed)
         k = 0.15 + 0.35 * n
         c = [base[i] + (dry[i] - base[i]) * k for i in range(3)]
-        tz, w = terrace_weight(data, x, y) if abs(x) < 460 and abs(y) < 460 else (None, 0.0)
-        if tz is not None:  # mown terrace lawns; rims keep the drier hillside tone
-            c = [c[i] + (lawn[i] - c[i]) * lawn_mix * w for i in range(3)]
+        w = lawn_weight(data, x, y, seed) if abs(x) < 460 and abs(y) < 460 else 0.0
+        if w > 0.0:  # mown park lawn, one feather for the whole park; the hillside keeps the drier tone
+            m = lawn_mix * (1.0 + patch * value_noise(x + 71.0, y - 433.0, 38.0, seed + 9))
+            c = [c[i] + (lawn[i] - c[i]) * m * w for i in range(3)]
         if lagoon and point_in_poly(x, y, lagoon["outline"]):
             c = [shore[i] * 0.8 for i in range(3)]
         if x < coast_x + 140.0:
