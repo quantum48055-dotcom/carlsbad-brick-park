@@ -32,6 +32,9 @@
     "24": "85ae41d",
     "25": "176ac24"
   },
-  "lock": null,
+  "lock": {
+    "loop": 26,
+    "set": "2026-12-17T19:28:34Z"
+  },
   "next_hint": "Loop 26 (re-planned at the loop 25 midpoint, see state/loop_25.md; default unless the owner says otherwise): P4 pulled forward. ABS plastic brick material in Cycles + three.js (roughness ~0.25, clearcoat, bevel catch-light, seam AO), matched in both renderers; keep loop 3's tower colours and scale (owner-approved). Then 27 loose blue/white box on the field (-2, cam1 x212-262 y232-258) + softer zone kerbs, 28 baseplate stud-grid grass + coast strip + flower rows, 29 sky/haze + morning/golden-hour presets + AgX check; 30-34 z07-z11 set pieces, 35 visitors + palms; 36-40 P5; 41-45 P6 (45 NEEDS-YOU L4); 46-49 P7; 50 release. Learned in loop 25: terrain colour samples on shared zone edges fall out of every point_in_poly, treat near-edge (< 0.25 m) as inside; scripts/score_curve.py draws the curve for the release."
 }
