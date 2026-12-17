@@ -1,3 +1,22 @@
+# Penalties after loop 25 (Evaluator; KEEP at 90, new best)
+
+Loop 25 scored 90 (last_kept 89, acceptance 1-4 TRUE): site 25, brick 15, visual 19, web 16, code 15. Visual by a
+separate Evaluator agent (state/eval_visual_25.json). Closed in part: flat pie-chart terraces -3 -> -2 (ground colour
+is one park-wide lawn feather; boundary dips cam1 (420,200) 23 -> 13 luminance, mottle std 9.9 -> 7.7, soft rim).
+Clarified: "plate on field" -2 is the loose blue/white box at cam1 x212-262 y232-258, not the lawn rim. Ranked for the
+re-planned loops 26-29 (points lost / effort):
+
+| rank | category | points lost | issue | fix (one line) | effort | phase |
+|---|---|---|---|---|---|---|
+| 1 | Visual + brick | 3 | Bricks matte: no gloss, bevel catch-light or seam AO in either renderer | ABS material (roughness ~0.25, clearcoat, bevel normal, seam AO) in Cycles + three.js; keep loop 3 tower colours/scale | M | P4 (loop 26) |
+| 2 | Site + visual | 2 | Loose blue/white box on the field (cam1 x212-262 y232-258) | Sink it into the terrain on a plinth or give it real massing with a roof and apron | S | loop 27 |
+| 3 | Visual | 2 | Remaining wedge web: radial spokes, hub ring and dark-green zone kerbs (darker in the viewer) | Kerb tone closer to lawn, kerbs only where a zone meets a path, viewer kerb fade | S | loop 27 |
+| 4 | Visual | 1 | Viewer aliasing (glazing checker, dotted coaster lines, hard kerb strokes) | Mipmapped glazing, min screen width for rails/kerbs | S | P5 |
+| 5 | Visual | 1 | Coast is a straight tan slab | Beach strip with uneven edge, road, darker wet sand | S | loop 28 |
+| 6 | Visual | 1 | Flower field reads as a flat striped rug | Contour/jitter bands, raised rows | S | loop 28 |
+| 7 | Visual | 1 | Coaster residue (rail cusp, picket supports) | Clamp curve radius, thinner darker supports | S | P3/P7 |
+| 8 | Web | 4 | No hotspot panoramas | Cycles equirect pano per hotspot, swap on card click | L | P6 |
+
 # Penalties after loop 24 (Evaluator; KEEP at 89)
 
 Loop 24 scored 89 (= last_kept, acceptance 1-4 TRUE): site 25, brick 15, visual 18, web 16, code 15. Visual by a
