@@ -1,11 +1,11 @@
 {
-  "loop": 25,
+  "loop": 26,
   "loop_budget": 50,
-  "phase": "P3",
-  "last_kept": 89,
-  "last_kept_commit": "85ae41d",
-  "best": 89,
-  "best_commit": "73f5f18",
+  "phase": "P4",
+  "last_kept": 90,
+  "last_kept_commit": "176ac24",
+  "best": 90,
+  "best_commit": "176ac24",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -29,11 +29,9 @@
     "21": "73f5f18",
     "22": "92d12cc",
     "23": "d9e2ce6",
-    "24": "85ae41d"
+    "24": "85ae41d",
+    "25": "176ac24"
   },
-  "lock": {
-    "loop": 25,
-    "set_at": "2026-12-16T07:19:46Z"
-  },
-  "next_hint": "Loop 25 is the NEEDS-YOU midpoint check-in: post the score curve from loops.csv (L1 25 -> L24 89, plateau at 88-89 since L17) and let the Teacher re-plan loops 26-50 (<= 10 min). Content still open in P3 (26-27): z07 Glasshouse Gardens, z08-z11 set pieces, low-poly visitors, palms. Score is flat because new set pieces earn no credit until clean, while the big deductions are matte ABS (-3, P4), flat terraces (-3), loose plate box (-2): consider pulling the P4 ABS material forward. Market polish (z05): whole cart in detail_market frame, move near lanterns, pave lane, straight stripes. Learned in loop 24: tan walls render grey; lanterns need >= 0.55 m radius to read round at 0.2 m pitch; striped awnings = gable segments 0.6 m wide with yaw_deg 90. Keep loop 3's tower look and scale (owner-approved)."
+  "lock": null,
+  "next_hint": "Loop 26 (re-planned at the loop 25 midpoint, see state/loop_25.md; default unless the owner says otherwise): P4 pulled forward. ABS plastic brick material in Cycles + three.js (roughness ~0.25, clearcoat, bevel catch-light, seam AO), matched in both renderers; keep loop 3's tower colours and scale (owner-approved). Then 27 loose blue/white box on the field (-2, cam1 x212-262 y232-258) + softer zone kerbs, 28 baseplate stud-grid grass + coast strip + flower rows, 29 sky/haze + morning/golden-hour presets + AgX check; 30-34 z07-z11 set pieces, 35 visitors + palms; 36-40 P5; 41-45 P6 (45 NEEDS-YOU L4); 46-49 P7; 50 release. Learned in loop 25: terrain colour samples on shared zone edges fall out of every point_in_poly, treat near-edge (< 0.25 m) as inside; scripts/score_curve.py draws the curve for the release."
 }
