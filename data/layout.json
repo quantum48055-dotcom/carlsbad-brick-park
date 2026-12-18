@@ -481,6 +481,14 @@
     "radius": 16.0,
     "blend": 24.0,
     "offset": 0.0
+   },
+   {
+    "id": "aquarium_apron",
+    "centre": [130.0, -305.0],
+    "radius": 36.0,
+    "blend": 22.0,
+    "offset": 0.0,
+    "note": "grades the aquarium and its paved apron into one flat step, so the apron sits on the ground (no tall plinth)"
    }
   ],
   "skirt_m": 4.0,
@@ -1001,7 +1009,10 @@
     ]
    ],
    "storeys": 2,
-   "height_m": 11
+   "height_m": 11,
+   "apron_m": 6.0,
+   "access": [[3.0, -305.0], [102.0, -305.0]],
+   "note": "generic aquarium massing: paved apron, set-back upper tier, glazed entrance bay toward the entrance spoke; footpath from the spoke (paths.segments aquarium_walk)"
   },
   {
    "id": "water_park",
@@ -1577,6 +1588,13 @@
       -31.0
      ]
     ]
+   },
+   {
+    "id": "aquarium_walk",
+    "closed": false,
+    "width_m": 5.0,
+    "lift_m": 0.14,
+    "points": [[3.0, -305.0], [102.0, -305.0]]
    }
   ]
  },
@@ -1588,7 +1606,8 @@
     {"id": "detail_kite", "name": "z03_kite_tower", "location": [-192.0, -69.0, 45.0], "target": [-167.0, -60.0, 47.6], "lens_mm": 35, "note": "Loop 22: Kite Meadow kite tower from the hotspot side (west)."},
     {"id": "detail_fountain", "name": "z04_lagoon_fountain", "location": [11.0, -1.0, 55.0], "target": [0.0, 20.0, 50.8], "lens_mm": 35, "note": "Loop 23: Mosaic Lagoon fountain from above the water on the south (hotspot) side, looking slightly down so the water tops show."},
     {"id": "detail_market", "name": "z05_lantern_market", "location": [-163.0, 29.5, 48.0], "target": [-166.0, 42.5, 41.2], "lens_mm": 35, "note": "Loop 24: Lantern Night Market lane from the south end, above the food cart, looking north down the lane so both rows of hatches show."},
-    {"id": "detail_abs", "name": "z05_market_closeup", "location": [-166.5, 33.5, 44.5], "target": [-167.0, 41.0, 42.0], "lens_mm": 35, "note": "Loop 26: close look at the brick material (clear coat, bevel catch-light on brick and stud edges, seam shadow) on the market stalls and lantern posts."}
+    {"id": "detail_abs", "name": "z05_market_closeup", "location": [-166.5, 33.5, 44.5], "target": [-167.0, 41.0, 42.0], "lens_mm": 35, "note": "Loop 26: close look at the brick material (clear coat, bevel catch-light on brick and stud edges, seam shadow) on the market stalls and lantern posts."},
+    {"id": "detail_aquarium", "name": "aquarium_from_entrance", "location": [58.0, -352.0, 92.0], "target": [128.0, -303.0, 60.0], "lens_mm": 35, "note": "Loop 27: the aquarium block on its graded apron, entrance canopy and the footpath from the entrance spoke."}
   ],
   "stud_lod": {"near_m": 40.0, "mid_m": 150.0, "hysteresis": 0.1, "radius_frac": 0.3, "relief_tilt": 0.9, "far_tone": 0.94,
     "note": "Loop 14: viewer stud LOD by camera distance to each zone's brick bounds. near: instanced stud geometry; mid: procedural stud relief in the brick shader (web/studlod.js); far: flat tops with a slight tone. near_m ~ where a 0.12 m stud drops below ~3 px at 640 px wide."},

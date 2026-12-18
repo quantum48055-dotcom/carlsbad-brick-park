@@ -51,7 +51,7 @@ def dist_to_poly(x, y, poly):
 def near_massing(x, y, layout, clear):
     for m in layout.get("massing", []):
         fp = m["footprint"]
-        if point_in_poly(x, y, fp) or dist_to_poly(x, y, fp) <= clear:
+        if point_in_poly(x, y, fp) or dist_to_poly(x, y, fp) <= clear + m.get("apron_m", 0.0):
             return True
     return False
 

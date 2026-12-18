@@ -145,6 +145,11 @@ def main():
              "points": chaikin(promenade_points(layout, south), 2)},
         ],
     }
+    # a footpath from the entrance spoke to each massing block that names an access line (apron edge overlap)
+    for m in layout.get("massing", []):
+        if m.get("access"):
+            paths["segments"].append({"id": f"{m['id']}_walk", "closed": False, "width_m": 5.0, "lift_m": 0.14,
+                                      "points": [list(p) for p in m["access"]]})
     layout["paths"] = paths
     obs = obstacles(layout)
     bad = [p for p in ring if not clear(p[0], p[1], obs, spec["clearance_m"] - 0.5)]

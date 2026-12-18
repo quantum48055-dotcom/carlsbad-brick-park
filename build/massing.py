@@ -83,24 +83,88 @@ def ground_span(data, poly, step=4.0):
     return min(hs), max(hs)
 
 
+def face_toward(poly, target):
+    """Index i of the footprint edge (poly[i], poly[i+1]) whose midpoint is nearest the target point."""
+    n = len(poly)
+    mids = [((poly[i][0] + poly[(i + 1) % n][0]) / 2, (poly[i][1] + poly[(i + 1) % n][1]) / 2) for i in range(n)]
+    return min(range(n), key=lambda i: math.dist(mids[i], target))
+
+
+def canopy_parts(acc, poly, m, spec, g_hi, pal):
+    """Glazed entrance bay + flat projecting canopy on two posts, on the face toward spec["toward"] (or the
+    access path start). Plain shapes, no signage."""
+    n = len(poly)
+    i = face_toward(poly, spec.get("toward") or (m.get("access") or [[0.0, 0.0]])[-1])
+    (ax, ay), (bx, by) = poly[i], poly[(i + 1) % n]
+    L = math.hypot(bx - ax, by - ay) or 1.0
+    tx, ty = (bx - ax) / L, (by - ay) / L
+    cx, cy = poly_centroid(poly)
+    mx, my = (ax + bx) / 2, (ay + by) / 2
+    nx, ny = -ty, tx
+    if (mx - cx) * nx + (my - cy) * ny < 0:
+        nx, ny = -nx, -ny
+    half = L * spec.get("width_frac", 0.45) / 2
+    depth, h, t = spec.get("depth_m", 4.0), spec.get("height_m", 4.5), spec.get("slab_m", 0.5)
+
+    def quad(u0, u1, v0, v1):  # rectangle in face coordinates (u along the face, v outward)
+        return [(mx + tx * u + nx * v, my + ty * u + ny * v) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+    prism(acc, quad(-half, half, 0.0, 0.12), g_hi, g_hi + h, hex_to_rgba(pal[spec.get("glass", "azure")]))
+    prism(acc, quad(-half - 0.6, half + 0.6, -0.3, depth), g_hi + h, g_hi + h + t, hex_to_rgba(pal[spec.get("color", "white")]))
+    post = hex_to_rgba(pal[spec.get("post_color", spec.get("color", "white"))])
+    r = spec.get("post_m", 0.35)
+    for u in (-half + 0.4, half - 0.4):
+        prism(acc, quad(u - r, u + r, depth - 0.4 - 2 * r, depth - 0.4), g_hi - 0.3, g_hi + h, post)
+    return {"face": i, "width_m": round(2 * half, 2), "depth_m": depth}
+
+
 def block_building(data, m, style, pal):
-    """Body + one glazing band per storey + roof slab; base sunk below the lowest ground."""
+    """Body + one glazing band per storey + roof slab; base sunk below the lowest ground. Optional (style):
+    apron (paved plinth m["apron_m"] round the footprint), tier (set-back upper block that takes the top
+    tier.height_m of height_m), canopy (glazed entrance bay with a projecting slab)."""
     poly = [tuple(p) for p in m["footprint"]]
     g_lo, g_hi = ground_span(data, poly)
+    fp_hi = g_hi
     base, top = g_lo - style.get("sink_m", 0.5), g_hi + m["height_m"]
     roof_t = style.get("roof_m", 1.0)
     body = hex_to_rgba(pal[style["body"]])
     glass = hex_to_rgba(pal[style["glass"]])
     roof = hex_to_rgba(pal[style["roof"]])
     acc = ([], [], [])
-    prism(acc, poly, base, top - roof_t, body)
-    storey_h = (top - roof_t - g_hi) / max(1, m["storeys"])
+    extra = {}
+    apron_m = m.get("apron_m", 0.0)
+    if apron_m > 0:
+        ap = style.get("apron", {})
+        apoly = offset_poly(poly, apron_m)
+        a_lo, a_hi = ground_span(data, apoly)
+        a_top = a_hi + ap.get("lift_m", 0.2)
+        prism(acc, offset_poly(apoly, ap.get("rim_m", 0.5)), a_lo - style.get("sink_m", 0.5), a_top - 0.06,
+              hex_to_rgba(pal[ap.get("rim_color", "sand")]))
+        prism(acc, apoly, a_lo - style.get("sink_m", 0.5), a_top, hex_to_rgba(pal[ap.get("color", "light_grey")]))
+        base = min(base, a_lo - style.get("sink_m", 0.5))
+        extra["apron"] = {"pad_m": apron_m, "top": round(a_top, 3), "ground_min": round(a_lo, 3),
+                          "ground_max": round(a_hi, 3), "grounded": style.get("sink_m", 0.5) >= 0}
+        g_hi = max(g_hi, a_top)        # floors start on the apron
+    tier = style.get("tier")
+    main_top = top - tier["height_m"] if tier else top
+    prism(acc, poly, base, main_top - roof_t, body)
+    storey_h = (main_top - roof_t - g_hi) / max(1, m["storeys"])
     band = offset_poly(poly, 0.08)
     for s in range(m["storeys"]):
         z = g_hi + s * storey_h + storey_h * 0.35
         prism(acc, band, z, z + storey_h * style.get("glass_frac", 0.4), glass, cap=False)
-    prism(acc, offset_poly(poly, style.get("roof_overhang_m", 0.6)), top - roof_t, top, roof)
-    return acc, base, top, g_lo, g_hi
+    prism(acc, offset_poly(poly, style.get("roof_overhang_m", 0.6)), main_top - roof_t, main_top, roof)
+    if tier:
+        tpoly = offset_poly(poly, -tier["inset_m"])
+        t_roof = tier.get("roof_m", roof_t)
+        prism(acc, tpoly, main_top - 0.1, top - t_roof, hex_to_rgba(pal[tier.get("body", style["body"])]))
+        prism(acc, offset_poly(tpoly, 0.08), main_top + 0.8, top - t_roof - 0.6,
+              hex_to_rgba(pal[tier.get("glass", style["glass"])]), cap=False)
+        prism(acc, offset_poly(tpoly, tier.get("roof_overhang_m", 0.5)), top - t_roof, top,
+              hex_to_rgba(pal[tier.get("roof", style["roof"])]))
+        extra["tier"] = {"inset_m": tier["inset_m"], "height_m": tier["height_m"]}
+    if style.get("canopy"):
+        extra["canopy"] = canopy_parts(acc, poly, m, style["canopy"], g_hi, pal)
+    return acc, base, top, g_lo, fp_hi, extra
 
 
 def water_park(data, m, style, pal):
@@ -141,11 +205,14 @@ def build_massing(data):
     for m in entries:
         style = styles.get(m["kind"], styles.get("hotel"))
         fn = water_park if m["kind"] == "water_park" else block_building
-        (verts, faces, cols), base, top, g_lo, g_hi = fn(data, m, style, pal)
+        out = fn(data, m, style, pal)
+        (verts, faces, cols), base, top, g_lo, g_hi = out[:5]
+        extra = out[5] if len(out) > 5 else {}
         objs.append(colored_mesh(f"mass_{m['id']}", verts, faces, cols, mat))
         report.append({"id": m["id"], "kind": m["kind"], "base": round(base, 3), "top": round(top, 3),
                        "ground_min": round(g_lo, 3), "ground_max": round(g_hi, 3),
-                       "grounded": base <= g_lo + 0.1, "height_ok": abs(top - (g_hi + m["height_m"])) <= 0.5})
+                       "grounded": base <= g_lo + 0.1, "height_ok": abs(top - (g_hi + m["height_m"])) <= 0.5,
+                       **extra})
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
     coll = get_collection("massing")
     names = []

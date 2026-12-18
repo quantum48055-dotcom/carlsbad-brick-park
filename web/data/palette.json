@@ -55,7 +55,9 @@
   "specular": 0.2,
   "lawn": "lime",
   "lawn_mix": 0.22,
-  "kerb": "dark_green"
+  "kerb": "dark_green",
+  "kerb_shade": 0.82,
+  "kerb_roughness": 0.85
  },
  "water": {
   "ocean": "blue",
@@ -77,10 +79,13 @@
    "sink_m": 0.5
   },
   "aquarium": {
-   "body": "medium_blue",
+   "body": "white",
    "glass": "azure",
-   "roof": "white",
-   "glass_frac": 0.3,
+   "roof": "medium_blue",
+   "glass_frac": 0.45,
+   "apron": {"color": "light_grey", "rim_color": "sand", "lift_m": 0.2, "rim_m": 0.6},
+   "tier": {"inset_m": 7.0, "height_m": 4.0, "body": "white", "glass": "azure", "roof": "medium_blue", "roof_m": 0.8, "roof_overhang_m": 0.5},
+   "canopy": {"width_frac": 0.5, "depth_m": 4.5, "height_m": 4.5, "slab_m": 0.5, "color": "medium_blue", "glass": "azure", "post_color": "white"},
    "roof_m": 1.2,
    "roof_overhang_m": 0.8,
    "sink_m": 0.5
