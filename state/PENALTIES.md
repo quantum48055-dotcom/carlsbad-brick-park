@@ -1,3 +1,22 @@
+# Penalties after loop 26 (Evaluator; KEEP at 91, new best)
+
+Loop 26 scored 91 (last_kept 90): site 25, brick 15, visual 20, web 16, code 15. Visual by a separate Evaluator agent
+(state/eval_visual_26.json). Closed in part: matte ABS -3 -> -2 (edge catch-light + seam shadow make each course read as
+a separate brick in Cycles close views). Pass 1's colour veil and viewer edge dashes are gone. Ranked for loops 27-29:
+
+| rank | category | points lost | issue | fix (one line) | effort | phase |
+|---|---|---|---|---|---|---|
+| 1 | Site + visual | 2 | Loose blue/white box on the field (cam1 x212-262 y232-258) | Sink it into the terrain on a plinth or give it real massing with a roof and apron | S | loop 27 |
+| 2 | Visual | 2 | Remaining wedge web: radial spokes, hub ring and dark-green zone kerbs | Kerb tone closer to lawn, kerbs only where a zone meets a path, viewer kerb fade | S | loop 27 |
+| 3 | Visual | 2 | Matte ABS remainder: no gloss highlight on brick faces; viewer barely changed | Visible sun highlight from base specular (check detail_abs / viewer_detail_abs); bricks-only envMapIntensity or specular lift in the viewer | S | loop 29 (with sky/time of day) |
+| 4 | Visual | 1 | Viewer aliasing (glazing checker, dotted coaster lines, hard kerb strokes) | Mipmapped glazing, min screen width for rails/kerbs | S | P5 |
+| 5 | Visual | 1 | Coast is a straight tan slab | Beach strip with uneven edge, darker wet sand | S | loop 28 |
+| 6 | Visual | 1 | Flower field reads as a flat striped rug | Contour/jitter bands, raised rows | S | loop 28 |
+| 7 | Visual | 1 | Coaster residue (rail cusp, picket supports) | Clamp curve radius, thinner darker supports | S | P3/P7 |
+| 8 | Web | 4 | No hotspot panoramas | Cycles equirect pano per hotspot, swap on card click | L | P6 |
+| - | Visual | 0 | Slight sky sheen on sky-facing red roof slopes in Cycles (detail_citrus roof saturation 0.93 -> 0.84) | Watch; lower coat further if it grows | S | - |
+| - | Eval | 0 | viewer_ride_0_30, viewer_ride_1_45, viewer_tour_30 not recaptured (byte-identical to best) | Fix probe.js capture for ride/tour shots | S | loop 27 |
+
 # Penalties after loop 25 (Evaluator; KEEP at 90, new best)
 
 Loop 25 scored 90 (last_kept 89, acceptance 1-4 TRUE): site 25, brick 15, visual 19, web 16, code 15. Visual by a

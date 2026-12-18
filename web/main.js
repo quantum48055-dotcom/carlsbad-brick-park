@@ -208,7 +208,7 @@ async function main() {
     scene.add(gltf.scene);
   }
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
-  const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod) : null;
+  const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod, palette.material) : null;
   const shadow = setupSunShadow(renderer, scene, sun, lighting.viewer_shadow);   // before markers/car are added
   document.getElementById('credit').textContent = (config.credits || []).join(' · ');
 

@@ -35,8 +35,17 @@
  "material": {
   "roughness": 0.18,
   "specular_ior_level": 0.5,
-  "coat": 0.0,
-  "bevel_m": 0.004
+  "coat": 0.25,
+  "coat_roughness": 0.08,
+  "coat_ior": 1.5,
+  "bevel_m": 0.02,
+  "bevel_samples": 6,
+  "seam_ao": {
+   "distance_m": 0.05,
+   "strength": 0.35,
+   "samples": 4
+  },
+  "note": "Loop 26 ABS plastic, read by build/materials.py abs_plastic (Cycles) and web/abs.js (three.js): base roughness, clear coat (weight, roughness, IOR), bevel catch-light radius in metres (Cycles Bevel node; viewer normal bend within bevel_m of each box edge), seam contact shadow (Cycles AO node over distance_m; viewer darkens side faces within distance_m of the top/bottom seam) by strength."
  },
  "ground": {
   "grass": "green",

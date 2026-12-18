@@ -43,6 +43,62 @@ def vertex_color_material(name, roughness=0.5, specular=0.5, attr="Col"):
     return mat
 
 
+def _input(node, *names):
+    """First input of `node` whose name is in `names` (Principled input names moved between 3.x and 4.x+)."""
+    for n in names:
+        if n in node.inputs:
+            return node.inputs[n]
+    return None
+
+
+def abs_plastic(mat, spec):
+    """ABS look on top of a Principled material (P4, loop 26), all numbers from palette.material:
+    clear coat (coat, coat_roughness, coat_ior), bevel catch-light (Bevel node normal, radius bevel_m, on base
+    and coat) and seam contact shadow (AO node over seam_ao.distance_m darkening the base colour by
+    seam_ao.strength). web/abs.js draws the same three terms in three.js."""
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    coat = float(spec.get("coat", 0.0))
+    w = _input(bsdf, "Coat Weight", "Clearcoat")
+    if w is not None:
+        w.default_value = coat
+    r = _input(bsdf, "Coat Roughness", "Clearcoat Roughness")
+    if r is not None:
+        r.default_value = float(spec.get("coat_roughness", 0.05))
+    ior = _input(bsdf, "Coat IOR")
+    if ior is not None:
+        ior.default_value = float(spec.get("coat_ior", 1.5))
+    bevel_m = float(spec.get("bevel_m", 0.0))
+    if bevel_m > 0:
+        bev = nt.nodes.new("ShaderNodeBevel")
+        bev.samples = int(spec.get("bevel_samples", 6))
+        bev.inputs["Radius"].default_value = bevel_m
+        nt.links.new(bev.outputs["Normal"], bsdf.inputs["Normal"])
+        cn = _input(bsdf, "Coat Normal", "Clearcoat Normal")
+        if cn is not None:
+            nt.links.new(bev.outputs["Normal"], cn)
+    ao_spec = spec.get("seam_ao", {})
+    strength = float(ao_spec.get("strength", 0.0))
+    base = bsdf.inputs["Base Color"]
+    if strength > 0 and base.is_linked:
+        src = base.links[0].from_socket
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = int(ao_spec.get("samples", 4))
+        ao.inputs["Distance"].default_value = float(ao_spec.get("distance_m", 0.05))
+        fac = nt.nodes.new("ShaderNodeMapRange")          # AO 0..1 -> 1 - strength .. 1
+        fac.inputs["To Min"].default_value = 1.0 - strength
+        fac.inputs["To Max"].default_value = 1.0
+        nt.links.new(ao.outputs["AO"], fac.inputs["Value"])
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type = "RGBA"
+        mul.blend_type = "MULTIPLY"
+        mul.inputs["Factor"].default_value = 1.0
+        nt.links.new(src, mul.inputs["A"])
+        nt.links.new(fac.outputs["Result"], mul.inputs["B"])
+        nt.links.new(mul.outputs["Result"], base)
+    return mat
+
+
 def object_color_material(name, roughness=0.5, specular=0.5):
     """Base colour from the object's colour (Object Info), so linked-duplicate bricks share one mesh and
     one material yet keep their own colour in Cycles; the glTF export carries the same colour per

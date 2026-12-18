@@ -1,0 +1,85 @@
+{
+ "visual_quality": 18,
+ "visual_ip_ok": true,
+ "images_ip_ok": true,
+ "names_ip_ok": true,
+ "acceptance": {
+  "1": null,
+  "2": false,
+  "3": false,
+  "4": null
+ },
+ "notes": [
+  "Score: start from 19 (loop 25). Matte ABS -3 becomes -2 (+1 back): the bevel catch-light and the seam contact shadow are real and visible in both renderers, but there is little true gloss (no sun glints or sky sheen on faces). New -1: the clear coat lays a pale veil on sky-facing and shaded faces in both renderers, so reds, browns and oranges lose saturation (the red roof turns salmon). Viewer aliasing -1 becomes -2 (-1): the new catch-lights draw as broken 1-px light dashes along brick layer lines at mid distance. All other carried items are unchanged (terraces -2, loose box -2, kerbs -1, coast slab -1, flower rug -1, coaster residue -1), and both credits stay (+1 orange sculpture, +1 citrus crowns). Net 18.",
+  "Scope (pixels changed by more than 12 per channel). cam1 5 px and cam3 5 px: the material change cannot be seen at overview distance, so it does nothing for the main cameras. The changes are in the close cameras: detail_orange 6.2%, detail_market 8.2%, detail_canyon 6.2%, detail_citrus 4.9%, detail_kite 5.0%, cam2 5.4% (the tower). Viewer twins are similar (viewer_detail_market 7.0%, viewer_cam2 6.4%). viewer_ride_0_30, viewer_ride_1_45 and viewer_tour_30 are byte-identical to best (same md5), so they were not recaptured or show no bricks up close; I could not check them for this loop. I found no geometry change: outlines and bounding boxes match before vs after.",
+  "ABS look, credit +1. The catch-light can be seen: in detail_orange x230-410 y90-220 each brick course now has a thin light top edge and a dark seam under it, so the courses read as separate moulded bricks, not a carved block. Whitish edge-outlier pixels (luminance more than 35 over the local 5x5 median, saturation under 0.35) went from 12 to 103 in detail_orange, 30 to 186 in detail_citrus and 171 to 305 in detail_canyon. Cycles fireflies (3x3 spikes over 50) stay at 10 or fewer per image, so there is no sparkle. Brick 99th-percentile luminance on a fixed before-mask: detail_orange Cycles 118 to 136, viewer 122 to 126. detail_market barely moves: orange/red 146 to 149 Cycles and 143 to 148 viewer, white 201 to 198 Cycles, blue 157 to 157, and non-grass falls 193 to 188 in Cycles. detail_abs (new, close up) shows crisp stud rims and edge lines, but the large faces still read matte. There is no specular hot spot or sky reflection on any face (detail_abs orange x200-420 y0-200, red x420-640 y0-200). So only 1 of the 3 points comes back.",
+  "Colour shift, new -1. Same pixels before vs after. Cycles detail_orange body x240-400 y120-210 median (124,70,6) to (122,74,22): max channel move 16, saturation 0.95 to 0.82, hue 32.5 to 31.2 degrees. Viewer: (112,71,8) to (110,74,14), max move 6, which passes. The red roof in cam2 x270-380 y80-125 goes (152,48,46) to (152,67,70) in Cycles and (143,49,46) to (145,68,71) in the viewer: saturation 0.70 to 0.56, so red reads salmon/pink. The roof in detail_tower_mid goes (143,27,8) to (139,38,32) in Cycles, saturation 0.94 to 0.77, hue 8 to 3 degrees. The cam2 tower's shaded left face x245-285 y190-240 goes (122,129,115) to (132,141,135) Cycles and (111,124,106) to (125,137,129) viewer, so it turns grey-blue. The detail_canyon mesa top x160-230 y145-160 goes (107,82,82) to (113,103,109), saturation 0.23 to 0.09, and the butte faces look milky. The market blue roof front x370-470 y195-212 goes (7,48,72) to (17,54,73) in Cycles, saturation 0.90 to 0.77. Whites and yellows hold (citrus house (190,191,190) to (188,189,188); market yellow max move 5). Hue mostly holds within 1-5 degrees, but the saturation drop on reds and dark colours is easy to see, so this is not gloss.",
+  "Viewer edges, -1 more on aliasing. The viewer draws the bevel catch-light as aliased 1-px dashes, worst at mid distance. Whitish outliers: viewer_detail_orange 265 to 488, viewer_detail_citrus 100 to 382, viewer_detail_canyon 863 to 1446, viewer_detail_market 309 to 422. Isolated 3x3 spikes in viewer_detail_canyon go 153 to 342. Dark outliers in viewer_detail_market go 979 to 1427. In viewer_detail_canyon x150-330 y100-230 the column edges pick up pale green-grey outline lines. These will shimmer when the camera moves. Close up (viewer_detail_abs x0-240 y60-240) the edges look clean and plastic-like, so the problem is the lack of anti-aliasing for thin highlights at distance.",
+  "IP (gate G4, visual part). In the after Cycles images (cam1-3, all detail_* including detail_abs) and the viewer images (viewer_cam1-3, viewer_detail_*, viewer_detail_abs, viewer_tour_97) I found no logos, wordmarks or stud lettering: the studs in viewer_detail_abs x340-460 y280-360 are plain cylinders. There are no minifigure-like figures and no look-alikes of a branded park's sculptures or rides. The viewer UI shows only the Orbit, Guided tour and Ride buttons and numbered zone markers."
+ ],
+ "top_penalties": [
+  {
+   "category": "visual_quality",
+   "points_lost": 2,
+   "issue": "ABS still mostly matte: catch-lights and seam shadows were added, but no face shows a specular glint or sky sheen (detail_abs orange x200-420 y0-200). detail_market brick p99 is flat (146 to 149) and cam1/cam3 are unchanged (5 px).",
+   "fix": "Make the gloss come from the base layer's specular (roughness about 0.2-0.3 with a sun-angle highlight), not from a uniform clear-coat veil. Check for a visible sun glint on at least one face in detail_abs and detail_orange.",
+   "effort": "S"
+  },
+  {
+   "category": "visual_quality",
+   "points_lost": 2,
+   "issue": "Loose blue/white box on the field outside the park, unchanged (cam1 x212-262 y232-258).",
+   "fix": "Delete it, or sink it and plant around it so it belongs to a zone.",
+   "effort": "S"
+  },
+  {
+   "category": "visual_quality",
+   "points_lost": 2,
+   "issue": "Terrace wedge web is still drawn by thin dark step lines (cam1 (380,230)); unchanged.",
+   "fix": "Bevel or plant the risers and lift the riser colour toward the lawn.",
+   "effort": "M"
+  },
+  {
+   "category": "visual_quality",
+   "points_lost": 2,
+   "issue": "Viewer aliasing, now worse: the bevel catch-light draws as broken 1-px light dashes and green-grey edge lines at mid distance (viewer_detail_canyon x150-330 y100-230; whitish outliers 863 to 1446, spikes 153 to 342; viewer_detail_citrus 100 to 382).",
+   "fix": "Fade the bevel highlight with distance (screen-space edge width or a mip-based fade), turn on MSAA/FXAA or SMAA, capture at devicePixelRatio 2, and tint the catch-light toward the sky colour, not the ground.",
+   "effort": "S"
+  },
+  {
+   "category": "visual_quality",
+   "points_lost": 1,
+   "issue": "Clear-coat veil desaturates reds, browns and dark colours in both renderers: roof (152,48,46) to (152,67,70) in cam2, orange body B +16 in Cycles, canyon mesa top saturation 0.23 to 0.09.",
+   "fix": "Cut clear-coat weight (about 0.3-0.5) and raise its roughness a little, or reduce the env/sky reflection strength on the coat. In three.js lower envMapIntensity or clearcoat. Target median brick colour moves of 6/255 or less.",
+   "effort": "S"
+  },
+  {
+   "category": "visual_quality",
+   "points_lost": 1,
+   "issue": "Flower rug at top right of cam1 (x410-630 y100-135) reads as a flat striped rug.",
+   "fix": "Raised beds with paths and height variation.",
+   "effort": "S"
+  },
+  {
+   "category": "visual_quality",
+   "points_lost": 1,
+   "issue": "Kerbs read as thin dark lines.",
+   "fix": "Lighter grey kerb bricks with a visible top face.",
+   "effort": "S"
+  },
+  {
+   "category": "visual_quality",
+   "points_lost": 1,
+   "issue": "Coast slab: flat tan band along the shoreline (cam1 x420-640 y50-90).",
+   "fix": "Dune height and a wet-sand gradient.",
+   "effort": "M"
+  },
+  {
+   "category": "visual_quality",
+   "points_lost": 1,
+   "issue": "Coaster residue: stray track or support fragments.",
+   "fix": "Remove orphaned supports.",
+   "effort": "S"
+  }
+ ]
+}

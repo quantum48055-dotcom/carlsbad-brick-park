@@ -9,7 +9,7 @@ from collections import deque
 import bpy
 
 from common import get_collection, hex_to_rgba
-from materials import object_color_material
+from materials import abs_plastic, object_color_material
 import terrain
 
 # (dx, dy) footprints in studs; plates come in P2
@@ -910,6 +910,7 @@ def build_brickify(data):
     origin = (cx - w * pitch / 2.0, cy - w * pitch / 2.0, base_z)
     m = palette.get("material", {})
     mat = object_color_material("brick_abs", roughness=m.get("roughness", 0.2), specular=m.get("specular_ior_level", 0.5))
+    abs_plastic(mat, m)
     objs, studs, tris = bricks_instances("testform", "z01", bricks, shell, origin, pitch, height, palette, spec, mat)
     tower_total_s = time.time() - t0
     by_shape = {}
