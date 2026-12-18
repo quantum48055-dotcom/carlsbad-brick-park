@@ -33,6 +33,10 @@
     "25": "176ac24",
     "26": "52a1687"
   },
-  "lock": null,
+  "lock": {
+    "loop": 27,
+    "set_at": "2026-12-18T04:19:38Z",
+    "by": "thread cmsg_01QG27aSKV6f8bqsS5JTyHuQ1pDweFmmHcg5oXNmnUqRwj"
+  },
   "next_hint": "Loop 27 (plan from the loop 25 re-plan, owner: 'Go with your plan', loops every 2 h): loose blue/white box on the field (-2, cam1 x212-262 y232-258) sunk or given real massing + softer zone kerbs (-2 wedge web); also fix probe.js so viewer_ride_0_30 / viewer_ride_1_45 / viewer_tour_30 are recaptured. Then 28 baseplate stud-grid grass + coast strip + flower rows, 29 sky/haze + morning/golden-hour presets + AgX check + face gloss from base specular (matte ABS remainder -2); 30-34 z07-z11 set pieces, 35 visitors + palms; 36-40 P5; 41-45 P6 (45 NEEDS-YOU L4); 46-49 P7; 50 release. Learned in loop 26: a strong clear coat reads as a pale sky veil at preview scale (keep palette.material coat <= 0.25); the viewer bevel must fade out below a pixel or it aliases into dashes. Keep loop 3's tower colours and scale (owner-approved)."
 }
