@@ -1,3 +1,22 @@
+# Penalties after loop 28 (Evaluator; KEEP at 94, new best)
+
+Loop 28 scored 94 (last_kept 93): site 25, brick 15, visual 23, web 16, code 15. Visual by a separate Evaluator agent
+(state/eval_visual_28.json, pass 2). Closed: coast slab -1 -> 0 (thin uneven beach line, no ocean z-fighting; the wet band
+is too thin to see at any camera). Pass 1 found viewer pale dashes below the horizon and a dark seam across the field at the
+farm track; both fixed before scoring. Flower field: close view now raised rows with soil strips, still a striped rug at cam1
+distance. Ranked for loops 29+:
+
+| rank | category | points lost | issue | fix (one line) | effort | phase |
+|---|---|---|---|---|---|---|
+| 1 | Visual | 2 | Matte ABS remainder: no gloss glint on brick faces (detail_abs), viewer matte | Brick roughness ~0.2-0.3 for sun glints; three.js brick-only specular/envMapIntensity; keep red roof saturation >= 0.85 | S | loop 29 |
+| 2 | Visual | 2 | Terrace wedge web: thin dark riser lines (cam1 (380,230)) | Lift riser colour toward the lawn (as for kerbs), bevel or plant the risers | M | loop 29 rider |
+| 3 | Visual | 1 | Flower field reads as a striped rug at cam1 distance (x400-640 y98-138) | Metre-scale bed height variation, cross paths or darker soil gaps that survive distance | S | P7 |
+| 4 | Visual | 1 | Aquarium is smooth un-bricked massing (detail_aquarium x120-520 y85-290) | Brickify the shell, break up the apron edge | M | P3/P7 |
+| 5 | Visual | 1 | Viewer aliasing on thin lines and coaster track, a few dark dots on the beach edge (viewer_cam1 x370-560 y52-63) | MSAA/SMAA, devicePixelRatio 2 capture, polygonOffset on the beach/ocean seam | S | P5 |
+| 6 | Visual | 1 | Coaster residue (rail cusp, picket supports) | Clamp curve radius, thinner darker supports | S | P3/P7 |
+| 7 | Web | 4 | No hotspot panoramas | Cycles equirect pano per hotspot, swap on card click | L | P6 |
+| - | Eval | 0 | Wet-sand band can't be checked by eye (beach 1-2 px) | Add a detail_coast camera if the coast is touched again | S | - |
+
 # Penalties after loop 27 (Evaluator; KEEP at 93, new best)
 
 Loop 27 scored 93 (last_kept 91): site 25, brick 15, visual 22, web 16, code 15. Visual by a separate Evaluator agent

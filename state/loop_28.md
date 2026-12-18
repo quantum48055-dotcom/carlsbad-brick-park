@@ -25,3 +25,22 @@ Park ground, zones and bricks untouched (raw_height inside the site does not dep
 
 ## Student budget
 <= 25 min.
+
+## Result (Evaluator + decide)
+Score 94 (last_kept 93, new best): site 25, brick 15, visual 23, web 16, code 15. Visual by a separate Evaluator agent
+(state/eval_visual_28.json, pass 2). Gates G1-G4 pass, 0 console errors, ip_hits 0, bricks 9637 (unchanged), floating 0,
+glb 1.72 MB, initial 3.57 MB, 71 draw calls, 323k tris, build 49.9 s.
+Built: build/terrain.py coast_line_x (waterline wobble from layout.water.ocean.beach), dune_lift, ground colour by distance to
+the waterline (wet sand x palette.ground.wet_sand_shade, 33% darker luminance; dry sand to past the dune; ragged edge into the
+grass), coast_nodes (12.5 m x nodes across the coast band), steeper underwater slope 0.25; far ring reuses the surround's edge
+nodes (far_ring.fill_inner) and tucks one cell under the surround, loose hole vertices dropped; surround and far ring
+smooth-shaded. build/flora.py rewritten: beds of 3 raised rows (crest 0.52 m over furrow, foliage-dark furrows), soil strips
+between beds, band edges wander 4.7 m pp; smooth-shaded. New camera detail_field.
+Pass 1 (visual 22): viewer pale dashes below the horizon (shared-edge cracks between surround and far ring) and a dark seam
+across the field (the sunken farm track). Fixed by the tuck-under and dropping the track; pass 2 credits the coast.
+First build had flat-shaded new meshes: GLB 2.83 MB, initial 4.68 MB; smooth shading brought it back to 1.72 / 3.57 MB.
+Acceptance: 1 TRUE (no far-ring cell wider than 50 m inside the surround x range; waterline varies 101 m), 2 TRUE (wet sand 33%
+darker as built; Evaluator +1 for the coast, no new artifacts; the band is too thin to see at preview scale), 3 FALSE (rows,
+soil strips and 4.7 m edge jitter built and seen in detail_field, but the Evaluator gives no credit at cam1 distance),
+4 TRUE (gates, 9637 bricks, 0 floating, 49.9 s, 3.57 MB, 71 draw calls).
+Decision: KEEP (gates pass, score 94 > last_kept 93).
