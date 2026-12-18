@@ -14,6 +14,7 @@ import json
 import math
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -297,6 +298,11 @@ def gate_viewer():
     except subprocess.TimeoutExpired:
         return {"pass": False, "mode": mode, "error": "probe timeout"}
     probe = load_json(os.path.join(OUT, "probe.json"), {})
+    latest = os.path.join(ROOT, "state", "previews", "latest")
+    os.makedirs(latest, exist_ok=True)
+    for shot in probe.get("screenshots", []):   # fixed cams, tour and ride stops: all recaptured every loop
+        if os.path.exists(shot):
+            shutil.copy2(shot, os.path.join(latest, os.path.basename(shot)))
     ok = proc.returncode == 0 and probe.get("metrics", {}) and probe["metrics"].get("ready") and not probe.get("console_errors")
     return {"pass": bool(ok), "mode": mode, "probe": probe, "stderr": proc.stderr[-800:]}
 

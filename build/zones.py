@@ -6,7 +6,7 @@ Functions only."""
 from common import get_collection, hex_to_rgba, link_object
 from materials import vertex_color_material
 from paths import join_objects, resample, ribbon_rows, rows_to_object
-from terrain import height_at, point_in_poly, zone_terraces
+from terrain import _ground_colour, height_at, point_in_poly, zone_terraces
 
 
 def inset_polygon(poly, d):
@@ -49,17 +49,33 @@ def terrace_flatness(data, tz, step=10.0):
     return (max(hs) - min(hs)) if hs else None, len(hs)
 
 
+def kerb_colfun(data):
+    """Kerb colour per vertex. With palette.ground.kerb_shade the kerb is the lawn under it, darkened by that
+    factor (a soft hedge line that follows the lawn feather); otherwise the flat palette.ground.kerb tone."""
+    g = data["palette"].get("ground", {})
+    shade = g.get("kerb_shade")
+    if shade is None:
+        col = hex_to_rgba(data["palette"]["colors"][g.get("kerb", "light_grey")])
+        return lambda x, y, u: col
+    ground = _ground_colour(data, data["layout"]["terrain"]["seed"])
+
+    def colfun(x, y, u):
+        c = ground(x, y, height_at(data, x, y))
+        return (c[0] * shade, c[1] * shade, c[2] * shade, 1.0)
+    return colfun
+
+
 def build_zones(data):
     spec = data["layout"]["terrain"].get("terraces", {})
-    pal = data["palette"]["colors"]
-    mat = vertex_color_material("zone_edging", roughness=0.5, specular=0.4)
+    mat = vertex_color_material("zone_edging", roughness=data["palette"].get("ground", {}).get("kerb_roughness", 0.5),
+                                specular=0.4)
     objs, report = [], []
+    colfun = kerb_colfun(data)
     for tz in zone_terraces(data):
-        col = hex_to_rgba(pal[data["palette"].get("ground", {}).get("kerb", "light_grey")])
         ring = inset_polygon(tz["boundary"], spec.get("edging_inset_m", 1.5))
         samples = resample([list(p) for p in ring], True, 4.0)
         rows = ribbon_rows(data, samples, True, spec.get("edging_width_m", 1.2), spec.get("edging_lift_m", 0.1),
-                           lambda x, y, u: col, across=1)
+                           colfun, across=1)
         objs.append(rows_to_object(f"{tz['id']}_edging", rows, True, mat))
         spread, n = terrace_flatness(data, tz)
         report.append({"id": tz["id"], "level": tz["level"], "flat_spread_m": None if spread is None else round(spread, 4),

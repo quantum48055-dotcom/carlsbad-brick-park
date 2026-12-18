@@ -28,11 +28,14 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
   (`web/assets/view_lut.bin`, `lighting.viewer_lut`) that `web/tonemap.js` applies as three's custom tone
   mapper (falls back to three's AgX without it). `web/studlod.js` is the stud LOD:
   per zone by camera distance (`layout.stud_lod`), stud geometry near, shader stud relief mid, flat far.
+  `massing.py` styles from `palette.massing`: a block can take a paved apron (`layout.massing[].apron_m`, graded flat by a
+  `terrain.pads` entry), a set-back upper tier and a glazed entrance canopy facing its `access` footpath (aquarium, loop 27).
+  Zone kerbs follow the lawn under them, darkened by `palette.ground.kerb_shade`
   `web/shadow.js` casts one sun shadow map scoped to the view focus (`lighting.viewer_shadow`)
   Bricks are ABS plastic from `palette.material` in both renderers: `build/materials.py` `abs_plastic` (Cycles clear
   coat, Bevel-node edge catch-light, AO seam shadow) and `web/abs.js` (MeshPhysicalMaterial clearcoat, edge normal
   bend faded below a pixel, seam darkening), loop 26
-- `eval/` `run_eval.py` (gates G1–G4, IP scan, layout sanity checks, brick metrics, score), `probe.js` (headless viewer probe, LOD state per camera), `colour_match.py` (viewer vs Cycles region colours), `plan.py` (top-down SVG of the layout data)
+- `eval/` `run_eval.py` (gates G1–G4, IP scan, layout sanity checks, brick metrics, score), `probe.js` (headless viewer probe, LOD state per camera; run_eval copies every probe screenshot, tour and ride stops included, to `state/previews/latest`), `colour_match.py` (viewer vs Cycles region colours), `plan.py` (top-down SVG of the layout data)
 - `scripts/gen_layout.py` authors the site schematic into `data/layout.json`, `zones.json`, `splines.json` (seeded; edit and re-run, then the JSON is the source of truth)
 - `scripts/gen_coasters.py` rewrites only `splines.coasters`: four original coaster layouts fitted to their zone wedges (in-zone margin, path and water-ride clearance). The `rides` build step builds them; the viewer's Ride mode (`web/ride.js`) rides any of them with energy-based speed
 - `ref/` research notes; never shipped, excluded from the IP scan
