@@ -34,6 +34,10 @@
     "26": "52a1687",
     "27": "2e6db1a"
   },
-  "lock": null,
+  "lock": {
+    "loop": 28,
+    "set_at": "2026-12-18T06:21:00Z",
+    "by": "thread cmsg_01QG27aSKV6f8bqsS5JTyHuQWpKTkA1FFciXZU7uxCvjE1"
+  },
   "next_hint": "Loop 28 (loop 25 re-plan; owner: 'Go with your plan', loops every 2 h): coast and flower field - beach strip with an uneven edge and darker wet sand instead of the straight tan slab (-1, cam1 x420-640 y50-90), flower field as raised rows with contour jitter and paths instead of the flat striped rug (-1, cam1 x410-630 y100-135); baseplate stud-grid lawn only if cheap. Then 29 sky/haze + morning/golden-hour presets + face gloss from base specular (matte ABS -2, top penalty; keep red roof saturation >= 0.85); terrace risers -2 (lift riser tone toward the lawn as done for kerbs) can ride along; 30-34 z07-z11 set pieces, 35 visitors + palms; 36-40 P5; 41-45 P6 (45 NEEDS-YOU L4); 46-49 P7; 50 release. Learned in loop 27: a terrain pad is the clean way to seat massing on a slope (a flat apron on raw slope became a 6 m plinth); deriving the kerb colour from the lawn under it softens lines without new palette colours. Aquarium could later be brickified (-1). Keep loop 3's tower colours and scale (owner-approved)."
 }
