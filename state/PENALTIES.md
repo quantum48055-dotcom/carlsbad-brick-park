@@ -1,3 +1,22 @@
+# Penalties after loop 27 (Evaluator; KEEP at 93, new best)
+
+Loop 27 scored 93 (last_kept 91): site 25, brick 15, visual 22, web 16, code 15. Visual by a separate Evaluator agent
+(state/eval_visual_27.json). Closed: loose box -2 -> -1 (the aquarium now reads as a site building: graded apron, upper
+tier, entrance canopy, footpath to the spoke; -1 left because it is smooth un-bricked massing in close views); kerbs -1 -> 0
+(soft green lines; gap to lawn -48% cam1, -67% viewer_cam1). Ride and tour viewer shots are recaptured every loop now.
+Ranked for loops 28-29:
+
+| rank | category | points lost | issue | fix (one line) | effort | phase |
+|---|---|---|---|---|---|---|
+| 1 | Visual | 1 | Coast is a straight tan slab (cam1 x420-640 y50-90) | Beach strip with uneven edge, darker wet sand, dune height | S | loop 28 |
+| 2 | Visual | 1 | Flower field reads as a flat striped rug (cam1 x410-630 y100-135) | Raised rows, contour jitter, paths between beds | S | loop 28 |
+| 3 | Visual | 2 | Matte ABS remainder: no gloss glint on brick faces; viewer barely changed | Visible sun highlight from base specular (roughness ~0.2-0.3), brick-only specular lift in the viewer; keep red roof saturation >= 0.85 | S | loop 29 |
+| 4 | Visual | 2 | Terrace wedge web: thin dark riser lines (cam1 (380,230)) | Lift riser colour toward the lawn (as for kerbs), bevel or plant the risers | M | loop 29 rider |
+| 5 | Visual | 1 | Aquarium is smooth un-bricked massing; pale apron slightly tray-like in cam1 | Brickify the shell (courses, roof studs), break up the apron with planting | M | P3/P7 |
+| 6 | Visual | 1 | Viewer aliasing (thin lines, coaster track) | MSAA/SMAA, capture at devicePixelRatio 2 | S | P5 |
+| 7 | Visual | 1 | Coaster residue (rail cusp, picket supports) | Clamp curve radius, thinner darker supports | S | P3/P7 |
+| 8 | Web | 4 | No hotspot panoramas | Cycles equirect pano per hotspot, swap on card click | L | P6 |
+
 # Penalties after loop 26 (Evaluator; KEEP at 91, new best)
 
 Loop 26 scored 91 (last_kept 90): site 25, brick 15, visual 20, web 16, code 15. Visual by a separate Evaluator agent

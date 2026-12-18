@@ -1,11 +1,11 @@
 {
-  "loop": 27,
+  "loop": 28,
   "loop_budget": 50,
   "phase": "P4",
-  "last_kept": 91,
-  "last_kept_commit": "52a1687",
-  "best": 91,
-  "best_commit": "52a1687",
+  "last_kept": 93,
+  "last_kept_commit": "2e6db1a",
+  "best": 93,
+  "best_commit": "2e6db1a",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -31,12 +31,9 @@
     "23": "d9e2ce6",
     "24": "85ae41d",
     "25": "176ac24",
-    "26": "52a1687"
+    "26": "52a1687",
+    "27": "2e6db1a"
   },
-  "lock": {
-    "loop": 27,
-    "set_at": "2026-12-18T04:19:38Z",
-    "by": "thread cmsg_01QG27aSKV6f8bqsS5JTyHuQ1pDweFmmHcg5oXNmnUqRwj"
-  },
-  "next_hint": "Loop 27 (plan from the loop 25 re-plan, owner: 'Go with your plan', loops every 2 h): loose blue/white box on the field (-2, cam1 x212-262 y232-258) sunk or given real massing + softer zone kerbs (-2 wedge web); also fix probe.js so viewer_ride_0_30 / viewer_ride_1_45 / viewer_tour_30 are recaptured. Then 28 baseplate stud-grid grass + coast strip + flower rows, 29 sky/haze + morning/golden-hour presets + AgX check + face gloss from base specular (matte ABS remainder -2); 30-34 z07-z11 set pieces, 35 visitors + palms; 36-40 P5; 41-45 P6 (45 NEEDS-YOU L4); 46-49 P7; 50 release. Learned in loop 26: a strong clear coat reads as a pale sky veil at preview scale (keep palette.material coat <= 0.25); the viewer bevel must fade out below a pixel or it aliases into dashes. Keep loop 3's tower colours and scale (owner-approved)."
+  "lock": null,
+  "next_hint": "Loop 28 (loop 25 re-plan; owner: 'Go with your plan', loops every 2 h): coast and flower field - beach strip with an uneven edge and darker wet sand instead of the straight tan slab (-1, cam1 x420-640 y50-90), flower field as raised rows with contour jitter and paths instead of the flat striped rug (-1, cam1 x410-630 y100-135); baseplate stud-grid lawn only if cheap. Then 29 sky/haze + morning/golden-hour presets + face gloss from base specular (matte ABS -2, top penalty; keep red roof saturation >= 0.85); terrace risers -2 (lift riser tone toward the lawn as done for kerbs) can ride along; 30-34 z07-z11 set pieces, 35 visitors + palms; 36-40 P5; 41-45 P6 (45 NEEDS-YOU L4); 46-49 P7; 50 release. Learned in loop 27: a terrain pad is the clean way to seat massing on a slope (a flat apron on raw slope became a 6 m plinth); deriving the kerb colour from the lawn under it softens lines without new palette colours. Aquarium could later be brickified (-1). Keep loop 3's tower colours and scale (owner-approved)."
 }

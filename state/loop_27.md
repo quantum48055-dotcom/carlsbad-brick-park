@@ -24,3 +24,20 @@ Keep loop 3's tower colours and scale (owner-approved); bricks untouched.
 
 ## Student budget
 <= 25 min.
+
+## Result (Evaluator + decide)
+Score 93 (last_kept 91, new best): site 25, brick 15, visual 22, web 16, code 15. Visual by a separate Evaluator agent
+(state/eval_visual_27.json). Gates G1-G4 pass, 0 console errors, ip_hits 0, bricks 9637 (unchanged), floating 0, glb 1.71 MB,
+initial 3.56 MB, 71 draw calls, 281k tris, build 56.7 s.
+Built: build/massing.py block_building takes an apron (layout.massing[].apron_m; plinth + sand rim), a set-back tier and a
+glazed entrance canopy on posts facing the block's access line (palette.massing.aquarium apron/tier/canopy); aquarium
+recoloured white body, azure glazing, medium-blue roofs. A terrain pad (aquarium_apron) grades the block flat: the first build
+put the apron on the raw slope and made a 6.6 m plinth. New path segment aquarium_walk from the entrance spoke to the apron
+(also emitted by scripts/gen_paths.py). Site wall and hedge clearance include the apron. build/zones.py kerbs take the lawn
+colour under them x palette.ground.kerb_shade 0.82 (roughness 0.85). eval/run_eval.py copies every probe screenshot to
+state/previews/latest. New camera detail_aquarium.
+Acceptance: 1 TRUE (apron and building grounded on 58.03 m, apron 6 m past the footprint, walk ends overlap spoke and apron
+by 1 m), 2 TRUE (Evaluator +1 of 2 for the box, no z-fighting or floaters), 3 TRUE (kerb gap to lawn on changed kerb pixels
+14.6 -> 7.6 cam1 = -48%, viewer_cam1 -67%), 4 TRUE (ride/tour shots rewritten 45-51 s after the eval started, md5 differs from
+best), 5 TRUE (gates, 9637 bricks, 0 floating, 56.7 s, 71 draw calls).
+Decision: KEEP (gates pass, score 93 > last_kept 91).
