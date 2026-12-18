@@ -1,17 +1,75 @@
-"""Flower-field bands on the backdrop hillside (P1, layout.backdrop.flower_bands); palms and coastal
-planting come in P3. Bands run east-west, stacked north over the field, each draped on the built
-surround (upper envelope, terrain.surround_height) with a soil gap between bands. Colours cycle
-through the data list with a seeded mottle. Functions only; deterministic."""
+"""Flower-field beds on the backdrop hillside (layout.backdrop.flower_bands); palms and coastal planting
+come in P3. Bands run east-west, stacked north over the field, draped on the built surround (upper
+envelope, terrain.surround_height). Loop 28: each band is a bed of raised rows (crest over furrow,
+foliage-dark furrows), band edges wander along x with seeded noise, soil strips separate the beds and a
+north-south farm track cuts the field. Colours cycle through the data list with a seeded mottle.
+Functions only; deterministic."""
 import math
 
 from common import get_collection, hex_to_rgba, link_object
 from massing import colored_mesh
 from materials import vertex_color_material
-from terrain import raw_height, surround_height, value_noise
+from terrain import raw_height, smooth_shade, surround_height, value_noise
 
 
 def band_count(spec):
     return int(math.ceil(spec["size"][1] / spec["band_width_m"]))
+
+
+def boundary_y(spec, b, x, seed):
+    """y of the edge between band b-1 and band b at x: shared contour wobble + a smaller per-edge part.
+    The outer edges (b = 0 and b = nb) stay straight so the field keeps its footprint."""
+    oy, sy = spec["origin"][1], spec["size"][1]
+    nb = band_count(spec)
+    y = oy + min(sy, b * spec["band_width_m"])
+    if b <= 0 or b >= nb:
+        return y
+    amp, sc = spec.get("jitter_m", 0.0), spec.get("jitter_scale_m", 110.0)
+    return y + amp * (0.7 * value_noise(x, 11.0, sc, seed + 41) + 0.3 * value_noise(x, 97.0 * b, sc * 0.6, seed + 43))
+
+
+def ridge_profile(spec):
+    """Cross-section of one bed as (fraction across, lift over the band base, tone): furrow, shoulder,
+    crest, shoulder per ridge, closing on a furrow."""
+    n = spec.get("ridges_per_band", 3)
+    lo, hi = spec.get("furrow_lift_m", 0.08), spec.get("crest_lift_m", 0.6)
+    prof = []
+    for r in range(n):
+        for f, lift, tone in ((0.0, lo, "furrow"), (0.18, lo + 0.7 * (hi - lo), "shoulder"),
+                              (0.5, hi, "crest"), (0.82, lo + 0.7 * (hi - lo), "shoulder")):
+            prof.append(((r + f) / n, lift, tone))
+    prof.append((1.0, lo, "furrow"))
+    return prof
+
+
+def x_columns(spec):
+    """Along-row sample x positions, split at the farm track (two runs, track gap left open)."""
+    ox, sx = spec["origin"][0], spec["size"][0]
+    step = spec.get("step_m", 6.0)
+    tr = spec.get("track")
+    runs = [(ox, ox + sx)]
+    if tr:
+        runs = [(ox, tr["x"] - tr["width_m"] * 0.5), (tr["x"] + tr["width_m"] * 0.5, ox + sx)]
+    out = []
+    for a, b in runs:
+        n = max(1, int(round((b - a) / step)))
+        out.append([a + (b - a) * i / n for i in range(n + 1)])
+    return out
+
+
+def _strip(data, verts, faces, cols, xs, y_lo, y_hi, lift, colour_at, across=1):
+    """Quad strip draped on the surround between y_lo(x) and y_hi(x)."""
+    start = len(verts)
+    for j in range(across + 1):
+        for x in xs:
+            y = y_lo(x) + (y_hi(x) - y_lo(x)) * j / across
+            verts.append((x, y, surround_height(data, x, y) + lift))
+            cols.append(colour_at(x, y))
+    nx = len(xs)
+    for j in range(across):
+        for i in range(nx - 1):
+            a = start + j * nx + i
+            faces.append((a, a + 1, a + nx + 1, a + nx))
 
 
 def build_flora(data):
@@ -20,41 +78,72 @@ def build_flora(data):
         return {"objects": [], "count": 0, "tris": 0}
     pal = data["palette"]["colors"]
     seed = data["palette"].get("seed", 1)
-    ox, oy = spec["origin"]
-    sx, sy = spec["size"]
-    bw = spec["band_width_m"]
     gap = spec.get("gap_m", 2.0)
     lift = spec.get("lift_m", 0.25)
-    step = spec.get("step_m", 10.0)
-    across = spec.get("rows", 3)
+    soil_k = spec.get("soil_shade", 0.75)
+    soil = [c * soil_k for c in hex_to_rgba(pal[spec.get("soil_color", "brown")])[:3]]
+    leaf = hex_to_rgba(pal["dark_green"])
     mat = vertex_color_material("flower_bands", roughness=0.8, specular=0.2)
     verts, faces, cols = [], [], []
     nb = band_count(spec)
-    nx = int(round(sx / step))
-    lifts = []
+    prof = ridge_profile(spec)
+    runs = x_columns(spec)
     used = set()
+    lifts, jit = [], []
     for b in range(nb):
         name = spec["colors"][b % len(spec["colors"])]
         used.add(name)
         base = hex_to_rgba(pal[name])
-        y0 = oy + b * bw + gap * 0.5
-        y1 = min(oy + sy, oy + (b + 1) * bw - gap * 0.5)
+        for xs in runs:
+            start = len(verts)
+            for f, dl, tone in prof:
+                for x in xs:
+                    y0 = boundary_y(spec, b, x, seed) + gap * 0.5
+                    y1 = boundary_y(spec, b + 1, x, seed) - gap * 0.5
+                    y = y0 + (y1 - y0) * f
+                    g = surround_height(data, x, y)
+                    verts.append((x, y, g + lift + dl))
+                    lifts.append(g + lift - raw_height(data["layout"]["terrain"], data["layout"], x, y))
+                    k = 0.85 + 0.15 * value_noise(x + 37.0 * b, y, 25.0, seed)
+                    if tone == "crest":
+                        c = [min(1.0, base[i] * k * 1.05) for i in range(3)]
+                    elif tone == "shoulder":
+                        c = [base[i] * k * 0.8 for i in range(3)]
+                    else:  # furrow: foliage and soil between the rows
+                        c = [(leaf[i] * 0.6 + soil[i] * 0.4) * k for i in range(3)]
+                    cols.append((c[0], c[1], c[2], 1.0))
+            nx = len(xs)
+            for j in range(len(prof) - 1):
+                for i in range(nx - 1):
+                    a = start + j * nx + i
+                    faces.append((a, a + 1, a + nx + 1, a + nx))
+    # soil strips between beds and on the outer edges
+    soil_col = lambda x, y: tuple(c * (0.9 + 0.1 * value_noise(x, y, 18.0, seed + 7)) for c in soil) + (1.0,)  # noqa: E731
+    for b in range(nb + 1):
+        for xs in runs:
+            jit.append(max(boundary_y(spec, b, x, seed) for x in xs) - min(boundary_y(spec, b, x, seed) for x in xs))
+            _strip(data, verts, faces, cols, xs,
+                   lambda x, b=b: boundary_y(spec, b, x, seed) - gap * 0.5,
+                   lambda x, b=b: boundary_y(spec, b, x, seed) + gap * 0.5, lift * 0.6, soil_col)
+    tr = spec.get("track")
+    if tr:  # north-south farm track through the middle of the field
+        oy, sy = spec["origin"][1], spec["size"][1]
+        tcol = [c * 0.92 for c in hex_to_rgba(pal[tr.get("color", "tan")])[:3]]
+        ys = [oy - gap + (sy + 2 * gap) * i / 60 for i in range(61)]
         start = len(verts)
-        for j in range(across + 1):
-            y = y0 + (y1 - y0) * j / across
-            for i in range(nx + 1):
-                x = ox + sx * i / nx
-                g = surround_height(data, x, y)
-                verts.append((x, y, g + lift))
-                lifts.append(g + lift - raw_height(data["layout"]["terrain"], data["layout"], x, y))
-                k = 0.85 + 0.15 * value_noise(x + 37.0 * b, y, 25.0, seed)
-                cols.append((base[0] * k, base[1] * k, base[2] * k, 1.0))
-        for j in range(across):
-            for i in range(nx):
-                a = start + j * (nx + 1) + i
-                faces.append((a, a + 1, a + nx + 2, a + nx + 1))
+        hw = tr["width_m"] * 0.5 + 0.3
+        for y in ys:
+            for x in (tr["x"] - hw, tr["x"] + hw):
+                verts.append((x, y, surround_height(data, x, y) + lift * 0.6))
+                cols.append((tcol[0], tcol[1], tcol[2], 1.0))
+        for i in range(len(ys) - 1):
+            a = start + 2 * i
+            faces.append((a, a + 1, a + 3, a + 2))
     obj = colored_mesh("flower_bands", verts, faces, cols, mat)
+    smooth_shade(obj)  # rounded rows; shared vertices keep the GLB small
     link_object(obj, get_collection("flora"))
     return {"objects": [obj.name], "count": nb, "tris": 2 * len(faces),
             "colors_used": sorted(used), "all_colors": len(used) == len(set(spec["colors"])),
-            "lift_over_ground_m": lift, "lift_vs_raw_min": round(min(lifts), 3), "lift_vs_raw_max": round(max(lifts), 3)}
+            "lift_over_ground_m": lift, "lift_vs_raw_min": round(min(lifts), 3), "lift_vs_raw_max": round(max(lifts), 3),
+            "crest_over_furrow_m": round(spec.get("crest_lift_m", 0.6) - spec.get("furrow_lift_m", 0.08), 3),
+            "edge_jitter_pp_m": round(max(jit), 2), "verts": len(verts)}

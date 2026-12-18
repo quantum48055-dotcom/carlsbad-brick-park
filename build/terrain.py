@@ -51,16 +51,43 @@ def point_in_poly(x, y, poly):
     return inside
 
 
+def coast_line_x(layout, y):
+    """Waterline x at y: ocean.edge_x plus a seeded wobble (ocean.beach.wobble_m / wobble_scale_m), so the
+    coast is not a ruler line. Inside the site the coast is >1.5 km away, so park ground never depends on it."""
+    ocean = layout["water"]["ocean"]
+    b = ocean.get("beach") or {}
+    amp = b.get("wobble_m", 0.0)
+    if amp <= 0.0:
+        return ocean["edge_x"]
+    return ocean["edge_x"] + amp * value_noise(5003.0, y, b.get("wobble_scale_m", 450.0), b.get("seed", 31))
+
+
+def dune_lift(layout, x, y, coast_x):
+    """Low dune ridge parallel to the waterline (ocean.beach.dune_*), its height varying along the coast."""
+    b = layout["water"]["ocean"].get("beach") or {}
+    h = b.get("dune_h_m", 0.0)
+    if h <= 0.0:
+        return 0.0
+    d = x - coast_x - b.get("dune_offset_m", 85.0)
+    w = b.get("dune_width_m", 28.0)
+    if abs(d) > 4.0 * w:
+        return 0.0
+    k = 0.75 + 0.25 * value_noise(7001.0, y, 220.0, b.get("seed", 31) + 3)
+    return h * k * math.exp(-(d / w) ** 2)
+
+
 def raw_height(t, layout, x, y):
-    """Ramp (west→east, continued down to sea level at the coast) + hills + noise."""
+    """Ramp (west→east, continued down to sea level at the coast) + dunes + hills + noise."""
     half_x = layout["extent_m"]["half_x"]
-    coast_x = layout["water"]["ocean"]["edge_x"]
+    coast_x = coast_line_x(layout, y) if x < -half_x else layout["water"]["ocean"]["edge_x"]
     if x >= -half_x:
         h = t["west_z"] + (t["east_z"] - t["west_z"]) * min(1.0, (x + half_x) / (2.0 * half_x))
         h += max(0.0, x - half_x) * t.get("east_rise", 0.02)
     else:
         k = max(0.0, (x - coast_x) / (-half_x - coast_x))
-        h = t["west_z"] * (1.0 - (1.0 - min(1.0, k)) ** 2) if x >= coast_x else (x - coast_x) * 0.05
+        h = t["west_z"] * (1.0 - (1.0 - min(1.0, k)) ** 2) if x >= coast_x else \
+            (x - coast_x) * (layout["water"]["ocean"].get("beach") or {}).get("underwater_slope", 0.05)
+        h += dune_lift(layout, x, y, coast_x)
     coast_fade = _smooth(max(0.0, min(1.0, (x - coast_x) / 400.0)))
     for hill in t["hills"]:
         d2 = (x - hill["centre"][0]) ** 2 + (y - hill["centre"][1]) ** 2
@@ -190,6 +217,11 @@ def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None, cut=None):
     faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i)
              for j in range(ny - 1) for i in range(nx - 1)
              if not (cut and cut(0.5 * (xs[i] + xs[i + 1]), 0.5 * (ys[j] + ys[j + 1])))]
+    if cut:  # drop the vertices no face uses (the hole), so the mesh carries only the ring
+        used = sorted({v for f in faces for v in f})
+        remap = {v: k for k, v in enumerate(used)}
+        verts, cols = [verts[v] for v in used], [cols[v] for v in used]
+        faces = [tuple(remap[v] for v in f) for f in faces]
     if skirt > 0.0:
         ring = ([(i, 0) for i in range(nx)] + [(nx - 1, j) for j in range(1, ny)] +
                 [(i, ny - 1) for i in range(nx - 2, -1, -1)] + [(0, j) for j in range(ny - 2, 0, -1)])
@@ -213,6 +245,22 @@ def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None, cut=None):
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     return obj
+
+
+def coast_nodes(layout, xs):
+    """Add x nodes every ocean.beach.cell_m across the band the waterline, wet sand and dune wobble through,
+    so the beach is resolved (the 50 m surround grid would blur it into one cell)."""
+    b = layout["water"]["ocean"].get("beach") or {}
+    cell = b.get("cell_m")
+    if not cell:
+        return xs
+    e = layout["water"]["ocean"]["edge_x"]
+    lo = e - b.get("wobble_m", 0.0) - 120.0
+    hi = e + b.get("wobble_m", 0.0) + b.get("dune_offset_m", 85.0) + b.get("dry_past_dune_m", 35.0) + \
+        b.get("grass_blend_m", 60.0) + 60.0
+    lo, hi = max(lo, xs[0]), min(hi, xs[-1])
+    n = int(math.ceil((hi - lo) / cell))
+    return sorted(set(xs) | {round(lo + (hi - lo) * i / n, 3) for i in range(n + 1)})
 
 
 def _outward_nodes(lo, hi, far_lo, far_hi, first, growth):
@@ -285,6 +333,11 @@ def _ground_colour(data, seed):
     patch = data["layout"]["terrain"].get("lawn", {}).get("patch", 0.35)
     coast_x = data["layout"]["water"]["ocean"]["edge_x"]
     lagoon = data["layout"]["water"].get("lagoon")
+    beach = data["layout"]["water"]["ocean"].get("beach") or {}
+    wet = g.get("wet_sand_shade", [0.7, 0.66, 0.6])
+    wet_m, wet_blend = beach.get("wet_m", 26.0), beach.get("wet_blend_m", 10.0)
+    dry_end = beach.get("dune_offset_m", 85.0) + beach.get("dry_past_dune_m", 35.0)
+    grass_blend = beach.get("grass_blend_m", 60.0)
 
     def colour(x, y, z):
         n = 0.5 + 0.5 * value_noise(x + 913.0, y - 377.0, 140.0, seed)
@@ -296,9 +349,15 @@ def _ground_colour(data, seed):
             c = [c[i] + (lawn[i] - c[i]) * m * w for i in range(3)]
         if lagoon and point_in_poly(x, y, lagoon["outline"]):
             c = [shore[i] * 0.8 for i in range(3)]
-        if x < coast_x + 140.0:
-            s = _smooth(max(0.0, min(1.0, (coast_x + 140.0 - x) / 120.0)))
-            c = [c[i] + (shore[i] - c[i]) * s for i in range(3)]
+        if x < coast_x + 400.0:  # beach: wet sand at the water, dry sand over the dune, ragged edge into the grass
+            cx = coast_line_x(data["layout"], y)
+            d = x - cx + beach.get("edge_jitter_m", 0.0) * value_noise(x + 3001.0, y, 70.0, seed + 13)
+            s = _smooth(max(0.0, min(1.0, (dry_end + grass_blend - d) / grass_blend)))
+            sand = shore
+            if d < wet_m + wet_blend:
+                w = _smooth(max(0.0, min(1.0, (wet_m + wet_blend - d) / wet_blend)))
+                sand = [shore[i] + (shore[i] * wet[i] - shore[i]) * w for i in range(3)]
+            c = [c[i] + (sand[i] - c[i]) * s for i in range(3)]
         return (c[0], c[1], c[2], 1.0)
     return colour
 
@@ -323,10 +382,12 @@ def build_terrain(data):
 
     s = t["surround"]
     sx = [s["min_x"] + s["cell_m"] * i for i in range(int((s["max_x"] - s["min_x"]) / s["cell_m"]) + 1)]
+    sx = coast_nodes(layout, sx)
     sy = [s["min_y"] + s["cell_m"] * j for j in range(int((s["max_y"] - s["min_y"]) / s["cell_m"]) + 1)]
     hide = lambda x, y: -hx < x < hx and -hy < y < hy  # noqa: E731
     sur = _grid_mesh("surround_terrain", sx, sy, lambda x, y: raw_height(t, layout, x, y), colour, hide=hide)
     sur.data.materials.append(mat)
+    smooth_shade(sur)  # shared vertices in the GLB (flat faces split every vertex) and no facet stripes on the beach
     link_object(sur, coll)
 
     objs = [tile, sur]
@@ -334,9 +395,17 @@ def build_terrain(data):
     if far:  # coarse inland/coastal ring out to the horizon so no camera sees past the ground
         fx = _outward_nodes(s["min_x"], s["max_x"], far["min_x"], far["max_x"], far["first_cell_m"], far["growth"])
         fy = _outward_nodes(s["min_y"], s["max_y"], far["min_y"], far["max_y"], far["first_cell_m"], far["growth"])
-        inner = lambda x, y: s["min_x"] < x < s["max_x"] and s["min_y"] < y < s["max_y"]  # noqa: E731
-        ring = _grid_mesh("far_terrain", fx, fy, lambda x, y: raw_height(t, layout, x, y), colour, cut=inner)
+        if far.get("fill_inner", False):  # reuse the surround's own edge nodes between its corners: no 4 km cells
+            fx = sorted(set(fx) | {round(v, 3) for v in sx})  # north/south of it and no T-junction cracks on the
+            fy = sorted(set(fy) | {round(v, 3) for v in sy})  # shared edge
+        ov = s["cell_m"] if far.get("fill_inner", False) else 0.0  # one surround cell of overlap, tucked under it,
+        inner = lambda x, y: s["min_x"] + ov < x < s["max_x"] - ov and s["min_y"] + ov < y < s["max_y"] - ov  # noqa: E731
+        under = lambda x, y: s["min_x"] < x < s["max_x"] and s["min_y"] < y < s["max_y"]  # noqa: E731
+        # so the viewer's per-mesh quantization can never open a sky crack on the shared edge
+        ring = _grid_mesh("far_terrain", fx, fy, lambda x, y: raw_height(t, layout, x, y) - (4.0 if ov and under(x, y) else 0.0),
+                          colour, cut=inner)
         ring.data.materials.append(mat)
+        smooth_shade(ring)
         link_object(ring, coll)
         objs.append(ring)
     tris = sum(2 * (len(o.data.polygons)) for o in objs)
@@ -393,7 +462,8 @@ def build_water(data):
 
 def surround_height(data, x, y):
     """Upper envelope of the built surround mesh at (x, y): raw field at the 50 m grid nodes, max of
-    both quad triangulations (the exporter may pick either diagonal), never below the raw field."""
+    both quad triangulations (the exporter may pick either diagonal), never below the raw field.
+    Valid away from the coast band (coast_nodes refines x there)."""
     layout = data["layout"]
     t = layout["terrain"]
     s = t["surround"]

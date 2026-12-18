@@ -57,7 +57,8 @@
   "lawn_mix": 0.22,
   "kerb": "dark_green",
   "kerb_shade": 0.82,
-  "kerb_roughness": 0.85
+  "kerb_roughness": 0.85,
+  "wet_sand_shade": [0.7, 0.66, 0.6]
  },
  "water": {
   "ocean": "blue",

@@ -12,7 +12,8 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
 - `data/` shared JSON (layout, zones, splines, lighting, palette) read by Blender and the viewer
 - `build/` headless Blender generator (`build_scene.py` + one module per layer), functions only.
   `terrain.py`: procedural hillside from `layout.terrain` (ramp, hills, seeded noise, graded pads,
-  lagoon basin) + coarse surround falling to the Pacific plane. `brickify.py`: voxel form → 2-cell
+  lagoon basin) + coarse surround falling to the Pacific plane over a beach (`layout.water.ocean.beach`: wobbling
+  waterline, low dune, wet and dry sand; loop 28). `flora.py`: flower-field beds as raised rows with soil strips. `brickify.py`: voxel form → 2-cell
   hollow shell → greedy pack (2×4 … 1×1, running bond chosen per layer) → seeded colour jitter →
   stud-overlap structure check; reports bricks, floating_bricks and the aligned-seam ratio. Support
   repacks reuse each unchanged layer's packing (memo), so the support pass only redoes the layers it touched
