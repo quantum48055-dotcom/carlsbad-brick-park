@@ -23,6 +23,9 @@ def parse_args():
     ap.add_argument("--outdir", default=os.path.join(ROOT, "state", "previews", "latest"))
     ap.add_argument("--samples", type=int, default=16)
     ap.add_argument("--time-limit", type=float, default=120.0)
+    ap.add_argument("--preset", default=None, help="lighting preset (default: lighting.default)")
+    ap.add_argument("--cams", default=None, help="comma-separated camera ids (default: all)")
+    ap.add_argument("--prefix", default="", help="file name prefix, e.g. gh_")
     return ap.parse_args(argv)
 
 
@@ -79,16 +82,25 @@ def setup_world_sky(world, sky):
     bg.inputs["Strength"].default_value = sky["strength"]
 
 
-def setup_sky_and_sun(scene, lighting):
-    preset = lighting["presets"][lighting["default"]]
+def preset_sky(lighting, preset):
+    """lighting.sky with the preset's own sky colours on top (loop 29; web/main.js does the same)."""
+    sky = dict(lighting["sky"])
+    sky.update(preset.get("sky", {}))
+    return sky
+
+
+def setup_sky_and_sun(scene, lighting, preset_name=None):
+    preset = lighting["presets"][preset_name or lighting["default"]]
     world = scene.world or bpy.data.worlds.new("world")
     scene.world = world
-    setup_world_sky(world, lighting["sky"])
+    setup_world_sky(world, preset_sky(lighting, preset))
     scene.view_settings.exposure = lighting.get("exposure", 0.0)
     sun_data = bpy.data.lights.new("sun", type="SUN")
     sun_data.energy = preset["sun_strength"]
     h = preset["sun_color"].lstrip("#")
     sun_data.color = tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    if "sun_angle_deg" in preset:                         # sun disc size: soft shadow edge, glint size on studs
+        sun_data.angle = math.radians(preset["sun_angle_deg"])
     sun = bpy.data.objects.new("sun", sun_data)
     scene.collection.objects.link(sun)
     el = math.radians(preset["sun_elevation_deg"])
@@ -114,13 +126,16 @@ def render_previews(args):
     bpy.ops.wm.open_mainfile(filepath=args.blend)
     scene = bpy.context.scene
     setup_cycles(scene, args.samples, args.time_limit)
-    setup_sky_and_sun(scene, load_json("lighting.json"))
+    setup_sky_and_sun(scene, load_json("lighting.json"), args.preset)
     os.makedirs(args.outdir, exist_ok=True)
     written = []
     layout = load_json("layout.json")
+    only = set(args.cams.split(",")) if args.cams else None
     for spec in layout["preview_cameras"] + layout.get("detail_cameras", []):
+        if only is not None and spec["id"] not in only:
+            continue
         scene.camera = make_camera(scene, spec)
-        scene.render.filepath = os.path.join(args.outdir, f"{spec['id']}.png")
+        scene.render.filepath = os.path.join(args.outdir, f"{args.prefix}{spec['id']}.png")
         bpy.ops.render.render(write_still=True)
         written.append(scene.render.filepath)
     print("[preview] wrote " + ", ".join(written))

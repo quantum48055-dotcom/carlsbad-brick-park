@@ -26,6 +26,12 @@ run_bpy() {  # run a bpy script with either a Blender binary or the pip module
     --quantize-position 16 --quantize-normal 8 --quantize-color 16 --quantize-texcoord 12 || exit 12
   if [ "${1:-}" != "--no-previews" ]; then
     echo "== previews"; run_bpy render/preview.py --blend out/park.blend --outdir state/previews/latest || exit 13
+    # extra lighting presets (lighting.preview_presets): a few cameras each, file names prefixed (loop 29)
+    python3 -c "import json;[print(n, p['prefix'], ','.join(p['cams'])) for n, p in json.load(open('data/lighting.json')).get('preview_presets', {}).items() if isinstance(p, dict)]" |
+    while read -r name prefix cams; do
+      echo "== previews ($name)"
+      run_bpy render/preview.py --blend out/park.blend --outdir state/previews/latest --preset "$name" --prefix "$prefix" --cams "$cams" || exit 13
+    done || exit 13
   fi
   echo "== build.sh ok"
 } 2>&1 | tee -a out/build.log

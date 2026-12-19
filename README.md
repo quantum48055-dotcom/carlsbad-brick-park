@@ -20,9 +20,12 @@ Site layout: a coarse hand-placed schematic (`schematic_v1`); no OpenStreetMap d
   Forms are data (`layout.brick_forms`): cylinder/frustum (optional `centre_m` offset), ellipsoid (optional `z_min_m` clip), box, gable and diamond parts (upright rhombus slab, optional `roll_deg` tilt about `pivot_m`).
   `lean_support: true` (lemon trees) prefers layer packings that ground every brick and caps exterior corbel
   columns at 2 cells, then steps the support inward, so overhanging canopies get no stilts (`corbel_max_run`).
-- `render/` CPU previews, panoramas, cinematic
+- `render/` CPU previews, panoramas, cinematic. `preview.py --preset golden_hour --cams cam1 --prefix gh_` renders one
+  lighting preset (sky colours and sun disc size per preset in `lighting.presets`); `scripts/build.sh` renders the
+  `lighting.preview_presets` stills after the default ones
 - `web/` three.js viewer (three r170 vendored, pinned via import map); sky gradient, ambient light
-  and exposure come from `data/lighting.json`, same as the Cycles previews. The ambient is image-based
+  and exposure come from `data/lighting.json`, same as the Cycles previews. `?tod=golden_hour` (or the Golden hour
+  button) switches the lighting preset. The ambient is image-based
   (`viewer_ambient: environment`): the Cycles sky gradient above the horizon and the lawn bounce below,
   prefiltered, so bricks get the sky's diffuse light and its glossy reflection. The display transform is
   Blender's own: `scripts/gen_view_lut.py` samples Blender's view transform into a 33³ LUT

@@ -638,6 +638,14 @@ def _stud_mesh(pitch, height, spec):
     faces.append(tuple(segs + k for k in range(segs)))
     me = bpy.data.meshes.new("brick_stud")
     me.from_pydata(verts, [], faces)
+    # Loop 29: round wall (smooth), sharp cap edge, so the rim can catch the sun as a glint.
+    for poly in me.polygons:
+        poly.use_smooth = len(poly.vertices) == 4
+    if hasattr(me, "set_sharp_from_angle"):              # Blender 4.1+
+        me.set_sharp_from_angle(angle=math.radians(45.0))
+    elif hasattr(me, "use_auto_smooth"):                 # Blender <= 4.0
+        me.use_auto_smooth = True
+        me.auto_smooth_angle = math.radians(45.0)
     me.update()
     return me
 

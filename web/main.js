@@ -32,6 +32,33 @@ function makeRenderer(container) {
   return renderer;
 }
 
+// Time of day (loop 29): ?tod=<preset> picks a lighting.json preset (default lighting.default); the preset's own sky
+// colours override lighting.sky, as render/preview.py preset_sky does. The toggle button reloads with the other preset.
+function activeLighting(data) {
+  const want = new URLSearchParams(location.search).get('tod');
+  const name = want && data.presets[want] ? want : data.default;
+  const preset = data.presets[name];
+  return { ...data, default: name, sky: { ...data.sky, ...(preset.sky ?? {}) } };
+}
+
+function addTimeToggle(lighting) {
+  const modes = document.getElementById('modes');
+  if (!modes) return;
+  const names = Object.keys(lighting.presets);
+  const next = names[(names.indexOf(lighting.default) + 1) % names.length];
+  const label = (n) => n.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  const btn = document.createElement('button');
+  btn.id = 'tod';
+  btn.textContent = label(next);
+  btn.title = `Lighting: ${label(lighting.default)}. Switch to ${label(next)}`;
+  btn.addEventListener('click', () => {
+    const u = new URL(location.href);
+    u.searchParams.set('tod', next);
+    location.href = u.toString();
+  });
+  modes.appendChild(btn);
+}
+
 function addLights(scene, lighting, palette) {
   const preset = lighting.presets[lighting.default];
   const el = THREE.MathUtils.degToRad(preset.sun_elevation_deg);
@@ -185,8 +212,9 @@ function cameraSetter(camera, controls, specs, beforeSet = () => {}) {
 async function main() {
   const config = await loadJSON('config.json');
   const base = config.data_base;
-  const [layout, lighting, palette, zonesData, splines] = await Promise.all(
+  const [layout, lightingData, palette, zonesData, splines] = await Promise.all(
     ['layout.json', 'lighting.json', 'palette.json', 'zones.json', 'splines.json'].map((f) => loadJSON(base + f)));
+  const lighting = activeLighting(lightingData);
   const zones = zonesData.zones || [];
   const railData = await loadJSON(base + 'ride_rails.json').catch(() => null);  // optional build output
 
@@ -197,6 +225,7 @@ async function main() {
   const viewLut = await useViewLut(renderer, lighting.viewer_lut);   // Blender's display transform (before any shader compiles)
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
+  addTimeToggle(lighting);
   const { sun, ground: envGround } = addLights(scene, lighting, palette);
   if (envGround) scene.environment = skyEnvironment(renderer, lighting.sky, envGround);
   const sky = addSky(scene, lighting.sky);
