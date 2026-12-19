@@ -24,3 +24,19 @@ Morning previews (the scored cameras) keep the same sun position, colour and str
 
 ## Student budget
 <= 20 min (loop started late in the hour after a fresh bootstrap).
+
+## Result (Evaluator + decide)
+Score 95 (last_kept 94, new best): site 25, brick 15, visual 24, web 16, code 15. Visual by a separate Evaluator agent
+(state/eval_visual_29.json). Gates G1-G4 pass, 0 console errors (golden-hour viewer page included), ip_hits 0, bricks 9637,
+floating 0, glb 1.72 MB, initial 3.57 MB, 71 draw calls, 323k tris, build 48.4 s.
+Built: build/brickify.py stud mesh smooth-shaded walls with a sharp cap edge (set_sharp_from_angle 45 deg, guarded for <= 4.0);
+data/lighting.json presets.*.sun_angle_deg (2 deg) and presets.golden_hour.sky colours, lighting.preview_presets;
+render/preview.py --preset/--cams/--prefix with preset_sky; scripts/build.sh renders gh_cam1, gh_detail_abs, gh_detail_citrus;
+web/main.js activeLighting (?tod=) + Morning / Golden hour button; eval/probe.js captures viewer_gh_* on a second page.
+Evaluator: matte ABS -2 -> -1 (gh_detail_citrus stud tops show real white glints, crown contrast p97/median 3.57 vs 1.86;
+viewer studs now round). Flat faces still never glint; scored morning cameras unchanged (cam1-3 0.00%). Watch: viewer golden-hour
+red roof blue channel clipped on 57% of red pixels; gh_cam1 dusky grey-green rather than golden.
+Acceptance: 1 TRUE (smooth wall, sharp cap; 9637 bricks, 0 floating), 2 FALSE (no rim glint in morning detail_abs: the sun is
+behind the camera and the rim never beats the cap), 3 TRUE (6 golden-hour shots, 0 console errors, part of matte credited),
+4 TRUE (gates, 48.4 s, 3.57 MB, 71 calls).
+Decision: KEEP (gates pass, score 95 > last_kept 94).

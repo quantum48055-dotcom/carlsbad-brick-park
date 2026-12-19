@@ -1,3 +1,20 @@
+# Penalties after loop 29 (Evaluator; KEEP at 95, new best)
+
+Loop 29 scored 95 (last_kept 94): site 25, brick 15, visual 24, web 16, code 15. Visual by a separate Evaluator agent
+(state/eval_visual_29.json). Closed in part: matte ABS -2 -> -1 (golden-hour stills show stud glints; viewer studs round).
+Ranked for loops 30+:
+
+| rank | category | points lost | issue | fix (one line) | effort | phase |
+|---|---|---|---|---|---|---|
+| 1 | Visual | 2 | Terrace wedge web: thin dark riser lines (cam1 (380,230)) | Lift riser colour toward the lawn (as for kerbs), bevel or plant the risers | M | P7 or a set-piece loop rider |
+| 2 | Visual | 1 | Matte remainder: flat faces never glint; morning cameras have the sun behind them (detail_abs) | Lower roughness (~0.15) on the stud cap bevel only, or a weak camera-side fill for detail cameras | S | P7 |
+| 3 | Visual | 1 | Flower field reads as a striped rug at cam1 distance (x400-640 y98-138) | Metre-scale bed height variation, cross paths or darker soil gaps that survive distance | S | P7 |
+| 4 | Visual | 1 | Aquarium is smooth un-bricked massing | Brickify the shell, break up the apron edge | M | P3/P7 |
+| 5 | Visual | 1 | Viewer aliasing on thin lines, coaster track, beach-edge dots | MSAA/SMAA, devicePixelRatio 2 capture, polygonOffset on the beach seam | S | P5 |
+| 6 | Visual | 1 | Coaster residue (rail cusp, picket supports) | Clamp curve radius, thinner darker supports | S | P3/P7 |
+| 7 | Web | 4 | No hotspot panoramas | Cycles equirect pano per hotspot, swap on card click | L | P6 |
+| - | Visual | 0 | Golden hour: viewer red roof blue channel clipped on 57% of red pixels; gh_cam1 dusky grey-green, not golden | Warmer sun/horizon, slightly lower sun strength in the viewer preset | S | watch |
+
 # Penalties after loop 28 (Evaluator; KEEP at 94, new best)
 
 Loop 28 scored 94 (last_kept 93): site 25, brick 15, visual 23, web 16, code 15. Visual by a separate Evaluator agent
