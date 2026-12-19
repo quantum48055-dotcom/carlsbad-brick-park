@@ -35,6 +35,10 @@
     "27": "2e6db1a",
     "28": "de7ae18"
   },
-  "lock": null,
+  "lock": {
+    "loop": 29,
+    "set_at": "2026-12-19T02:19:43Z",
+    "by": "thread cmsg_01QG27aSKV6f8bqsS5JTyHuQ2VNnLVTjL2gY7J6DvpSFRi"
+  },
   "next_hint": "Loop 29 (loop 25 re-plan; owner: 'Go with your plan', loops every 2 h): sky/haze + morning/golden-hour presets + face gloss from base specular (matte ABS -2, top penalty: brick roughness ~0.2-0.3 for sun glints, three.js brick-only specular/envMapIntensity; keep red roof saturation >= 0.85); terrace risers -2 (lift riser tone toward the lawn as done for kerbs) can ride along. Then 30-34 z07-z11 set pieces, 35 visitors + palms; 36-40 P5; 41-45 P6 (45 NEEDS-YOU L4); 46-49 P7 (flower field at distance -1: metre-scale bed height + cross paths; aquarium bricks -1); 50 release. Learned in loop 28: flat-shaded generated meshes split every vertex in the GLB (+1.1 MB initial load) - smooth-shade terrain-like meshes; two meshes sharing an edge crack in the viewer after per-mesh quantization unless one tucks under the other; a sunken farm track reads as a dark seam. Keep loop 3's tower colours and scale (owner-approved)."
 }
