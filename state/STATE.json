@@ -36,6 +36,9 @@
     "28": "de7ae18",
     "29": "4e7d62f"
   },
-  "lock": null,
+  "lock": {
+    "loop": 30,
+    "started": "2026-12-19T04:19:37Z"
+  },
   "next_hint": "Loop 30 (loop 25 re-plan; owner: 'Go with your plan', loops every 2 h): P3 set piece for z07 (one original piece per remaining zone, 30-34 z07-z11), then 35 visitors + palms; 36-40 P5 (viewer aliasing -1: MSAA/SMAA + dpr 2 capture); 41-45 P6 (45 NEEDS-YOU L4); 46-49 P7 (terrace risers -2, matte remainder -1: lower roughness on stud cap bevel or camera-side fill for detail cams, flower field at distance -1, aquarium bricks -1); 50 release. Learned in loop 29: under the morning sun (az 110, behind every preview camera) flat faces cannot glint and stud rims never beat the lit cap; golden hour (lighting.preview_presets, gh_ stills, viewer ?tod=golden_hour) is where glints show; a world sun-glow lobe washes out the park (rejected). Watch golden-hour viewer red roofs (blue channel clipped) and gh_cam1 reading dusky grey-green. Keep loop 3's tower colours and scale (owner-approved)."
 }
