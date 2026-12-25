@@ -46,6 +46,9 @@
     "38": "0e408c5",
     "39": "90d642b"
   },
-  "lock": null,
+  "lock": {
+    "loop": 40,
+    "started": "2026-12-25T21:00:11Z"
+  },
   "next_hint": "Loop 40: phone tier <= 400 k triangles, still average paced by the GPU, credit line; report at 40."
 }
