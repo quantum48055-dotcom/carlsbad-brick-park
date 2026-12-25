@@ -39,6 +39,9 @@
     "31": "1f19595",
     "32": "305e373"
   },
-  "lock": null,
+  "lock": {
+    "loop": 33,
+    "started": "2026-12-25T14:35:39Z"
+  },
   "next_hint": "Loop 33: z10 Windmill Polder set piece (two gallery windmills, canal with bridge, tulip rows, giant wooden shoe). Then 34 z11, 35 visitors + palms."
 }
