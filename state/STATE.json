@@ -1,11 +1,11 @@
 {
-  "loop": 33,
+  "loop": 34,
   "loop_budget": 50,
   "phase": "P3",
   "last_kept": 95,
-  "last_kept_commit": "305e373",
+  "last_kept_commit": "e6b20bf",
   "best": 95,
-  "best_commit": "305e373",
+  "best_commit": "e6b20bf",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -37,11 +37,9 @@
     "29": "4e7d62f",
     "30": "f3bad9d",
     "31": "1f19595",
-    "32": "305e373"
+    "32": "305e373",
+    "33": "e6b20bf"
   },
-  "lock": {
-    "loop": 33,
-    "started": "2026-12-25T14:35:39Z"
-  },
-  "next_hint": "Loop 33: z10 Windmill Polder set piece (two gallery windmills, canal with bridge, tulip rows, giant wooden shoe). Then 34 z11, 35 visitors + palms."
+  "lock": null,
+  "next_hint": "Loop 34: z11 Frost Hollow set piece (snowman, igloo, ice spires, festive fir, cabins, rink). Then 35 visitors + palms."
 }
