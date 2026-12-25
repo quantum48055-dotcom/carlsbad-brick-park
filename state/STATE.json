@@ -42,6 +42,9 @@
     "34": "d05c064",
     "35": "5d7363e"
   },
-  "lock": null,
+  "lock": {
+    "loop": 36,
+    "started": "2026-12-25T19:05:49Z"
+  },
   "next_hint": "Loop 36: tour/ride polish (short palms along the tour, no plant or lamp cut by a camera, friction, speed readout). Then 37 hotspot cards + in-place time of day, 38 thin lines/aliasing, 39 zone lazy-load + loader, 40 mobile budget + credits."
 }
