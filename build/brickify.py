@@ -18,7 +18,7 @@ SHAPES_EVEN = [(4, 2), (2, 4), (2, 2), (4, 1), (1, 4), (2, 1), (1, 2), (1, 1)]
 SHAPES_ODD = [(2, 4), (4, 2), (2, 2), (1, 4), (4, 1), (1, 2), (2, 1), (1, 1)]
 KEY_BRICK_WEIGHT = 0.25
 BOND_WEIGHTS = (1.0, 2.0, 4.0, 8.0)
-REACH = 1                  # presupport: studs a hanging cell may sit from a supported one
+REACH = 1                  # presupport: studs a hanging cell may sit from a supported one (form key reach)
 SEEDED_VARIANTS = 16       # extra seeded shape-priority variants per layer for wide packs  # wide packs (mesh forms): a stacked seam costs as much as two extra bricks
 NEIGH6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 
@@ -588,7 +588,7 @@ def _corbel_colour(c, cells, fallback):
     return max(sorted(set(near)), key=near.count) if near else fallback
 
 
-def _reaches_support(cells, c, span=REACH):
+def _reaches_support(cells, c, span):
     """True when a straight one-stud-wide brick of the cell's colour can cover c and a cell that has
     something under it."""
     x, y, z = c
@@ -605,7 +605,7 @@ def _reaches_support(cells, c, span=REACH):
     return False
 
 
-def _inner_ledge(cells, solid, c, span=REACH):
+def _inner_ledge(cells, solid, c, span):
     """Support for a cell over the hollow inside of a shell: a cell under it when the layer below has
     something within a brick's reach (in that neighbour's colour, so one brick covers both), else a ledge
     that steps span studs toward the nearest shell cell of the layer below. The caller's top-down pass
@@ -638,7 +638,7 @@ def _inner_ledge(cells, solid, c, span=REACH):
         cells.setdefault(under, col)
 
 
-def presupport(shell, solid, max_corbel_run=2):
+def presupport(shell, solid, max_corbel_run=2, reach=REACH):
     """One top-down pass (form key presupport, loop 30) that gives every cell a brick-length route to
     support before packing: a cell of the solid underneath where there is one (the shell only thickens
     inward), else a corbel that hangs at most max_corbel_run cells and then steps toward the form's ground
@@ -651,12 +651,12 @@ def presupport(shell, solid, max_corbel_run=2):
         todo = sorted((c for c in cells if c[2] == z and (c[0], c[1], z - 1) not in cells),
                       key=lambda c: (abs(c[0] - ax) + abs(c[1] - ay), c))
         for c in todo:
-            if _reaches_support(cells, c):
+            if _reaches_support(cells, c, reach):
                 continue
             x, y = c[0], c[1]
             below = (x, y, z - 1)
             if below in solid:
-                _inner_ledge(cells, solid, c)
+                _inner_ledge(cells, solid, c, 1)
             elif run.get(c, 0) < max_corbel_run or max(abs(ax - x), abs(ay - y)) < 1.0:
                 cells[below] = _corbel_colour(below, cells, cells[c])
                 run[below] = run.get(c, 0) + 1
@@ -684,7 +684,8 @@ def _sliver_colour(brick, cells, bricks, bad):
     return max(sorted(set(near)), key=near.count) if near else None
 
 
-def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corbel_run=2, regroup=False):
+def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corbel_run=2, regroup=False,
+                     reach=REACH):
     """Pack the shell; while any brick floats, add a cell directly under each of its cells that has
     nothing below (a cell inside the solid first, so the outside look is unchanged; an exterior
     'corbel' cell coloured like the part it leans on only when no solid cell lies below), then repack. A no-op when
@@ -721,7 +722,7 @@ def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corb
                     continue
                 if c in solid and regroup:
                     was = set(cells)
-                    _inner_ledge(cells, solid, (x, y, z))
+                    _inner_ledge(cells, solid, (x, y, z), 1)
                     ledges += len(set(cells) - was)
                     grow.setdefault((x, y, z), cells[(x, y, z)])
                 elif c in solid:
@@ -773,7 +774,7 @@ def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corb
             cells[c] = v
         if regroup:
             was = len(cells)
-            cells = presupport(cells, solid, max_corbel_run)
+            cells = presupport(cells, solid, max_corbel_run, reach)
             ledges += len(cells) - was
         bricks = pack(cells, wide, memo, lean, regroup)
     return bricks, cells, {"support_iters": it, "support_cells_recoloured": recoloured, "support_cells_interior": added_in + ledges,
@@ -997,11 +998,25 @@ def _zone_root(zone):
     return obj
 
 
-def bricks_instances(name, zone, bricks, above, origin, pitch, height, palette, spec, mat):
+def turn_point(p, turn):
+    """Rotate (x, y[, z]) about the vertical axis through turn = (cx, cy, radians)."""
+    import math
+    dx, dy = p[0] - turn[0], p[1] - turn[1]
+    c, s = math.cos(turn[2]), math.sin(turn[2])
+    return (turn[0] + dx * c - dy * s, turn[1] + dx * s + dy * c) + tuple(p[2:])
+
+
+def form_turn(form):
+    """(cx, cy, radians) of a form with yaw_deg (the finished brick form turned as one piece), else None."""
+    import math
+    return (form["centre"][0], form["centre"][1], math.radians(form["yaw_deg"])) if form.get("yaw_deg") else None
+
+
+def bricks_instances(name, zone, bricks, above, origin, pitch, height, palette, spec, mat, turn=None):
     """Bricks as linked duplicates: one shared mesh per brick shape and one stud mesh, each object
     carrying its jittered colour (obj.color for Cycles via Object Info; custom prop brick_rgb → glTF
     extras → per-instance _COLOR_0). Studs only where the cell above is not in `above`.
-    Returns (objects, studs, tris)."""
+    turn = (cx, cy, radians) rotates the whole form about its centre. Returns (objects, studs, tris)."""
     import math
     gap = spec["seam_gap_m"]
     rng = random.Random(palette.get("seed", 0))
@@ -1020,6 +1035,8 @@ def bricks_instances(name, zone, bricks, above, origin, pitch, height, palette, 
 
     def place(me, nm, loc, rot_z, c):
         ob = bpy.data.objects.new(nm, me)
+        if turn:
+            loc, rot_z = turn_point(loc, turn), rot_z + turn[2]
         ob.location = loc
         ob.rotation_euler = (0.0, 0.0, rot_z)
         ob.color = c
@@ -1221,6 +1238,8 @@ def form_clearance(data, form, cells, pitch, origin):
     ox, oy = origin[0], origin[1]
     foot = {(c[0], c[1]) for c in cells}
     corners = [(ox + (i + a) * pitch, oy + (j + b) * pitch) for (i, j) in foot for a in (0, 1) for b in (0, 1)]
+    if form_turn(form):
+        corners = [turn_point(c, form_turn(form)) for c in corners]
     segs = data["layout"]["paths"]["segments"]
     width = data["layout"]["paths"].get("width_m", 6.0)
     path_edge = min(_line_dist(x, y, s["points"], s.get("closed", False)) - s.get("width_m", width) / 2.0
@@ -1239,9 +1258,9 @@ def pack_form_job(job):
     t0 = time.time()
     shell = hollow_shell(solid, form.get("shell_thickness", 2))
     if form.get("presupport"):
-        shell = presupport(shell, solid)
+        shell = presupport(shell, solid, reach=form.get("reach", REACH))
     bricks, cells, sup = support_and_pack(shell, solid, wide=True, lean=form.get("lean_support", False),
-                                          regroup=form.get("presupport", False))
+                                          regroup=form.get("presupport", False), reach=form.get("reach", REACH))
     return shell, bricks, cells, sup, time.time() - t0
 
 
@@ -1271,7 +1290,7 @@ def build_form(data, form, solid, half, packed, mat, palette, spec):
     origin = (cx - half, cy - half, base_z)
     # studs only where the cell above lies outside the solid (truly exposed tops)
     objs, studs, tris = bricks_instances(form["id"], form["zone"], bricks, solid, origin, pitch, height,
-                                         palette, spec, mat)
+                                         palette, spec, mat, form_turn(form))
     total_s = engine_s + time.time() - t0
     ratio, joints = seam_alignment(bricks)
     rep = {"id": form["id"], "engine_s": round(engine_s, 3), "total_s": round(total_s, 3), "objects": len(objs), "bricks": len(bricks),

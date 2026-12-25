@@ -110,7 +110,8 @@
   {"id": "detail_abs", "name": "z05_market_closeup", "location": [-166.5, 33.5, 44.5], "target": [-167.0, 41.0, 42.0], "lens_mm": 35, "note": "Loop 26: close look at the brick material (clear coat, bevel catch-light on brick and stud edges, seam shadow) on the market stalls and lantern posts."},
   {"id": "detail_aquarium", "name": "aquarium_from_entrance", "location": [58.0, -352.0, 92.0], "target": [128.0, -303.0, 60.0], "lens_mm": 35, "note": "Loop 27: the aquarium block on its graded apron, entrance canopy and the footpath from the entrance spoke."},
   {"id": "detail_field", "name": "flower_field_to_coast", "location": [-20.0, 590.0, 88.0], "target": [-330.0, 820.0, 42.0], "lens_mm": 35, "note": "Loop 28: flower-field beds (raised rows, soil strips, farm track) with the beach and dunes behind."},
-  {"id": "detail_glasshouse", "name": "z07_glasshouse", "location": [25.0, 199.5, 60.8], "target": [12.5, 179.0, 56.9], "lens_mm": 35, "note": "Loop 30: Glasshouse Gardens from the promenade side, giant flowers in front of the glasshouse."}
+  {"id": "detail_glasshouse", "name": "z07_glasshouse", "location": [25.0, 199.5, 60.8], "target": [12.5, 179.0, 56.9], "lens_mm": 35, "note": "Loop 30: Glasshouse Gardens from the promenade side, giant flowers in front of the glasshouse."},
+  {"id": "detail_alpine", "name": "z08_alpine_village", "location": [117.0, 166.0, 73.0], "target": [109.0, 138.0, 67.7], "lens_mm": 35, "note": "Loop 31: Alpine Cable Village from the promenade: chalets, cowbell clock, gondola pylons and pines."}
  ],
  "stud_lod": {
   "near_m": 40.0,
@@ -407,7 +408,7 @@
    {"name": "cart_wheel_n", "shape": "ellipsoid", "colour": "black", "radii_m": [0.3, 0.1, 0.3], "centre_m": [0.0, -4.15], "centre_z_m": 0.34, "priority": 3},
    {"name": "cart_wheel_s", "shape": "ellipsoid", "colour": "black", "radii_m": [0.3, 0.1, 0.3], "centre_m": [0.0, -5.05], "centre_z_m": 0.34, "priority": 3},
    {"name": "cart_steamer", "shape": "cylinder", "colour": "white", "radius_m": 0.25, "segments": 20, "centre_m": [-0.3, -4.6], "z0_m": 1.2, "z1_m": 1.68, "priority": 2}]},
-  {"id": "z07_glasshouse", "zone": "z07", "note": "Loop 30: original round glasshouse: see-through aqua panes between white glazing bars, low dome, roof lantern and a gabled porch facing the promenade.", "centre": [12.0, 176.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+  {"id": "z07_glasshouse", "zone": "z07", "note": "Loop 30: original round glasshouse: see-through aqua panes between white glazing bars, low dome, roof lantern and a gabled porch facing the promenade.", "centre": [12.0, 176.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 1, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
    {"name": "footing", "shape": "cylinder", "colour": "sand", "radius_m": 5.4, "z0_m": 0.0, "z1_m": 0.24, "segments": 64, "priority": 1, "centre_m": [0.0, 0.0]},
    {"name": "kerb", "shape": "cylinder", "colour": "white", "radius_m": 5.2, "z0_m": 0.24, "z1_m": 0.72, "segments": 64, "priority": 2, "centre_m": [0.0, 0.0]},
    {"name": "wall", "shape": "cylinder", "colour": "trans_aqua", "radius_m": 5.0, "z0_m": 0.72, "z1_m": 2.64, "segments": 64, "priority": 2, "centre_m": [0.0, 0.0], "ribs": {"colour": "white", "count": 10, "width_m": 0.62}},
@@ -421,7 +422,7 @@
    {"name": "porch_roof", "shape": "gable", "colour": "lavender", "size_m": [3.2, 3.2], "z0_m": 2.4, "z1_m": 3.6, "priority": 7, "centre_m": [0.0, 5.9], "yaw_deg": 90.0},
    {"name": "porch_door", "shape": "box", "colour": "dark_green", "size_m": [1.2, 0.4], "z0_m": 0.24, "z1_m": 2.16, "priority": 8, "centre_m": [0.0, 7.3], "yaw_deg": 0.0},
    {"name": "porch_step", "shape": "box", "colour": "sand", "size_m": [2.8, 0.8], "z0_m": 0.0, "z1_m": 0.24, "priority": 9, "centre_m": [0.0, 7.7], "yaw_deg": 0.0}]},
-  {"id": "z07_glasshouse_bed", "zone": "z07", "note": "Loop 30: raised bed, palm and shrubs under the dome.", "centre": [12.0, 176.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+  {"id": "z07_glasshouse_bed", "zone": "z07", "note": "Loop 30: raised bed, palm and shrubs under the dome.", "centre": [12.0, 176.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 1, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
    {"name": "soil", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 3.6, "z0_m": 0.0, "z1_m": 0.48, "segments": 48, "priority": 1, "centre_m": [0.0, 0.0]},
    {"name": "moss", "shape": "cylinder", "colour": "green", "radius_m": 3.3, "z0_m": 0.48, "z1_m": 0.72, "segments": 48, "priority": 2, "centre_m": [0.0, 0.0]},
    {"name": "palm_trunk", "shape": "cylinder", "colour": "reddish_brown", "radius_m": 0.42, "z0_m": 0.72, "z1_m": 3.0, "segments": 12, "priority": 3, "centre_m": [0.0, 0.0]},
@@ -432,7 +433,7 @@
    {"name": "shrub_2", "shape": "ellipsoid", "colour": "red", "radii_m": [0.85, 0.85, 1.1], "centre_z_m": 1.2, "priority": 5, "centre_m": [-2.177, 0.742], "yaw_deg": 0.0, "pitch_deg": 0.0},
    {"name": "shrub_3", "shape": "ellipsoid", "colour": "yellow", "radii_m": [0.85, 0.85, 1.1], "centre_z_m": 1.2, "priority": 5, "centre_m": [-1.378, -1.841], "yaw_deg": 0.0, "pitch_deg": 0.0},
    {"name": "shrub_4", "shape": "ellipsoid", "colour": "coral", "radii_m": [0.85, 0.85, 1.1], "centre_z_m": 1.2, "priority": 5, "centre_m": [1.325, -1.88], "yaw_deg": 0.0, "pitch_deg": 0.0}]},
-  {"id": "z07_tulip_a", "zone": "z07", "note": "Loop 30: original giant brick tulip with second-colour petal tips.", "centre": [22.5, 184.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+  {"id": "z07_tulip_a", "zone": "z07", "note": "Loop 30: original giant brick tulip with second-colour petal tips.", "centre": [22.5, 184.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 1, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
    {"name": "mound", "shape": "box", "colour": "dark_green", "size_m": [1.6, 1.6], "z0_m": 0.0, "z1_m": 0.48, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
    {"name": "stem", "shape": "box", "colour": "green", "size_m": [0.8, 0.8], "z0_m": 0.24, "z1_m": 2.6, "priority": 2, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
    {"name": "leaf_a", "shape": "ellipsoid", "colour": "lime", "radii_m": [0.3, 0.9, 1.7], "centre_z_m": 1.3, "priority": 1, "centre_m": [0.0, 0.5], "yaw_deg": 0.0, "pitch_deg": 0.0},
@@ -442,7 +443,7 @@
    {"name": "tip_0", "shape": "diamond", "colour": "coral", "size_m": [0.8, 1.2], "z0_m": 5.04, "z1_m": 6.0, "priority": 4, "centre_m": [0.476, 0.275], "yaw_deg": 0.0, "mid_m": 5.04},
    {"name": "tip_1", "shape": "diamond", "colour": "coral", "size_m": [0.8, 1.2], "z0_m": 5.04, "z1_m": 6.0, "priority": 4, "centre_m": [-0.476, 0.275], "yaw_deg": 0.0, "mid_m": 5.04},
    {"name": "tip_2", "shape": "diamond", "colour": "coral", "size_m": [0.8, 1.2], "z0_m": 5.04, "z1_m": 6.0, "priority": 4, "centre_m": [-0.0, -0.55], "yaw_deg": 0.0, "mid_m": 5.04}]},
-  {"id": "z07_tulip_b", "zone": "z07", "note": "Loop 30: original giant brick tulip with second-colour petal tips.", "centre": [21.0, 179.5], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+  {"id": "z07_tulip_b", "zone": "z07", "note": "Loop 30: original giant brick tulip with second-colour petal tips.", "centre": [21.0, 179.5], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 1, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
    {"name": "mound", "shape": "box", "colour": "dark_green", "size_m": [1.6, 1.6], "z0_m": 0.0, "z1_m": 0.48, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
    {"name": "stem", "shape": "box", "colour": "green", "size_m": [0.8, 0.8], "z0_m": 0.24, "z1_m": 2.2, "priority": 2, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
    {"name": "leaf_a", "shape": "ellipsoid", "colour": "lime", "radii_m": [0.3, 0.9, 1.7], "centre_z_m": 1.3, "priority": 1, "centre_m": [0.0, 0.5], "yaw_deg": 0.0, "pitch_deg": 0.0},
@@ -452,7 +453,7 @@
    {"name": "tip_0", "shape": "diamond", "colour": "magenta", "size_m": [0.8, 1.2], "z0_m": 4.64, "z1_m": 5.6, "priority": 4, "centre_m": [0.476, 0.275], "yaw_deg": 0.0, "mid_m": 4.64},
    {"name": "tip_1", "shape": "diamond", "colour": "magenta", "size_m": [0.8, 1.2], "z0_m": 4.64, "z1_m": 5.6, "priority": 4, "centre_m": [-0.476, 0.275], "yaw_deg": 0.0, "mid_m": 4.64},
    {"name": "tip_2", "shape": "diamond", "colour": "magenta", "size_m": [0.8, 1.2], "z0_m": 4.64, "z1_m": 5.6, "priority": 4, "centre_m": [-0.0, -0.55], "yaw_deg": 0.0, "mid_m": 4.64}]},
-  {"id": "z07_bloom_a", "zone": "z07", "note": "Loop 30: original giant upright brick bloom.", "centre": [6.0, 188.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+  {"id": "z07_bloom_a", "zone": "z07", "note": "Loop 30: original giant upright brick bloom.", "centre": [6.0, 188.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 1, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
    {"name": "mound", "shape": "box", "colour": "dark_green", "size_m": [1.6, 1.6], "z0_m": 0.0, "z1_m": 0.48, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
    {"name": "stem", "shape": "box", "colour": "green", "size_m": [0.8, 0.8], "z0_m": 0.24, "z1_m": 2.6, "priority": 2, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
    {"name": "leaf", "shape": "ellipsoid", "colour": "lime", "radii_m": [0.9, 0.3, 1.2], "centre_z_m": 0.9, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0},
@@ -464,7 +465,7 @@
    {"name": "petal_2", "shape": "ellipsoid", "colour": "white", "radii_m": [0.612, 0.42, 0.612], "centre_z_m": 5.422, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0},
    {"name": "petal_3", "shape": "ellipsoid", "colour": "white", "radii_m": [0.612, 0.42, 0.612], "centre_z_m": 4.994, "priority": 4, "centre_m": [-1.034, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0},
    {"name": "petal_4", "shape": "ellipsoid", "colour": "white", "radii_m": [0.612, 0.42, 0.612], "centre_z_m": 3.96, "priority": 4, "centre_m": [-1.462, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0}]},
-  {"id": "z07_bloom_b", "zone": "z07", "note": "Loop 30: original giant upright brick bloom.", "centre": [3.0, 184.5], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+  {"id": "z07_bloom_b", "zone": "z07", "note": "Loop 30: original giant upright brick bloom.", "centre": [3.0, 184.5], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 1, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
    {"name": "mound", "shape": "box", "colour": "dark_green", "size_m": [1.6, 1.6], "z0_m": 0.0, "z1_m": 0.48, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
    {"name": "stem", "shape": "box", "colour": "green", "size_m": [0.8, 0.8], "z0_m": 0.24, "z1_m": 1.9, "priority": 2, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
    {"name": "leaf", "shape": "ellipsoid", "colour": "lime", "radii_m": [0.9, 0.3, 1.2], "centre_z_m": 0.9, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0},
@@ -475,6 +476,107 @@
    {"name": "petal_1", "shape": "ellipsoid", "colour": "pink", "radii_m": [0.504, 0.42, 0.504], "centre_z_m": 3.871, "priority": 4, "centre_m": [0.851, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0},
    {"name": "petal_2", "shape": "ellipsoid", "colour": "pink", "radii_m": [0.504, 0.42, 0.504], "centre_z_m": 4.224, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0},
    {"name": "petal_3", "shape": "ellipsoid", "colour": "pink", "radii_m": [0.504, 0.42, 0.504], "centre_z_m": 3.871, "priority": 4, "centre_m": [-0.851, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0},
-   {"name": "petal_4", "shape": "ellipsoid", "colour": "pink", "radii_m": [0.504, 0.42, 0.504], "centre_z_m": 3.02, "priority": 4, "centre_m": [-1.204, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0}]}
+   {"name": "petal_4", "shape": "ellipsoid", "colour": "pink", "radii_m": [0.504, 0.42, 0.504], "centre_z_m": 3.02, "priority": 4, "centre_m": [-1.204, 0.0], "yaw_deg": 0.0, "pitch_deg": 0.0}]},
+  {"id": "z08_cowbell_clock", "zone": "z08", "note": "Loop 31: original cowbell clock in a timber frame.", "centre": [112.0, 146.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 2, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+   {"name": "plinth", "shape": "box", "colour": "light_grey", "size_m": [4.8, 2.8], "z0_m": 0.0, "z1_m": 0.48, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "plinth_step", "shape": "box", "colour": "light_grey", "size_m": [4.4, 2.4], "z0_m": 0.48, "z1_m": 0.96, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "post_l", "shape": "box", "colour": "reddish_brown", "size_m": [0.8, 1.2], "z0_m": 0.96, "z1_m": 5.04, "priority": 2, "centre_m": [-1.6, 0.0], "yaw_deg": 0.0},
+   {"name": "post_r", "shape": "box", "colour": "reddish_brown", "size_m": [0.8, 1.2], "z0_m": 0.96, "z1_m": 5.04, "priority": 2, "centre_m": [1.6, 0.0], "yaw_deg": 0.0},
+   {"name": "beam", "shape": "box", "colour": "reddish_brown", "size_m": [4.0, 1.2], "z0_m": 5.04, "z1_m": 5.52, "priority": 3, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "clock_wall", "shape": "box", "colour": "white", "size_m": [3.2, 1.2], "z0_m": 5.52, "z1_m": 7.92, "priority": 3, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "roof", "shape": "gable", "colour": "red", "size_m": [2.0, 4.0], "z0_m": 7.92, "z1_m": 10.08, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 90.0},
+   {"name": "dial_frame", "shape": "box", "colour": "black", "size_m": [2.4, 0.4], "z0_m": 5.76, "z1_m": 7.68, "priority": 5, "centre_m": [0.0, 0.4], "yaw_deg": 0.0},
+   {"name": "dial", "shape": "box", "colour": "white", "size_m": [2.0, 0.4], "z0_m": 6.0, "z1_m": 7.44, "priority": 6, "centre_m": [0.0, 0.4], "yaw_deg": 0.0},
+   {"name": "hand_long", "shape": "box", "colour": "black", "size_m": [0.2, 0.4], "z0_m": 6.72, "z1_m": 7.44, "priority": 7, "centre_m": [0.1, 0.4], "yaw_deg": 0.0},
+   {"name": "hand_short", "shape": "box", "colour": "black", "size_m": [0.8, 0.4], "z0_m": 6.48, "z1_m": 6.72, "priority": 7, "centre_m": [-0.4, 0.4], "yaw_deg": 0.0},
+   {"name": "clapper", "shape": "box", "colour": "dark_grey", "size_m": [1.2, 1.2], "z0_m": 0.96, "z1_m": 1.68, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "bell_lip", "shape": "cylinder", "colour": "orange", "radius_m": 1.1, "z0_m": 1.68, "z1_m": 2.16, "segments": 28, "priority": 5, "centre_m": [0.0, 0.0]},
+   {"name": "bell", "shape": "cylinder", "colour": "yellow", "radius_m": 0.9, "z0_m": 2.16, "z1_m": 3.84, "segments": 28, "priority": 4, "centre_m": [0.0, 0.0]},
+   {"name": "bell_top", "shape": "cylinder", "colour": "yellow", "radius_m": 0.7, "z0_m": 3.84, "z1_m": 4.32, "segments": 28, "priority": 4, "centre_m": [0.0, 0.0]},
+   {"name": "strap", "shape": "box", "colour": "brown", "size_m": [0.4, 0.4], "z0_m": 4.32, "z1_m": 5.04, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0}]},
+  {"id": "z08_chalet_a", "zone": "z08", "note": "Loop 31: original steep-roofed brick chalet with a stone base, balcony and lit windows.", "centre": [101.5, 141.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 2, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "yaw_deg": 55.0, "parts": [
+   {"name": "base", "shape": "box", "colour": "light_grey", "size_m": [6.4, 5.2], "z0_m": 0.0, "z1_m": 0.96, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "walls", "shape": "box", "colour": "reddish_brown", "size_m": [6.4, 5.2], "z0_m": 0.96, "z1_m": 3.12, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "gable", "shape": "gable", "colour": "reddish_brown", "size_m": [6.4, 5.2], "z0_m": 3.12, "z1_m": 6.12, "priority": 2, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "roof", "shape": "gable", "colour": "white", "size_m": [6.4, 6.0], "z0_m": 3.12, "z1_m": 6.72, "priority": 0, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "chimney", "shape": "box", "colour": "light_grey", "size_m": [0.8, 0.8], "z0_m": 3.12, "z1_m": 7.2, "priority": 4, "centre_m": [-1.6, 1.04], "yaw_deg": 0.0},
+   {"name": "door", "shape": "box", "colour": "dark_green", "size_m": [0.4, 1.0], "z0_m": 0.0, "z1_m": 2.16, "priority": 5, "centre_m": [3.1, 0.0], "yaw_deg": 0.0},
+   {"name": "win_0", "shape": "box", "colour": "yellow", "size_m": [0.4, 0.8], "z0_m": 1.2, "z1_m": 2.16, "priority": 5, "centre_m": [3.1, -1.56], "yaw_deg": 0.0},
+   {"name": "win_1", "shape": "box", "colour": "yellow", "size_m": [0.4, 0.8], "z0_m": 1.2, "z1_m": 2.16, "priority": 5, "centre_m": [3.1, 1.56], "yaw_deg": 0.0},
+   {"name": "balcony", "shape": "box", "colour": "white", "size_m": [0.8, 4.16], "z0_m": 2.64, "z1_m": 3.36, "priority": 5, "centre_m": [3.2, 0.0], "yaw_deg": 0.0},
+   {"name": "loft", "shape": "box", "colour": "yellow", "size_m": [0.4, 0.8], "z0_m": 3.6, "z1_m": 4.56, "priority": 5, "centre_m": [3.1, 0.0], "yaw_deg": 0.0}]},
+  {"id": "z08_chalet_b", "zone": "z08", "note": "Loop 31: original steep-roofed brick chalet with a stone base, balcony and lit windows.", "centre": [104.5, 128.5], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 2, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "yaw_deg": 75.0, "parts": [
+   {"name": "base", "shape": "box", "colour": "light_grey", "size_m": [5.6, 4.4], "z0_m": 0.0, "z1_m": 0.96, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "walls", "shape": "box", "colour": "tan", "size_m": [5.6, 4.4], "z0_m": 0.96, "z1_m": 2.88, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "gable", "shape": "gable", "colour": "tan", "size_m": [5.6, 4.4], "z0_m": 2.88, "z1_m": 5.4, "priority": 2, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "roof", "shape": "gable", "colour": "red", "size_m": [5.6, 5.2], "z0_m": 2.88, "z1_m": 6.0, "priority": 0, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "chimney", "shape": "box", "colour": "light_grey", "size_m": [0.8, 0.8], "z0_m": 2.88, "z1_m": 6.48, "priority": 4, "centre_m": [-1.4, 0.88], "yaw_deg": 0.0},
+   {"name": "door", "shape": "box", "colour": "dark_green", "size_m": [0.4, 1.0], "z0_m": 0.0, "z1_m": 2.16, "priority": 5, "centre_m": [2.7, 0.0], "yaw_deg": 0.0},
+   {"name": "win_0", "shape": "box", "colour": "yellow", "size_m": [0.4, 0.8], "z0_m": 1.2, "z1_m": 2.16, "priority": 5, "centre_m": [2.7, -1.32], "yaw_deg": 0.0},
+   {"name": "win_1", "shape": "box", "colour": "yellow", "size_m": [0.4, 0.8], "z0_m": 1.2, "z1_m": 2.16, "priority": 5, "centre_m": [2.7, 1.32], "yaw_deg": 0.0},
+   {"name": "balcony", "shape": "box", "colour": "white", "size_m": [0.8, 3.5200000000000005], "z0_m": 2.4, "z1_m": 3.12, "priority": 5, "centre_m": [2.8, 0.0], "yaw_deg": 0.0},
+   {"name": "loft", "shape": "box", "colour": "yellow", "size_m": [0.4, 0.8], "z0_m": 3.36, "z1_m": 4.32, "priority": 5, "centre_m": [2.7, 0.0], "yaw_deg": 0.0}]},
+  {"id": "z08_chalet_c", "zone": "z08", "note": "Loop 31: original steep-roofed brick chalet with a stone base, balcony and lit windows.", "centre": [118.5, 136.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 2, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "yaw_deg": 100.0, "parts": [
+   {"name": "base", "shape": "box", "colour": "light_grey", "size_m": [5.6, 4.4], "z0_m": 0.0, "z1_m": 0.96, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "walls", "shape": "box", "colour": "white", "size_m": [5.6, 4.4], "z0_m": 0.96, "z1_m": 2.88, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "gable", "shape": "gable", "colour": "white", "size_m": [5.6, 4.4], "z0_m": 2.88, "z1_m": 5.4, "priority": 2, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "roof", "shape": "gable", "colour": "dark_green", "size_m": [5.6, 5.2], "z0_m": 2.88, "z1_m": 6.0, "priority": 0, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "chimney", "shape": "box", "colour": "light_grey", "size_m": [0.8, 0.8], "z0_m": 2.88, "z1_m": 6.48, "priority": 4, "centre_m": [-1.4, 0.88], "yaw_deg": 0.0},
+   {"name": "door", "shape": "box", "colour": "dark_green", "size_m": [0.4, 1.0], "z0_m": 0.0, "z1_m": 2.16, "priority": 5, "centre_m": [2.7, 0.0], "yaw_deg": 0.0},
+   {"name": "win_0", "shape": "box", "colour": "yellow", "size_m": [0.4, 0.8], "z0_m": 1.2, "z1_m": 2.16, "priority": 5, "centre_m": [2.7, -1.32], "yaw_deg": 0.0},
+   {"name": "win_1", "shape": "box", "colour": "yellow", "size_m": [0.4, 0.8], "z0_m": 1.2, "z1_m": 2.16, "priority": 5, "centre_m": [2.7, 1.32], "yaw_deg": 0.0},
+   {"name": "balcony", "shape": "box", "colour": "white", "size_m": [0.8, 3.5200000000000005], "z0_m": 2.4, "z1_m": 3.12, "priority": 5, "centre_m": [2.8, 0.0], "yaw_deg": 0.0},
+   {"name": "loft", "shape": "box", "colour": "yellow", "size_m": [0.4, 0.8], "z0_m": 3.36, "z1_m": 4.32, "priority": 5, "centre_m": [2.7, 0.0], "yaw_deg": 0.0}]},
+  {"id": "z08_pylon_a", "zone": "z08", "note": "Loop 31: original gondola pylon.", "centre": [92.0, 135.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 2, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "yaw_deg": -15.3, "parts": [
+   {"name": "foot", "shape": "box", "colour": "light_grey", "size_m": [2.4, 2.4], "z0_m": 0.0, "z1_m": 0.48, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "foot_step", "shape": "box", "colour": "light_grey", "size_m": [2.0, 2.0], "z0_m": 0.48, "z1_m": 0.96, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "mast", "shape": "box", "colour": "red", "size_m": [1.2, 1.2], "z0_m": 0.96, "z1_m": 9.6, "priority": 2, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "cap", "shape": "box", "colour": "red", "size_m": [0.8, 0.8], "z0_m": 10.08, "z1_m": 10.56, "priority": 5, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "bracket_0", "shape": "box", "colour": "white", "size_m": [1.2, 2.0], "z0_m": 8.64, "z1_m": 9.12, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "bracket_1", "shape": "box", "colour": "red", "size_m": [1.2, 2.8], "z0_m": 9.12, "z1_m": 9.6, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "bracket_2", "shape": "box", "colour": "white", "size_m": [1.2, 3.6], "z0_m": 9.6, "z1_m": 10.08, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "band_30", "shape": "box", "colour": "white", "size_m": [1.2, 1.2], "z0_m": 2.88, "z1_m": 3.36, "priority": 3, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "band_60", "shape": "box", "colour": "white", "size_m": [1.2, 1.2], "z0_m": 5.76, "z1_m": 6.24, "priority": 3, "centre_m": [0.0, 0.0], "yaw_deg": 0.0}]},
+  {"id": "z08_pylon_b", "zone": "z08", "note": "Loop 31: original gondola pylon.", "centre": [125.0, 126.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 2, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "yaw_deg": -15.3, "parts": [
+   {"name": "foot", "shape": "box", "colour": "light_grey", "size_m": [2.4, 2.4], "z0_m": 0.0, "z1_m": 0.48, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "foot_step", "shape": "box", "colour": "light_grey", "size_m": [2.0, 2.0], "z0_m": 0.48, "z1_m": 0.96, "priority": 1, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "mast", "shape": "box", "colour": "red", "size_m": [1.2, 1.2], "z0_m": 0.96, "z1_m": 9.6, "priority": 2, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "cap", "shape": "box", "colour": "red", "size_m": [0.8, 0.8], "z0_m": 10.08, "z1_m": 10.56, "priority": 5, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "bracket_0", "shape": "box", "colour": "white", "size_m": [1.2, 2.0], "z0_m": 8.64, "z1_m": 9.12, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "bracket_1", "shape": "box", "colour": "red", "size_m": [1.2, 2.8], "z0_m": 9.12, "z1_m": 9.6, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "bracket_2", "shape": "box", "colour": "white", "size_m": [1.2, 3.6], "z0_m": 9.6, "z1_m": 10.08, "priority": 4, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "band_30", "shape": "box", "colour": "white", "size_m": [1.2, 1.2], "z0_m": 2.88, "z1_m": 3.36, "priority": 3, "centre_m": [0.0, 0.0], "yaw_deg": 0.0},
+   {"name": "band_60", "shape": "box", "colour": "white", "size_m": [1.2, 1.2], "z0_m": 5.76, "z1_m": 6.24, "priority": 3, "centre_m": [0.0, 0.0], "yaw_deg": 0.0}]},
+  {"id": "z08_pine_a", "zone": "z08", "note": "Loop 31: brick pine.", "centre": [96.0, 148.0], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 1, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+   {"name": "trunk", "shape": "cylinder", "colour": "brown", "radius_m": 0.4, "z0_m": 0.0, "z1_m": 1.776, "segments": 12, "priority": 1, "centre_m": [0.0, 0.0]},
+   {"name": "skirt_up_0", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.7979999999999999, "z0_m": 1.184, "z1_m": 2.039, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 1.9},
+   {"name": "skirt_0", "shape": "cylinder", "colour": "dark_green", "radius_m": 1.9, "z0_m": 2.039, "z1_m": 3.689, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.22799999999999998},
+   {"name": "skirt_up_1", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.5984999999999999, "z0_m": 3.04, "z1_m": 3.681, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 1.4249999999999998},
+   {"name": "skirt_1", "shape": "cylinder", "colour": "dark_green", "radius_m": 1.4249999999999998, "z0_m": 3.681, "z1_m": 5.544, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.22799999999999998},
+   {"name": "skirt_up_2", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.39899999999999997, "z0_m": 4.895, "z1_m": 5.323, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.95},
+   {"name": "skirt_2", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.95, "z0_m": 5.323, "z1_m": 7.4, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.22799999999999998},
+   {"name": "snow", "shape": "cylinder", "colour": "white", "radius_m": 0.3, "z0_m": 6.9, "z1_m": 7.64, "segments": 12, "priority": 4, "centre_m": [0.0, 0.0]}]},
+  {"id": "z08_pine_b", "zone": "z08", "note": "Loop 31: brick pine.", "centre": [110.0, 121.5], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 1, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+   {"name": "trunk", "shape": "cylinder", "colour": "brown", "radius_m": 0.4, "z0_m": 0.0, "z1_m": 1.776, "segments": 12, "priority": 1, "centre_m": [0.0, 0.0]},
+   {"name": "skirt_up_0", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.7979999999999999, "z0_m": 1.184, "z1_m": 2.039, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 1.9},
+   {"name": "skirt_0", "shape": "cylinder", "colour": "dark_green", "radius_m": 1.9, "z0_m": 2.039, "z1_m": 3.689, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.22799999999999998},
+   {"name": "skirt_up_1", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.5984999999999999, "z0_m": 3.04, "z1_m": 3.681, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 1.4249999999999998},
+   {"name": "skirt_1", "shape": "cylinder", "colour": "dark_green", "radius_m": 1.4249999999999998, "z0_m": 3.681, "z1_m": 5.544, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.22799999999999998},
+   {"name": "skirt_up_2", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.39899999999999997, "z0_m": 4.895, "z1_m": 5.323, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.95},
+   {"name": "skirt_2", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.95, "z0_m": 5.323, "z1_m": 7.4, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.22799999999999998},
+   {"name": "snow", "shape": "cylinder", "colour": "white", "radius_m": 0.3, "z0_m": 6.9, "z1_m": 7.64, "segments": 12, "priority": 4, "centre_m": [0.0, 0.0]}]},
+  {"id": "z08_pine_c", "zone": "z08", "note": "Loop 31: brick pine.", "centre": [125.0, 143.5], "embed_m": 0.05, "shell_thickness": 2, "lean_support": true, "presupport": true, "reach": 1, "clearance_min_m": {"path_edge": 3.0, "tour": 6.0}, "parts": [
+   {"name": "trunk", "shape": "cylinder", "colour": "brown", "radius_m": 0.4, "z0_m": 0.0, "z1_m": 1.248, "segments": 12, "priority": 1, "centre_m": [0.0, 0.0]},
+   {"name": "skirt_up_0", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.63, "z0_m": 0.832, "z1_m": 1.507, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 1.5},
+   {"name": "skirt_0", "shape": "cylinder", "colour": "dark_green", "radius_m": 1.5, "z0_m": 1.507, "z1_m": 2.592, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.18},
+   {"name": "skirt_up_1", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.4725, "z0_m": 2.136, "z1_m": 2.642, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 1.125},
+   {"name": "skirt_1", "shape": "cylinder", "colour": "dark_green", "radius_m": 1.125, "z0_m": 2.642, "z1_m": 3.896, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.18},
+   {"name": "skirt_up_2", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.315, "z0_m": 3.44, "z1_m": 3.777, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.75},
+   {"name": "skirt_2", "shape": "cylinder", "colour": "dark_green", "radius_m": 0.75, "z0_m": 3.777, "z1_m": 5.2, "segments": 28, "priority": 2, "centre_m": [0.0, 0.0], "radius_top_m": 0.18},
+   {"name": "snow", "shape": "cylinder", "colour": "white", "radius_m": 0.3, "z0_m": 4.7, "z1_m": 5.44, "segments": 12, "priority": 4, "centre_m": [0.0, 0.0]}]}
+ ],
+ "props": [
+  {"kind": "cable", "zone": "z08", "from": [92.39467610868816, 136.4471457318566, 10.12], "to": [125.39467610868816, 127.4471457318566, 10.12], "sag_m": 0.8, "color": "black", "cabins": ["red", "yellow", "medium_blue"]},
+  {"kind": "cable", "zone": "z08", "from": [91.60532389131184, 133.5528542681434, 10.12], "to": [124.60532389131184, 124.5528542681434, 10.12], "sag_m": 0.8, "color": "black", "cabins": ["green", "orange"]}
  ]
 }

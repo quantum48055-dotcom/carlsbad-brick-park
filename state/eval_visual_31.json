@@ -1,0 +1,92 @@
+{
+ "visual_quality": 24,
+ "visual_ip_ok": true,
+ "acceptance": {
+  "1": null,
+  "2": true,
+  "3": true,
+  "4": null
+ },
+ "notes": [
+  "Pass 3, short recheck after the clock house rebuild. Score stays 24: the clock was a 0-point blocker, no older deduction is removed and none is added, so loop 31 equals loop 30's 24. Open points below are as seen and do not sum to 25-24, as instructed.",
+  "Carried from pass 2: chalet walls and pylon heads read as closed coursed brick with straight edges in both close views. Leftover roughness is small and listed as watch.",
+  "Acceptance 2 PASS. In detail_alpine and viewer_detail_alpine (x267-339 y95-154) the dial is now a pale square face in a dark frame on a white house, with two dark hands meeting at the centre in an L: long hand up, shorter hand right, 3 o'clock. It reads as a clock at full image size in both renderers, no longer as a window. It has no hour marks, and the long hand runs into the top frame.",
+  "Rest of acceptance 2 still met in both renderers: three steep-gabled chalets (green, snow-white and red roofs) with chimneys and yellow windows, two red/white pylons, a sagging cable with four hanging cabins, a pine.",
+  "Acceptance 3 PASS, remeasured on the final stills (viewer files recaptured 14:14-14:16, after the 14:10 rebuild): changed pixels vs best (>12 per channel) are cam1 0.06%, cam2 0.19%, cam3 0.07%, viewer_cam1 0.05%, viewer_cam2 0.16%, viewer_cam3 0.06%, all inside the set piece's patch. 6x crops of all six show no z-fighting, floaters, fireflies or pure-black pixels.",
+  "Other changed stills (detail_orange, detail_kite, viewer_detail_orange, viewer_detail_kite, viewer_tour_97, gh_cam1 pair) were measured, not reopened: change sizes and regions match pass 2 within 0.01 points.",
+  "The set piece makes the park better at every distance; the white clock house is a clearer centrepiece than the pass 2 yellow slot.",
+  "IP (G4, visual part) OK in the images opened: generic chalets, cabins and clock tower, plain studs with no lettering, no logos or wordmarks, no toy figures."
+ ],
+ "penalties": [
+  {
+   "points": 2,
+   "issue": "Terrace wedge web drawn by thin dark riser lines (unchanged).",
+   "region": "cam1 around (380,230)",
+   "fix": "Lift the riser colour toward the lawn, bevel or plant the risers.",
+   "effort": "M"
+  },
+  {
+   "points": 1,
+   "issue": "Matte ABS remainder: flat brick faces never glint and the scored morning cameras show no stud-rim highlight (unchanged).",
+   "region": "detail_abs white 2x4 studs x340-435 y300-345",
+   "fix": "Add a small morning kicker light or lower roughness to about 0.15 on the bevels only; keep the morning colours.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Viewer aliasing on thin lines and coaster track, dark dots at the beach edge (unchanged).",
+   "region": "viewer_cam1 x370-560 y52-63; coaster lines in viewer_cam2 x0-90 y225-237",
+   "fix": "MSAA/SMAA, capture at devicePixelRatio 2, polygonOffset on the beach/ocean seam.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Flower field still reads as a striped rug at cam1 distance (unchanged).",
+   "region": "cam1 x405-640 y102-134",
+   "fix": "Metre-scale bed height variation, cross paths or dark soil gaps that survive distance.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Coaster residue: rail cusp and picket supports (unchanged).",
+   "region": "cam1 x390-490 y213-242 and x433-480 y150-168",
+   "fix": "Clamp curve radius, thinner darker supports, remove orphaned supports.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Aquarium is smooth, un-bricked massing in close views (unchanged).",
+   "region": "detail_aquarium x120-520 y85-290",
+   "fix": "Brickify the shell, break up the apron edge.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: clock finish. The long hand merges with the top frame, there are no hour marks, and in Cycles uneven dark vertical shadow streaks from the eave fall on the top third of the dial and frame.",
+   "region": "detail_alpine x267-339 y95-125; viewer_detail_alpine same box (no streaks)",
+   "fix": "Shorten the long hand by one plate, add four small hour blocks, and make the eave underside flush or raise it one course.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: leftover raggedness. The clapper under the bell is a jumble of uneven dark grey slivers so the bell looks propped on rubble; the brown strap above it is similar; the brown chalet's window tops and door head are notched under the balcony; the white chalet's left eave corner is stepped.",
+   "region": "detail_alpine x268-335 y277-297 and x277-322 y176-196; x436-540 y213-248; x46-75 y205-240",
+   "fix": "One solid clapper block (or hang the bell clear of the plinth), one solid strap, and cut windows/door on the wall grid.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: the village stands on bare lawn with no path, plaza or snow.",
+   "region": "detail_alpine lawn y190-340",
+   "fix": "Add a tan plate path or small square linking the doors to the zone loop.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: glasshouse carry-over (mottled Cycles panes, near-solid dome shadow, no path to the door); image unchanged.",
+   "region": "detail_glasshouse x190-230 y165-240; lawn shadow x430-560 y205-245",
+   "fix": "Single-skin non-refracting panes, transparent shadow path, short path to the porch.",
+   "effort": "S"
+  }
+ ]
+}

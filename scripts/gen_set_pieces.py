@@ -34,9 +34,9 @@ def ell(name, colour, radii, cz, pri, centre=(0.0, 0.0), yaw=0.0, pitch=0.0, **k
     return part
 
 
-def form(fid, zone, centre, parts, note, lean=True, shell=2, embed=0.05, clear=(3.0, 6.0)):
+def form(fid, zone, centre, parts, note, lean=True, shell=2, embed=0.05, clear=(3.0, 6.0), reach=1):
     return {"id": fid, "zone": zone, "note": note, "centre": list(centre), "embed_m": embed, "shell_thickness": shell,
-            "lean_support": lean, "presupport": True, "clearance_min_m": {"path_edge": clear[0], "tour": clear[1]}, "parts": parts}
+            "lean_support": lean, "presupport": True, "reach": reach, "clearance_min_m": {"path_edge": clear[0], "tour": clear[1]}, "parts": parts}
 
 
 def cam(cid, name, loc, target, note, lens=35):
@@ -132,7 +132,114 @@ def zone07():
                        "Loop 30: Glasshouse Gardens from the promenade side, giant flowers in front of the glasshouse.")]
 
 
-SETS = {"z07": zone07}
+# ---------- z08 Alpine Cable Village (loop 31) ----------
+
+def chalet_parts(prefix, c, w, d, wall, roof_h, walls, roof, yaw, balcony=True):
+    """Steep-roofed chalet: stone base, timber walls, deep-eaved gable (ridge along local x), windows and a door on
+    the gable front (local +y after yaw)."""
+    ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    at = lambda x, y: (c[0] + x * ca - y * sa, c[1] + x * sa + y * ca)  # noqa: E731
+    base = 0.96
+    parts = [
+        box(prefix + "base", "light_grey", (w, d), 0.0, base, 1, c, yaw),
+        box(prefix + "walls", walls, (w, d), base, wall, 1, c, yaw),
+        box(prefix + "gable", walls, (w, d), wall, wall + roof_h - 0.6, 2, c, yaw, shape="gable"),
+        box(prefix + "roof", roof, (w, d + 0.8), wall, wall + roof_h, 0, c, yaw, shape="gable"),
+        box(prefix + "chimney", "light_grey", (0.8, 0.8), wall, wall + roof_h + 0.48, 4, at(-0.25 * w, 0.2 * d), yaw),
+    ]
+    x = w / 2.0
+    parts += [box(prefix + "door", "dark_green", (0.4, 1.0), 0.0, 2.16, 5, at(x - 0.1, 0.0), yaw)]
+    for k, y in enumerate((-0.3 * d, 0.3 * d)):
+        parts.append(box(prefix + "win_%d" % k, "yellow", (0.4, 0.8), 1.2, 2.16, 5, at(x - 0.1, y), yaw))
+    if balcony:
+        parts += [box(prefix + "balcony", "white", (0.8, 0.8 * d), wall - 0.48, wall + 0.24, 5, at(x, 0.0), yaw)]
+        parts += [box(prefix + "loft", "yellow", (0.4, 0.8), wall + 0.48, wall + 1.44, 5, at(x - 0.1, 0.0), yaw)]
+    return parts
+
+
+def chalet(fid, centre, w, d, wall, roof_h, walls, roof, yaw):
+    return dict(form(fid, "z08", centre, chalet_parts("", (0.0, 0.0), w, d, wall, roof_h, walls, roof, 0.0),
+                     "Loop 31: original steep-roofed brick chalet with a stone base, balcony and lit windows.", reach=2), yaw_deg=yaw)
+
+
+def cable_tower(fid, centre, h, yaw=0.0):
+    """Gondola pylon: stone foot, square red mast with white bands, a crossarm on stepped brackets along local y."""
+    parts = [
+        box("foot", "light_grey", (2.4, 2.4), 0.0, 0.48, 1),
+        box("foot_step", "light_grey", (2.0, 2.0), 0.48, 0.96, 1),
+        box("mast", "red", (1.2, 1.2), 0.96, h, 2),
+        box("cap", "red", (0.8, 0.8), h + 0.48, h + 0.96, 5),
+    ]
+    for k, w in enumerate((2.0, 2.8, 3.6)):              # bracket courses, two studs wider each
+        parts.append(box("bracket_%d" % k, "red" if k % 2 else "white", (1.2, w), h - 0.96 + 0.48 * k, h - 0.48 + 0.48 * k, 4))
+    for z in (0.3, 0.6):
+        k = round(z * h / 0.24)
+        parts.append(box("band_%d" % (z * 100), "white", (1.2, 1.2), k * 0.24, k * 0.24 + 0.48, 3))
+    return dict(form(fid, "z08", centre, parts, "Loop 31: original gondola pylon.", reach=2), yaw_deg=yaw)
+
+
+def pine(fid, centre, h, r, tiers=3):
+    """Brick pine: short trunk, stacked skirts that each start narrower than the one below."""
+    parts = [cyl("trunk", "brown", 0.4, 0.0, 0.24 * h, 1, seg=12)]
+    z = 0.16 * h
+    step = (h - z) / (tiers + 0.35)
+    for k in range(tiers):
+        rr = r * (1.0 - 0.25 * k)
+        parts.append(cyl("skirt_up_%d" % k, "dark_green", 0.42 * rr, z + k * step, z + k * step + 0.45 * rr, 2, top=rr, seg=28))
+        parts.append(cyl("skirt_%d" % k, "dark_green", rr, z + k * step + 0.45 * rr, z + (k + 1.35) * step, 2,
+                         top=0.12 * r, seg=28))
+    parts.append(cyl("snow", "white", 0.3, h - 0.5, h + 0.24, 4, seg=12))
+    return form(fid, "z08", centre, parts, "Loop 31: brick pine.")
+
+
+def cowbell_clock(centre):
+    """Village clock: timber frame with a big brick cowbell under a clock house with a steep little roof."""
+    parts = [
+        box("plinth", "light_grey", (4.8, 2.8), 0.0, 0.48, 1),
+        box("plinth_step", "light_grey", (4.4, 2.4), 0.48, 0.96, 1),
+        box("post_l", "reddish_brown", (0.8, 1.2), 0.96, 5.04, 2, (-1.6, 0.0)),
+        box("post_r", "reddish_brown", (0.8, 1.2), 0.96, 5.04, 2, (1.6, 0.0)),
+        box("beam", "reddish_brown", (4.0, 1.2), 5.04, 5.52, 3),
+        box("clock_wall", "white", (3.2, 1.2), 5.52, 7.92, 3),
+        box("roof", "red", (2.0, 4.0), 7.92, 10.08, 4, yaw=90.0, shape="gable"),
+        box("dial_frame", "black", (2.4, 0.4), 5.76, 7.68, 5, (0.0, 0.4)),
+        box("dial", "white", (2.0, 0.4), 6.0, 7.44, 6, (0.0, 0.4)),
+        box("hand_long", "black", (0.2, 0.4), 6.72, 7.44, 7, (0.1, 0.4)),
+        box("hand_short", "black", (0.8, 0.4), 6.48, 6.72, 7, (-0.4, 0.4)),
+        # the bell stands on its clapper stone, so the brick chain runs up from the plinth
+        box("clapper", "dark_grey", (1.2, 1.2), 0.96, 1.68, 4),
+        cyl("bell_lip", "orange", 1.1, 1.68, 2.16, 5, seg=28),
+        cyl("bell", "yellow", 0.9, 2.16, 3.84, 4, seg=28),
+        cyl("bell_top", "yellow", 0.7, 3.84, 4.32, 4, seg=28),
+        box("strap", "brown", (0.4, 0.4), 4.32, 5.04, 4),
+    ]
+    return form("z08_cowbell_clock", "z08", centre, parts, "Loop 31: original cowbell clock in a timber frame.", reach=2)
+
+
+def cable(zone, a, b, z, sag, cabins=(), color="black"):
+    return {"kind": "cable", "zone": zone, "from": [a[0], a[1], z], "to": [b[0], b[1], z], "sag_m": sag,
+            "color": color, "cabins": list(cabins)}
+
+
+def zone08():
+    forms = [cowbell_clock((112.0, 146.0)),
+             chalet("z08_chalet_a", (101.5, 141.0), 6.4, 5.2, 3.12, 3.6, "reddish_brown", "white", 55.0),
+             chalet("z08_chalet_b", (104.5, 128.5), 5.6, 4.4, 2.88, 3.12, "tan", "red", 75.0),
+             chalet("z08_chalet_c", (118.5, 136.0), 5.6, 4.4, 2.88, 3.12, "white", "dark_green", 100.0),
+             cable_tower("z08_pylon_a", (92.0, 135.0), 9.6, -15.3),
+             cable_tower("z08_pylon_b", (125.0, 126.0), 9.6, -15.3),
+             pine("z08_pine_a", (96.0, 148.0), 7.4, 1.9), pine("z08_pine_b", (110.0, 121.5), 7.4, 1.9),
+             pine("z08_pine_c", (125.0, 143.5), 5.2, 1.5)]
+    a, b = (92.0, 135.0), (125.0, 126.0)                 # pylon centres; the arms run across the line
+    d = math.hypot(b[0] - a[0], b[1] - a[1])
+    nx, ny = -(b[1] - a[1]) / d * 1.5, (b[0] - a[0]) / d * 1.5
+    props = [cable("z08", (a[0] + s * nx, a[1] + s * ny), (b[0] + s * nx, b[1] + s * ny), 10.12, 0.8, cabins)
+             for s, cabins in ((1, ("red", "yellow", "medium_blue")), (-1, ("green", "orange")))]
+    return forms, [cam("detail_alpine", "z08_alpine_village", (117.0, 166.0, 8.5), (109.0, 138.0, 3.2),
+                       "Loop 31: Alpine Cable Village from the promenade: chalets, cowbell clock, gondola pylons and pines.")], props
+
+
+SETS = {"z07": zone07, "z08": zone08}
 
 
 def ground_z(layout, x, y):
@@ -169,7 +276,9 @@ def write_sets():
     with open(LAYOUT, encoding="utf-8") as f:
         layout = json.load(f)
     for zone, make in SETS.items():
-        forms, cams = make()
+        forms, cams, *rest = make()
+        props = rest[0] if rest else []
+        layout["props"] = [p for p in layout.get("props", []) if p["zone"] != zone] + props
         gz = ground_z(layout, *forms[0]["centre"])
         for c in cams:
             c["location"][2] = round(c["location"][2] + gz, 2)
