@@ -17,6 +17,7 @@ import terrain
 SHAPES_EVEN = [(4, 2), (2, 4), (2, 2), (4, 1), (1, 4), (2, 1), (1, 2), (1, 1)]
 SHAPES_ODD = [(2, 4), (4, 2), (2, 2), (1, 4), (4, 1), (1, 2), (2, 1), (1, 1)]
 KEY_BRICK_WEIGHT = 0.25
+RENDER_GROUP = {}          # brick object name → group; bricks that touch never share one (build/render_mesh.py)
 BOND_WEIGHTS = (1.0, 2.0, 4.0, 8.0)
 REACH = 1                  # presupport: studs a hanging cell may sit from a supported one (form key reach)
 SEEDED_VARIANTS = 16       # extra seeded shape-priority variants per layer for wide packs  # wide packs (mesh forms): a stacked seam costs as much as two extra bricks
@@ -1000,6 +1001,19 @@ def _stud_mesh(pitch, height, spec, key="brick_stud"):
     return me
 
 
+def render_groups(bricks):
+    """Greedy colouring of the touching-bricks graph: touching bricks get different numbers, so the merged render
+    meshes keep a Bevel edge on every joint (the Bevel node rounds only what lies within one object)."""
+    own = {c: k for k, b in enumerate(bricks) for c in b["cells"]}
+    out = []
+    for k, b in enumerate(bricks):
+        used = {out[own[n]] for (x, y, z) in b["cells"]
+                for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1))
+                if own.get(n, k) < k}
+        out.append(next(g for g in range(len(used) + 1) if g not in used))
+    return out
+
+
 def is_trans(colour):
     return colour.startswith("trans_")
 
@@ -1080,7 +1094,9 @@ def bricks_instances(name, zone, bricks, above, origin, pitch, height, palette, 
         coll.objects.link(ob)
         objs.append(ob)
 
+    groups = render_groups(bricks)
     for k, br in enumerate(bricks):
+        RENDER_GROUP["%s_%04d" % (name, k)] = groups[k]
         c = jitter_colour(palette["colors"][br["colour"]], rng, jit)
         a, b = max(br["dx"], br["dy"]), min(br["dx"], br["dy"])
         tr = is_trans(br["colour"])
