@@ -51,6 +51,9 @@
     "43": "e137c98",
     "44": "1d54b8a"
   },
-  "lock": null,
+  "lock": {
+    "loop": 45,
+    "started": "2026-12-25T23:24:43Z"
+  },
   "next_hint": "Loop 45: viewer gets the raised lawn studs, hedge and uneven field, village squares, station top, brighter whites; panoramas again; flythrough; L4 notebook dry run; report."
 }
