@@ -1,11 +1,11 @@
 {
-  "loop": 31,
+  "loop": 32,
   "loop_budget": 50,
   "phase": "P3",
   "last_kept": 95,
-  "last_kept_commit": "f3bad9d",
+  "last_kept_commit": "1f19595",
   "best": 95,
-  "best_commit": "f3bad9d",
+  "best_commit": "1f19595",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -35,11 +35,9 @@
     "27": "2e6db1a",
     "28": "de7ae18",
     "29": "4e7d62f",
-    "30": "f3bad9d"
+    "30": "f3bad9d",
+    "31": "1f19595"
   },
-  "lock": {
-    "loop": 31,
-    "started": "2026-12-25T13:51:40Z"
-  },
-  "next_hint": "Loop 31: z08 Alpine Cable Village set piece (chalets, cowbell clock, gondola with cable and cabins as layout.props), author in scripts/gen_set_pieces.py with form key presupport. Then 32 z09, 33 z10, 34 z11, 35 visitors + palms. Watch draw calls (86 of 150)."
+  "lock": null,
+  "next_hint": "Loop 32: z09 Balloon Fair set piece (moored balloons, basket wheel, tents, bunting). Then 33 z10, 34 z11, 35 visitors + palms."
 }
