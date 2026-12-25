@@ -13,16 +13,21 @@ export function setupSunShadow(renderer, scene, sun, cfg) {
   const cast = new RegExp(cfg.cast || '^(bricks_|coaster_|mass_|park_boundary_wall|site_footprint_hedge)', 'i');
   const skip = new RegExp(cfg.no_receive || '(water|ocean|far_terrain|sky_dome)', 'i');
   let casters = 0, receivers = 0;
-  scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const n = nameOf(o);
-    if (cast.test(n) && !o.userData.noShadow) { o.castShadow = true; casters += 1; }
-    if (!skip.test(n)) { o.receiveShadow = true; receivers += 1; }
-  });
+  const size = cfg.map_size ?? 2048;
+  const state = { half: 0, centre: new THREE.Vector3(Infinity, 0, 0), updates: 0, map_size: size };
+  function add(part) {                                      // zones that load later call this again
+    part.traverse((o) => {
+      if (!o.isMesh) return;
+      const n = nameOf(o);
+      if (cast.test(n) && !o.userData.noShadow) { o.castShadow = true; casters += 1; }
+      if (!skip.test(n)) { o.receiveShadow = true; receivers += 1; }
+    });
+    state.half = 0;                                        // redraw the map with the new casters
+  }
+  add(scene);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  const size = cfg.map_size ?? 2048;
   sun.castShadow = true;
   sun.shadow.mapSize.set(size, size);
   sun.shadow.bias = cfg.bias ?? -0.0004;
@@ -32,7 +37,6 @@ export function setupSunShadow(renderer, scene, sun, cfg) {
   const dir = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), up0 = new THREE.Vector3();
   const [hMin, hMax] = cfg.half_m ?? [24, 700];
   const scale = cfg.half_per_distance ?? 0.6;
-  const state = { half: 0, centre: new THREE.Vector3(Infinity, 0, 0), updates: 0, casters, receivers, map_size: size };
   const focus = new THREE.Vector3(), c = new THREE.Vector3(), fwd = new THREE.Vector3();
 
   // Light-space basis from a direction towards the sun (the shadow camera looks along -dir): right and up, for texel snapping.
@@ -81,8 +85,9 @@ export function setupSunShadow(renderer, scene, sun, cfg) {
   return {
     update,
     setSun,
+    add,
     info: () => ({ enabled: true, map_size: size, half_m: +state.half.toFixed(1), texel_m: +((2 * state.half) / size).toFixed(3),
       centre: [+state.centre.x.toFixed(1), +(-state.centre.z).toFixed(1), +state.centre.y.toFixed(1)],
-      updates: state.updates, casters: state.casters, receivers: state.receivers }),
+      updates: state.updates, casters, receivers }),
   };
 }

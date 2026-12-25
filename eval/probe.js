@@ -55,10 +55,13 @@ async function probe() {
   let metrics = null;
   try {
     await page.waitForFunction(() => window.__metrics && window.__metrics.ready && window.__metrics.frames > 5, null, { timeout: 60000 });
+    await page.waitForFunction(() => !window.__metrics.parts || window.__metrics.parts.loaded + window.__metrics.parts.failed >= window.__metrics.parts.total, null, { timeout: 60000 });
+    await page.waitForTimeout(500);
+    await settle(page);
     metrics = await page.evaluate(() => window.__metrics);
   } catch (e) { errors.push(`metrics timeout: ${e.message.split('\n')[0]}`); metrics = await page.evaluate(() => window.__metrics).catch(() => null); }
   const presetShots = [];
-  const presetRun = (async () => {
+  const presetRun = async () => {
     // Loop 29: extra lighting presets (lighting.preview_presets) through ?tod=, same cameras as the Cycles gh_ stills.
     const lightingData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'lighting.json'), 'utf8'));
     for (const [name, pp] of Object.entries(lightingData.preview_presets ?? {})) {
@@ -68,8 +71,9 @@ async function probe() {
       p2.on('pageerror', (e) => errors.push(`[${name}] pageerror ${e.message}`));
       await p2.goto(`${url}?tod=${encodeURIComponent(name)}`, { waitUntil: 'load', timeout: 60000 });
       try {
-        await p2.waitForFunction(() => window.__metrics && window.__metrics.ready && window.__metrics.frames > 5, null, { timeout: 60000 });
-        await p2.evaluate(() => window.__setStill?.(1));
+        await p2.waitForFunction(() => window.__setStill, null, { timeout: 60000 });
+        await p2.evaluate(() => window.__setStill(1));
+        await p2.waitForFunction(() => window.__metrics && window.__metrics.ready && window.__metrics.frames > 5 && (!window.__metrics.parts || window.__metrics.parts.loaded >= window.__metrics.parts.total), null, { timeout: 120000 });
         const n = await p2.evaluate(() => window.__cameraCount || 3);
         for (let i = 0; i < n; i++) {
           const id = await p2.evaluate((k) => window.__setCamera(k), i);
@@ -83,7 +87,7 @@ async function probe() {
       } catch (e) { errors.push(`[${name}] preset probe: ${e.message.split('\n')[0]}`); }
       await p2.close();
     }
-  })();   // runs beside the main page (its load time is already measured)
+  };
   const shots = [];
   const lodShots = {};   // stud LOD state + render info per fixed camera
   mark('ready');
@@ -139,7 +143,7 @@ async function probe() {
     await page.evaluate(() => window.__setCamera(0));
   }
   mark('ride');
-  await presetRun;
+  await presetRun();
   mark('presets');
   shots.push(...presetShots);
   const metricsEnd = await page.evaluate(() => window.__metrics).catch(() => null);

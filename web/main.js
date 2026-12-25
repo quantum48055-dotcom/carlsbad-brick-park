@@ -249,14 +249,19 @@ async function main() {
   const sky = addSky(scene, lighting.sky);
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);   // park.glb is meshopt + quantized
-  for (const url of config.assets.initial) {
-    const gltf = await loader.loadAsync(url);
+  const bar = document.getElementById('load-bar');
+  const parts = { total: Object.keys(config.assets.zones ?? {}).length, loaded: 0, failed: 0, full_ms: null };
+  const loadPart = async (url, onProgress) => {
+    const gltf = await loader.loadAsync(url, onProgress);
     floatVertexData(gltf.scene);
     scene.add(gltf.scene);
-  }
+    return gltf.scene;
+  };
+  for (const url of config.assets.initial) await loadPart(url, (e) => { if (bar && e.total) bar.style.width = `${Math.round((100 * e.loaded) / e.total)}%`; });
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
   const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod, palette.material) : null;
-  const scatterLod = setupScatterLod(scene, layout.stud_lod);
+  const scatterLod = setupScatterLod(layout.stud_lod);
+  scatterLod.add(scene);
   const shadow = setupSunShadow(renderer, scene, sun, lighting.viewer_shadow);   // before markers/car are added
   function applyLighting(name) {
     lighting = activeLighting(lightingData, name);
@@ -283,11 +288,12 @@ async function main() {
   const raycaster = new THREE.Raycaster();
   const ground = [], walk = [];
   const isRide = (o) => /^coaster_/i.test(o.name) || /^coaster_/i.test(o.parent?.name || '');
-  scene.traverse((o) => {
+  const addGround = (part) => part.traverse((o) => {
     if (!o.isMesh || o.name === 'sky_dome' || isRide(o) || /^(scatter|visitors|furniture)/.test(`${o.name}`) || /^scatter/.test(o.parent?.name || '')) return;
     ground.push(o);
     if (/^paths/i.test(o.name) || /^paths/i.test(o.parent?.name || '')) walk.push(o);
   });
+  addGround(scene);
   const tour = splines.tour || { points: [] };
   const cam = tour.camera || {};
   const samples = tour.points.length > 1 ? buildTourSamples(raycaster, walk.length ? walk : ground, ground, tour) : [];
@@ -432,6 +438,33 @@ async function main() {
   });
 
   document.getElementById('loader').remove();
+  document.getElementById('modes').hidden = false;
+
+  // The rest of the park: planting first, then the zones, nearest to the camera first, three files at a time.
+  async function loadZones() {
+    const pill = document.getElementById('zones-pill');
+    const far = (id) => { const z = zones.find((q) => q.id === id); return z?.hotspot ? camera.position.distanceTo(blenderToThree([z.hotspot[0], z.hotspot[1], 50])) : 0; };
+    const queue = Object.entries(config.assets.zones ?? {});
+    const next = () => { queue.sort((a, b) => far(a[0]) - far(b[0])); return queue.shift(); };
+    const worker = async () => {
+      for (let job = next(); job; job = next()) {
+        try {
+          const part = await loadPart(job[1]);
+          studLod?.add(part);
+          scatterLod.add(part);
+          shadow?.add(part);
+          addGround(part);
+          parts.loaded += 1;
+        } catch (e) { parts.failed += 1; console.error(`part ${job[0]} did not load`, e); }
+        pill.textContent = `Building the park: ${parts.loaded} of ${parts.total}`;
+        wake();
+      }
+    };
+    pill.hidden = !queue.length;
+    await Promise.all([worker(), worker(), worker()]);
+    parts.full_ms = Math.round(performance.now() - t0);
+    pill.hidden = true;
+  }
 
   window.__setCamera = cameraSetter(camera, controls, allCams, () => { fly.on = false; setMode('orbit'); });
   window.__visitZone = (i) => ({ zone: visitZone(i, true), card: card.querySelector('.card-name').textContent, hidden: card.hidden });
@@ -486,6 +519,7 @@ async function main() {
   ['pointerdown', 'wheel', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
   window.addEventListener('resize', wake);
 
+  setTimeout(loadZones, 0);                               // after the first frame is on its way
   let forceStill = false;
   window.__setStill = (n) => { stillSamples = n; forceStill = true; wake(); };   // eval: exact number of still pictures
   let frames = 0, frameMs = 0, baseFrames = 0, hqFrames = 0, hqMs = 0, last = performance.now();
@@ -511,7 +545,8 @@ async function main() {
       if (still.count() === 0) renderer.setPixelRatio(stillRatio);
       const k = still.step(scene, camera);
       const slow = k > 1 && dt0 > (config.slow_ms ?? 250);
-      view.hq = k >= stillSamples || (slow && !forceStill && k >= 2);
+      const want = parts.loaded + parts.failed < parts.total ? 1 : stillSamples;   // no long averages while zones still arrive
+      view.hq = k >= want || (slow && !forceStill && k >= 2);
       rendered = 'hq';
     }
     const now = performance.now();
@@ -531,6 +566,7 @@ async function main() {
       hq_frame_ms: hqFrames ? +(hqMs / hqFrames).toFixed(2) : null,
       ready: true,
       load_ms: window.__metrics.load_ms ?? Math.round(now - t0),
+      parts,
       calls: info.render.calls,
       triangles: info.render.triangles,
       textures: info.memory.textures,

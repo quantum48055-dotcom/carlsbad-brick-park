@@ -6,38 +6,41 @@ import * as THREE from 'three';
 
 const NAME = /^scatterset_.*_scatter_([a-z_]+?)(_lo)?$/;   // scatterset_<root>_scatter_<species>[_lo]
 
-export function setupScatterLod(root, spec = {}) {
+export function setupScatterLod(spec = {}) {
   const near = spec.scatter_near_m ?? 60, redo = spec.scatter_redo_m ?? 4;
-  const sets = new Map();
-  root.traverse((o) => {
-    if (!o.isInstancedMesh) return;
-    const m = NAME.exec(o.name) || NAME.exec(o.parent?.name || '');
-    if (!m) return;
-    const s = sets.get(m[1]) ?? {};
-    s[m[2] ? 'lo' : 'hi'] = o;
-    sets.set(m[1], s);
-  });
+  const last = new THREE.Vector3(Infinity, 0, 0);
   const list = [];
   const report = { near_m: near, species: 0, plants: 0, near: 0 };
-  for (const [name, s] of sets) {
-    if (!s.hi || !s.lo) continue;
-    const m = s.hi.material;                         // leaves: no mirror-like sky on every step of the crown
-    m.roughness = Math.max(m.roughness, 0.5);
-    if (m.clearcoat) m.clearcoat = 0;
-    s.hi.updateWorldMatrix(true, false);
-    const n = s.hi.count, mats = s.hi.instanceMatrix.array.slice(), matsLo = s.lo.instanceMatrix.array.slice();
-    const cols = s.hi.instanceColor ? s.hi.instanceColor.array.slice() : null;
-    const pos = new Float32Array(n * 3), v = new THREE.Vector3();
-    for (let i = 0; i < n; i++) {
-      v.set(mats[i * 16 + 12], mats[i * 16 + 13], mats[i * 16 + 14]).applyMatrix4(s.hi.matrixWorld);
-      pos.set([v.x, v.y, v.z], i * 3);
+  function add(root) {                                      // planting.glb arrives after the first frame
+    const sets = new Map();
+    root.traverse((o) => {
+      if (!o.isInstancedMesh) return;
+      const m = NAME.exec(o.name) || NAME.exec(o.parent?.name || '');
+      if (!m) return;
+      const s = sets.get(m[1]) ?? {};
+      s[m[2] ? 'lo' : 'hi'] = o;
+      sets.set(m[1], s);
+    });
+    for (const [name, s] of sets) {
+      if (!s.hi || !s.lo) continue;
+      const m = s.hi.material;                         // leaves: no mirror-like sky on every step of the crown
+      m.roughness = Math.max(m.roughness, 0.5);
+      if (m.clearcoat) m.clearcoat = 0;
+      s.hi.updateWorldMatrix(true, false);
+      const n = s.hi.count, mats = s.hi.instanceMatrix.array.slice(), matsLo = s.lo.instanceMatrix.array.slice();
+      const cols = s.hi.instanceColor ? s.hi.instanceColor.array.slice() : null;
+      const pos = new Float32Array(n * 3), v = new THREE.Vector3();
+      for (let i = 0; i < n; i++) {
+        v.set(mats[i * 16 + 12], mats[i * 16 + 13], mats[i * 16 + 14]).applyMatrix4(s.hi.matrixWorld);
+        pos.set([v.x, v.y, v.z], i * 3);
+      }
+      for (const o of [s.hi, s.lo]) { o.computeBoundingSphere(); o.frustumCulled = false; }
+      list.push({ name, ...s, n, mats, matsLo, cols, pos });
+      report.plants += n;
     }
-    for (const o of [s.hi, s.lo]) { o.computeBoundingSphere(); o.frustumCulled = false; }
-    list.push({ name, ...s, n, mats, matsLo, cols, pos });
-    report.plants += n;
+    report.species = list.length;
+    last.set(Infinity, 0, 0);
   }
-  report.species = list.length;
-  const last = new THREE.Vector3(Infinity, 0, 0);
   function put(mesh, k, src, cols, i) {
     mesh.instanceMatrix.array.set(src.subarray(i * 16, i * 16 + 16), k * 16);
     if (cols && mesh.instanceColor) mesh.instanceColor.array.set(cols.subarray(i * 3, i * 3 + 3), k * 3);
@@ -59,5 +62,5 @@ export function setupScatterLod(root, spec = {}) {
     }
     return report;
   }
-  return { update, report };
+  return { update, report, add };
 }
