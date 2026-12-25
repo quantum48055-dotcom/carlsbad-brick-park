@@ -6,7 +6,7 @@ import math
 from common import get_collection, hex_to_rgba, link_object
 from massing import colored_mesh, prism
 from materials import vertex_color_material
-from terrain import grid_height, height_at, smooth_shade
+from terrain import built_surface, smooth_shade
 
 SKIN = ("#F1C7A5", "#D9A17A", "#B97A52", "#8A5534", "#5C3823")
 HAIR = ("#2B1D16", "#5A3A22", "#A8763E", "#8E8A86")
@@ -87,12 +87,11 @@ def _bench(acc, x, y, z, yaw, pal):
 def build_people(data):
     sc = data.get("scatter") or {}
     pal = lambda n: hex_to_rgba(data["palette"]["colors"][n])  # noqa: E731
-    lift = data["layout"]["paths"].get("lift_m", 0.12)
-    ground = lambda x, y: max(grid_height(data, x, y), height_at(data, x, y))  # noqa: E731
+    ground = built_surface(("site_terrain", "paths"))      # visitors stand on the paving, lamps beside it on the lawn
     coll, objs, tris = get_collection("people"), [], 0
     folk, street = ([], [], []), ([], [], [])
     for i, (x, y, head, kind, top, bottom, skin, hair) in enumerate(sc.get("visitors", [])):
-        _person(folk, x, y, ground(x, y) + lift + 0.02, math.radians(head), kind, pal(top), pal(bottom), hex_to_rgba(SKIN[skin]),
+        _person(folk, x, y, ground(x, y) + 0.01, math.radians(head), kind, pal(top), pal(bottom), hex_to_rgba(SKIN[skin]),
                 hex_to_rgba(HAIR[hair]), 1.0 if i % 2 else -1.0)
     for kind, x, y, yaw in sc.get("furniture", []):
         (_lamp if kind == "lamp" else _bench)(street, x, y, ground(x, y), math.radians(yaw), pal)

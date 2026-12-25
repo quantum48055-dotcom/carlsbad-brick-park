@@ -29,15 +29,21 @@ export function setupSunShadow(renderer, scene, sun, cfg) {
   sun.shadow.radius = cfg.radius ?? 2;
   scene.add(sun.target);
 
-  const dir = sun.position.clone().normalize();            // towards the sun
-  // Light-space basis (the shadow camera looks along -dir): right and up, for texel snapping.
-  const up0 = Math.abs(dir.y) > 0.99 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
-  const right = new THREE.Vector3().crossVectors(up0, dir).normalize();
-  const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+  const dir = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), up0 = new THREE.Vector3();
   const [hMin, hMax] = cfg.half_m ?? [24, 700];
   const scale = cfg.half_per_distance ?? 0.6;
   const state = { half: 0, centre: new THREE.Vector3(Infinity, 0, 0), updates: 0, casters, receivers, map_size: size };
   const focus = new THREE.Vector3(), c = new THREE.Vector3(), fwd = new THREE.Vector3();
+
+  // Light-space basis from a direction towards the sun (the shadow camera looks along -dir): right and up, for texel snapping.
+  function setSun(towards) {
+    dir.copy(towards).normalize();
+    if (Math.abs(dir.y) > 0.99) up0.set(0, 0, 1); else up0.set(0, 1, 0);
+    right.crossVectors(up0, dir).normalize();
+    up.crossVectors(dir, right).normalize();
+    state.half = 0;                                        // the next update rebuilds the map
+  }
+  setSun(sun.position);
 
   // focusPoint: the orbit target, or (null) a point ahead of the camera at a distance tied to its height.
   function update(camera, focusPoint) {
@@ -74,6 +80,7 @@ export function setupSunShadow(renderer, scene, sun, cfg) {
   }
   return {
     update,
+    setSun,
     info: () => ({ enabled: true, map_size: size, half_m: +state.half.toFixed(1), texel_m: +((2 * state.half) / size).toFixed(3),
       centre: [+state.centre.x.toFixed(1), +(-state.centre.z).toFixed(1), +state.centre.y.toFixed(1)],
       updates: state.updates, casters: state.casters, receivers: state.receivers }),

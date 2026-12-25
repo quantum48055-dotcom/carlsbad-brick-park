@@ -34,39 +34,43 @@ function makeRenderer(container) {
 }
 
 // Time of day (loop 29): ?tod=<preset> picks a lighting.json preset (default lighting.default); the preset's own sky
-// colours override lighting.sky, as render/preview.py preset_sky does. The toggle button reloads with the other preset.
-function activeLighting(data) {
-  const want = new URLSearchParams(location.search).get('tod');
+// colours override lighting.sky, as render/preview.py preset_sky does. The toggle button swaps presets in place.
+function activeLighting(data, want = new URLSearchParams(location.search).get('tod')) {
   const name = want && data.presets[want] ? want : data.default;
   const preset = data.presets[name];
   return { ...data, default: name, sky: { ...data.sky, ...(preset.sky ?? {}) } };
 }
 
-function addTimeToggle(lighting) {
+const presetLabel = (n) => n.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+function addTimeToggle(names, current, apply) {
   const modes = document.getElementById('modes');
-  if (!modes) return;
-  const names = Object.keys(lighting.presets);
-  const next = names[(names.indexOf(lighting.default) + 1) % names.length];
-  const label = (n) => n.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  if (!modes || names.length < 2) return;
   const btn = document.createElement('button');
   btn.id = 'tod';
-  btn.textContent = label(next);
-  btn.title = `Lighting: ${label(lighting.default)}. Switch to ${label(next)}`;
-  btn.addEventListener('click', () => {
-    const u = new URL(location.href);
-    u.searchParams.set('tod', next);
-    location.href = u.toString();
-  });
+  const show = (name) => {
+    const next = names[(names.indexOf(name) + 1) % names.length];
+    btn.dataset.next = next;
+    btn.textContent = presetLabel(next);
+    btn.title = `Lighting: ${presetLabel(name)}. Switch to ${presetLabel(next)}`;
+  };
+  btn.addEventListener('click', () => { const name = btn.dataset.next; apply(name); show(name); });
+  show(current);
   modes.appendChild(btn);
+}
+
+// Sun light from a preset: colour, strength and direction (azimuth clockwise from north in the Blender ground plane).
+function aimSun(sun, preset) {
+  const el = THREE.MathUtils.degToRad(preset.sun_elevation_deg), az = THREE.MathUtils.degToRad(preset.sun_azimuth_deg);
+  sun.color.set(preset.sun_color);
+  sun.intensity = preset.sun_strength;
+  sun.position.copy(blenderToThree([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]).multiplyScalar(1000));
 }
 
 function addLights(scene, lighting, palette) {
   const preset = lighting.presets[lighting.default];
-  const el = THREE.MathUtils.degToRad(preset.sun_elevation_deg);
-  const az = THREE.MathUtils.degToRad(preset.sun_azimuth_deg);
-  const sun = new THREE.DirectionalLight(new THREE.Color(preset.sun_color), preset.sun_strength);
-  // azimuth measured clockwise from north in the Blender ground plane
-  sun.position.copy(blenderToThree([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)]).multiplyScalar(1000));
+  const sun = new THREE.DirectionalLight();
+  aimSun(sun, preset);
   sun.name = 'sun';
   scene.add(sun);
   const hemi = lighting.hemisphere;
@@ -134,6 +138,12 @@ uniform float uExp;`)
 diffuseColor.rgb = skyUp < 0.0 ? uBelow : mix( uHorizon, uZenith, pow( max( skyUp, 0.0 ), uExp ) );`);
   };
   const dome = new THREE.Mesh(geo, mat);
+  dome.userData.setSky = (q) => {
+    u.uHorizon.value.set(q.horizon).multiplyScalar(q.strength);
+    u.uZenith.value.set(q.zenith).multiplyScalar(q.strength);
+    if (!below) u.uBelow.value.copy(u.uHorizon.value);
+    u.uExp.value = q.exponent;
+  };
   dome.name = 'sky_dome';
   dome.renderOrder = -1;
   dome.frustumCulled = false;
@@ -196,7 +206,7 @@ function applySkyReflections(renderer, scene, sky, water = {}) {
 
 function cameraSetter(camera, controls, specs, beforeSet = () => {}) {
   return (i) => {
-    beforeSet();
+    beforeSet(i);
     const s = specs[i];
     const aspect = window.innerWidth / window.innerHeight;
     // Blender AUTO sensor fit, 36 mm horizontal sensor → match horizontal FOV
@@ -215,18 +225,19 @@ async function main() {
   const base = config.data_base;
   const [layout, lightingData, palette, zonesData, splines] = await Promise.all(
     ['layout.json', 'lighting.json', 'palette.json', 'zones.json', 'splines.json'].map((f) => loadJSON(base + f)));
-  const lighting = activeLighting(lightingData);
+  let lighting = activeLighting(lightingData);
   const zones = zonesData.zones || [];
   const railData = await loadJSON(base + 'ride_rails.json').catch(() => null);  // optional build output
 
   const renderer = makeRenderer(document.getElementById('app'));
+  const view = { prev: new Float64Array(32), still: 0, hq: false };        // still-frame state, see the render loop
+  const wake = () => { view.still = 0; view.hq = false; window.__metrics.hq = false; };
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 80000);
   renderer.toneMappingExposure = Math.pow(2, lighting.exposure ?? 0);
   const viewLut = await useViewLut(renderer, lighting.viewer_lut);   // Blender's display transform (before any shader compiles)
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  addTimeToggle(lighting);
   const { sun, ground: envGround } = addLights(scene, lighting, palette);
   if (envGround) scene.environment = skyEnvironment(renderer, lighting.sky, envGround);
   const sky = addSky(scene, lighting.sky);
@@ -241,6 +252,25 @@ async function main() {
   const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod, palette.material) : null;
   const scatterLod = setupScatterLod(scene, layout.stud_lod);
   const shadow = setupSunShadow(renderer, scene, sun, lighting.viewer_shadow);   // before markers/car are added
+  function applyLighting(name) {
+    lighting = activeLighting(lightingData, name);
+    const preset = lighting.presets[lighting.default];
+    aimSun(sun, preset);
+    if (shadow) shadow.setSun(sun.position);
+    sky.userData.setSky(lighting.sky);
+    if (envGround) {
+      const old = scene.environment;
+      scene.environment = skyEnvironment(renderer, lighting.sky, groundBounceColor(preset, skyIrradianceColor(lighting.sky), palette));
+      old?.dispose();
+    }
+    applySkyReflections(renderer, scene, lighting.sky, palette.water);
+    const u = new URL(location.href);
+    u.searchParams.set('tod', lighting.default);
+    history.replaceState(null, '', u);
+    wake();
+  }
+  addTimeToggle(Object.keys(lighting.presets), lighting.default, applyLighting);
+  window.__setLighting = (name) => { applyLighting(name); return lighting.default; };
   document.getElementById('credit').textContent = (config.credits || []).join(' · ');
 
   // Ground meshes for raycasts (everything built except sky and markers); the paths ribbon is the walk surface.
@@ -282,6 +312,7 @@ async function main() {
     card.querySelector('.card-name').textContent = r.name;
     card.querySelector('.card-theme').textContent = `${z ? z.name + ' · ' : ''}${r.length.toFixed(0)} m of track`;
     card.querySelector('.card-live').hidden = false;
+    card.querySelector('.card-nav').hidden = true;
     card.hidden = false;
   }
   function placeRide(dt, snap = false) {
@@ -340,7 +371,7 @@ async function main() {
     if (z && z.id !== state.zone) { state.zone = z.id; showCard(card, z, zoneIndex(z), zones.length); }
     return z;
   }
-  document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('#modes button[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   card.querySelector('.card-close').addEventListener('click', () => showCard(card, null));
 
   // Orbit mode: click a hotspot badge to open its card and fly the orbit target to it.
@@ -351,15 +382,53 @@ async function main() {
     raycaster.setFromCamera(pointer, camera);
     const hit = raycaster.intersectObjects(markers, false)[0];
     if (!hit) return;
-    const z = zones.find((q) => q.id === hit.object.userData.zone);
-    showCard(card, z, zoneIndex(z), zones.length);
-    controls.target.copy(hit.object.position);
-    controls.update();
+    visitZone(zoneIndex({ id: hit.object.userData.zone }));
+  });
+
+  // Zone visits: the card opens and the camera glides to that zone's best view (config.zone_views → preview or detail
+  // camera). The card's arrows and the arrow keys go round the zones.
+  const allCams = [...layout.preview_cameras, ...(layout.detail_cameras || [])];
+  const fly = { on: false, t: 0, dur: 1, p0: new THREE.Vector3(), p1: new THREE.Vector3(), q0: new THREE.Vector3(), q1: new THREE.Vector3(), f0: 50, f1: 50, lift: 0 };
+  const lensFov = (mm) => THREE.MathUtils.radToDeg(2 * Math.atan(18 / mm / camera.aspect));
+  function visitZone(i, snap = false) {
+    const n = zones.length, k = ((i % n) + n) % n, z = zones[k];
+    if (state.mode !== 'orbit') setMode('orbit');
+    state.zone = z.id;
+    showCard(card, z, k, n);
+    const spec = allCams.find((c) => c.id === config.zone_views?.[z.id]);
+    if (!spec) return z.id;
+    fly.p0.copy(camera.position); fly.q0.copy(controls.target); fly.f0 = camera.fov;
+    fly.p1.copy(blenderToThree(spec.location)); fly.q1.copy(blenderToThree(spec.target)); fly.f1 = lensFov(spec.lens_mm);
+    const d = fly.p0.distanceTo(fly.p1);
+    Object.assign(fly, { on: true, t: snap ? 1 : 0, dur: THREE.MathUtils.clamp(d / 160, 1.2, 4), lift: Math.min(60, d * 0.15) });
+    controls.enabled = false;
+    if (snap) stepFly(0);
+    return z.id;
+  }
+  function stepFly(dt) {
+    fly.t = Math.min(1, fly.t + dt / fly.dur);
+    const e = fly.t * fly.t * fly.t * (fly.t * (fly.t * 6 - 15) + 10);        // ease in and out
+    camera.position.lerpVectors(fly.p0, fly.p1, e);
+    camera.position.y += fly.lift * Math.sin(Math.PI * e);
+    controls.target.lerpVectors(fly.q0, fly.q1, e);
+    camera.fov = fly.f0 + (fly.f1 - fly.f0) * e;
+    camera.updateProjectionMatrix();
+    camera.lookAt(controls.target);
+    if (fly.t >= 1) { fly.on = false; controls.enabled = state.mode === 'orbit'; }
+  }
+  const step = (d) => visitZone(Math.max(0, zoneIndex({ id: state.zone })) + d);
+  card.querySelector('.card-prev').addEventListener('click', () => step(-1));
+  card.querySelector('.card-next').addEventListener('click', () => step(1));
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowRight') step(1);
+    else if (ev.key === 'ArrowLeft') step(-1);
+    else if (ev.key === 'Escape') showCard(card, null);
   });
 
   document.getElementById('loader').remove();
 
-  window.__setCamera = cameraSetter(camera, controls, [...layout.preview_cameras, ...(layout.detail_cameras || [])], () => setMode('orbit'));
+  window.__setCamera = cameraSetter(camera, controls, allCams, () => { fly.on = false; setMode('orbit'); });
+  window.__visitZone = (i) => ({ zone: visitZone(i, true), card: card.querySelector('.card-name').textContent, hidden: card.hidden });
   window.__cameraCount = layout.preview_cameras.length + (layout.detail_cameras || []).length;
   window.__setCamera(0);
   // Eval hooks: jump the tour to a fraction of its length (paused), report the card and zone; clearance.
@@ -394,7 +463,6 @@ async function main() {
   // MSAA on top) and then idles until the view changes, so interactive frame time is unchanged.
   const baseRatio = Math.min(window.devicePixelRatio, 2);
   const stillRatio = Math.max(baseRatio, config.still_pixel_ratio ?? 2);
-  const view = { prev: new Float64Array(32), still: 0, hq: false };
   const viewChanged = () => {
     const a = camera.matrixWorld.elements, b = camera.projectionMatrix.elements;
     let moved = false;
@@ -404,8 +472,7 @@ async function main() {
     }
     return moved;
   };
-  const wake = () => { view.still = 0; view.hq = false; window.__metrics.hq = false; };
-  for (const hook of ['__setCamera', '__tour', '__ride']) {
+  for (const hook of ['__setCamera', '__tour', '__ride', '__visitZone']) {
     const fn = window[hook];
     window[hook] = (...args) => { wake(); return fn(...args); };
   }
@@ -417,6 +484,7 @@ async function main() {
     const dt = Math.min(0.1, (performance.now() - last) / 1000);
     if (state.mode === 'tour') placeTour(state.paused ? 0 : dt);
     else if (state.mode === 'ride') placeRide(state.paused ? 0 : dt);
+    else if (fly.on) stepFly(dt);
     else controls.update();
     sky.position.copy(camera.position);
     camera.updateMatrixWorld();
@@ -463,6 +531,7 @@ async function main() {
       features: {
         lod: !!studLod && studLod.zones > 0,
         tour: samples.length > 1 && tourLength > 0,
+        time_of_day: Object.keys(lighting.presets).length > 1,
         hotspots: markers.length > 0 && markers.length === zones.filter((z) => z.hotspot).length,
         ride: rides.length > 0 && rides.length === (splines.coasters || []).length && rides.every((r) => r.length > 0),
       },
@@ -472,6 +541,7 @@ async function main() {
       tour_samples: samples.length,
       tour_length_m: Math.round(tourLength),
       hotspot_markers: markers.length,
+      lighting: lighting.default,
     });
   });
 }

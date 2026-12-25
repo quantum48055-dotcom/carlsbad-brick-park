@@ -1689,6 +1689,11 @@
   ["tree_lime", -203.84, 283.49, 270, 0.867]
  ],
  "visitors": [
+  [202.4, 40.4, 96.0, "walker", "azure", "tan", 2, 1],
+  [201.6, 40.6, 92.0, "dress", "coral", "dark_blue", 0, 2],
+  [203.6, 43.0, 101.0, "child", "yellow", "dark_blue", 3, 0],
+  [200.4, 48.0, 281.0, "dress", "magenta", "white", 4, 3],
+  [199.6, 48.3, 276.0, "walker", "lime", "dark_grey", 1, 0],
   [-106.3, -176.25, -31.9, "dress", "yellow", "white", 4, 1],
   [-105.99, -175.51, -18.4, "child", "lime", "sand", 2, 2],
   [-105.7, -176.35, -19.9, "walker", "yellow", "white", 3, 0],
@@ -1854,11 +1859,7 @@
   [-184.88, 97.57, 32.9, "child", "white", "sand", 4, 2],
   [-185.99, 97.89, 32.3, "dress", "orange", "dark_blue", 4, 0],
   [36.98, -305.39, 168.5, "dress", "lavender", "tan", 3, 3],
-  [37.02, -304.8, 188.4, "dress", "yellow", "tan", 4, 1],
-  [-196.38, -63.75, 112.6, "dress", "azure", "dark_grey", 2, 3],
-  [-195.67, -63.68, 98.1, "child", "lavender", "brown", 0, 3],
-  [0.16, -60.46, 276.5, "walker", "magenta", "sand", 3, 0],
-  [-0.71, -60.42, 261.6, "walker", "coral", "dark_grey", 1, 0]
+  [37.02, -304.8, 188.4, "dress", "yellow", "tan", 4, 1]
  ],
  "furniture": [
   ["lamp", 207.53, -11.53, 86.5],

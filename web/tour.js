@@ -123,6 +123,7 @@ export function addHotspots(scene, raycaster, groundMeshes, zones, palette, opts
 export function showCard(el, zone, index, count) {
   if (!zone) { el.hidden = true; return ''; }
   el.querySelector('.card-live').hidden = true;                 // the speed readout belongs to Ride mode
+  el.querySelector('.card-nav').hidden = false;
   el.querySelector('.card-num').textContent = `Zone ${index + 1} of ${count}`;
   el.querySelector('.card-name').textContent = zone.name;
   el.querySelector('.card-theme').textContent = zone.theme;

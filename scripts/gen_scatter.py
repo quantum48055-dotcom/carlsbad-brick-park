@@ -15,6 +15,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEED = 3507
 
 
+PROMENADE_WALKERS = ((202.4, 40.4, 96.0, "walker", "azure", "tan", 2, 1), (201.6, 40.6, 92.0, "dress", "coral", "dark_blue", 0, 2),
+                     (203.6, 43.0, 101.0, "child", "yellow", "dark_blue", 3, 0), (200.4, 48.0, 281.0, "dress", "magenta", "white", 4, 3),
+                     (199.6, 48.3, 276.0, "walker", "lime", "dark_grey", 1, 0))   # x, y, heading, kind, top, bottom, skin, hair
 TOUR_STILLS = (0.3, 0.97)                                 # the tour stops eval/probe.js photographs
 SIZE = {"palm_tall": (1.9, 8.2), "palm_small": (1.9, 5.0), "tree_round": (1.5, 4.9), "tree_lime": (1.3, 3.7), "tree_blossom": (1.4, 4.4),
         "shrub": (1.0, 1.3), "shrub_flower": (1.0, 1.0)}    # crown radius, height in metres
@@ -247,7 +250,7 @@ def crowds_lens(site, x, y, keep=5.0, near=14.0):
 
 def people(site, rng, want=170):
     """Visitors in small groups on the paths: [x, y, heading, kind, top, bottom, skin, hair]."""
-    out = []
+    out = [list(v) for v in PROMENADE_WALKERS]              # staged for the promenade picture
     tops = ("red", "yellow", "medium_blue", "lime", "coral", "white", "orange", "azure", "magenta", "lavender")
     legs = ("dark_blue", "tan", "dark_grey", "white", "brown", "sand")
     spots = []
