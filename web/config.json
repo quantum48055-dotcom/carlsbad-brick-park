@@ -20,7 +20,19 @@
       "z11": "assets/zones/z11.glb"
     }
   },
-  "panos": {},
+  "panos": {
+    "z01": "assets/panos/z01.webp",
+    "z02": "assets/panos/z02.webp",
+    "z03": "assets/panos/z03.webp",
+    "z04": "assets/panos/z04.webp",
+    "z05": "assets/panos/z05.webp",
+    "z06": "assets/panos/z06.webp",
+    "z07": "assets/panos/z07.webp",
+    "z08": "assets/panos/z08.webp",
+    "z09": "assets/panos/z09.webp",
+    "z10": "assets/panos/z10.webp",
+    "z11": "assets/panos/z11.webp"
+  },
   "credits": [
     "Original brick park design",
     "Not affiliated with any theme park or toy brand"

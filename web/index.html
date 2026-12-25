@@ -12,7 +12,7 @@
     #loader .load-name { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
     #loader .load-track { width: 200px; height: 6px; border-radius: 3px; background: #ffffff2e; overflow: hidden; }
     #load-bar { width: 0; height: 100%; border-radius: 3px; background: #f2cd37; transition: width .15s; }
-    #zones-pill { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; padding: 6px 12px; border-radius: 14px; background: #20242ab3; color: #fff; font-size: 12px; }
+    #zones-pill { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); white-space: nowrap; padding: 6px 12px; border-radius: 14px; background: #20242ab3; color: #fff; font-size: 12px; }
     #modes { position: fixed; left: 10px; top: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
     #modes > * { pointer-events: auto; }
     #modes button { font: 600 12px system-ui, sans-serif; padding: 6px 12px; border: 0; border-radius: 14px;
@@ -24,6 +24,9 @@
     #card .card-num { padding-right: 20px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
     #card .card-name { font-size: 15px; font-weight: 700; margin: 2px 0 4px; }
     #card .card-live { font-size: 18px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    #card .card-pano { display: block; margin-top: 8px; padding: 6px 12px; border: 0; border-radius: 14px; background: #20242a; color: #fff; font: 600 12px system-ui, sans-serif; cursor: pointer; }
+    #fade { position: fixed; inset: 0; background: #20242a; opacity: 0; pointer-events: none; transition: opacity .18s; }
+    #fade.on { opacity: 1; }
     #card .card-nav { display: flex; gap: 6px; margin-top: 8px; }
     #card .card-nav button { width: 34px; height: 28px; border: 0; border-radius: 14px; background: #2f6fd6; color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
     button:focus-visible { outline: 2px solid #20242a; outline-offset: 2px; }
@@ -50,11 +53,13 @@
 </head>
 <body>
   <div id="app"></div>
+  <div id="fade"></div>
   <div id="loader"><div class="load-name">Brick Park 3D</div><div class="load-track"><div id="load-bar"></div></div></div>
   <div id="zones-pill" hidden></div>
   <div id="modes" hidden><button data-mode="orbit" class="on">Orbit</button><button data-mode="tour">Guided tour</button><button data-mode="ride">Ride</button><select id="ride-pick" aria-label="Coaster" hidden></select></div>
   <div id="card" hidden><button class="card-close" aria-label="Close">×</button>
     <div class="card-num"></div><div class="card-name"></div><div class="card-theme"></div><div class="card-live" hidden></div>
+    <button class="card-pano" hidden>Look around in 360°</button>
     <div class="card-nav"><button class="card-prev" aria-label="Previous zone">‹</button><button class="card-next" aria-label="Next zone">›</button></div></div>
   <div id="credit"></div>
   <script type="module" src="./main.js"></script>
