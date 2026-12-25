@@ -1,11 +1,11 @@
 {
-  "loop": 43,
+  "loop": 44,
   "loop_budget": 50,
   "phase": "P6",
   "last_kept": 99,
-  "last_kept_commit": "2512cf9",
+  "last_kept_commit": "e137c98",
   "best": 99,
-  "best_commit": "2512cf9",
+  "best_commit": "e137c98",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -47,11 +47,9 @@
     "39": "90d642b",
     "40": "2b02ce9",
     "41": "2151612",
-    "42": "2512cf9"
+    "42": "2512cf9",
+    "43": "e137c98"
   },
-  "lock": {
-    "loop": 43,
-    "started": "2026-12-25T21:47:16Z"
-  },
-  "next_hint": "Loop 43: lawns as studded base plates; close the flower bed ends; move the hotel wall bricks out. 44 stills and films. 45 L4 notebook + report."
+  "lock": null,
+  "next_hint": "Loop 44: sky with clouds and a sunnier morning, then the six stills and the ride film. 45: flythrough, L4 notebook, report."
 }
