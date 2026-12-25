@@ -1,11 +1,11 @@
 {
-  "loop": 32,
+  "loop": 33,
   "loop_budget": 50,
   "phase": "P3",
   "last_kept": 95,
-  "last_kept_commit": "1f19595",
+  "last_kept_commit": "305e373",
   "best": 95,
-  "best_commit": "1f19595",
+  "best_commit": "305e373",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -36,11 +36,9 @@
     "28": "de7ae18",
     "29": "4e7d62f",
     "30": "f3bad9d",
-    "31": "1f19595"
+    "31": "1f19595",
+    "32": "305e373"
   },
-  "lock": {
-    "loop": 32,
-    "started": "2026-12-25T14:16:50Z"
-  },
-  "next_hint": "Loop 32: z09 Balloon Fair set piece (moored balloons, basket wheel, tents, bunting). Then 33 z10, 34 z11, 35 visitors + palms."
+  "lock": null,
+  "next_hint": "Loop 33: z10 Windmill Polder set piece (two gallery windmills, canal with bridge, tulip rows, giant wooden shoe). Then 34 z11, 35 visitors + palms."
 }
