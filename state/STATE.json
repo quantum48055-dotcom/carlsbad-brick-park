@@ -50,6 +50,9 @@
     "42": "2512cf9",
     "43": "e137c98"
   },
-  "lock": null,
+  "lock": {
+    "loop": 44,
+    "started": "2026-12-25T22:18:05Z"
+  },
   "next_hint": "Loop 44: sky with clouds and a sunnier morning, then the six stills and the ride film. 45: flythrough, L4 notebook, report."
 }
