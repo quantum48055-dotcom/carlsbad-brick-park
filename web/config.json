@@ -22,5 +22,7 @@
     "z09": "detail_balloons",
     "z10": "detail_windmill",
     "z11": "detail_frost"
-  }
+  },
+  "still_samples": 8,
+  "slow_ms": 250
 }

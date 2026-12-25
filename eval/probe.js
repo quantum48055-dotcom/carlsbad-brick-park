@@ -28,7 +28,7 @@ function serve() {
 const settled = [];
 async function settle(page) {
   const t = Date.now();
-  await page.waitForFunction(() => !('hq' in window.__metrics) || window.__metrics.hq, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => !('hq' in window.__metrics) || window.__metrics.hq, null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(100);
   const m = await page.evaluate(() => ({ hq: window.__metrics.hq ?? null, pixel_ratio: window.__metrics.pixel_ratio ?? null })).catch(() => ({}));
   settled.push({ ...m, wait_ms: Date.now() - t });
@@ -69,6 +69,7 @@ async function probe() {
       await p2.goto(`${url}?tod=${encodeURIComponent(name)}`, { waitUntil: 'load', timeout: 60000 });
       try {
         await p2.waitForFunction(() => window.__metrics && window.__metrics.ready && window.__metrics.frames > 5, null, { timeout: 60000 });
+        await p2.evaluate(() => window.__setStill?.(1));
         const n = await p2.evaluate(() => window.__cameraCount || 3);
         for (let i = 0; i < n; i++) {
           const id = await p2.evaluate((k) => window.__setCamera(k), i);
@@ -88,6 +89,8 @@ async function probe() {
   mark('ready');
   const camCount = await page.evaluate(() => (window.__setCamera ? (window.__cameraCount || 3) : 0)).catch(() => 0);
   for (let i = 0; i < camCount; i++) {
+    // The fixed cameras get the full still average a graphics card shows; the detail views get one picture (software GL is slow).
+    await page.evaluate((k) => window.__setStill?.(k < 3 ? 4 : 1), i);
     const id = await page.evaluate((k) => window.__setCamera(k), i);
     await page.waitForTimeout(400);
     mark(`cam${i}_wait`);
