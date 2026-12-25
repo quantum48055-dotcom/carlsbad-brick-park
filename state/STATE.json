@@ -43,6 +43,9 @@
     "35": "5d7363e",
     "36": "6f30381"
   },
-  "lock": null,
+  "lock": {
+    "loop": 37,
+    "started": "2026-12-25T19:49:02Z"
+  },
   "next_hint": "Loop 37: hotspot cards that travel + in-place time of day; first lower the surround terrain under the site tile (sunk trees)."
 }
