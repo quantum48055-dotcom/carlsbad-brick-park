@@ -9,6 +9,7 @@ export function studLawns(root, spec, ext) {
   const u = {
     uLawn: { value: new THREE.Vector4(spec.pitch_m, spec.radius_m, spec.edge_m, spec.tilt) },
     uPlate: { value: new THREE.Vector4(spec.plate_m, spec.seam_m, spec.tone, spec.ring) },
+    uStudTop: { value: spec.top ?? 0 },
     uLawnHalf: { value: new THREE.Vector2(ext.half_x, ext.half_y) },
   };
   let n = 0;
@@ -30,6 +31,7 @@ varying vec3 vLawn;
 uniform vec4 uLawn;
 uniform vec4 uPlate;
 uniform vec2 uLawnHalf;
+uniform float uStudTop;
 float lawnHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 vec2 lawnP = vec2(vLawn.x, -vLawn.z);                       // site metres: x east, y north
@@ -40,12 +42,15 @@ float lawnIn = step(abs(lawnP.x), uLawnHalf.x) * step(abs(lawnP.y), uLawnHalf.y)
 vec2 lawnCell = (fract(lawnP / uLawn.x) - 0.5) * uLawn.x;
 float lawnR = length(lawnCell);
 float lawnOn = lawnIn * (1.0 - smoothstep(0.2, 0.42, lawnPs / uLawn.x)) * (1.0 - smoothstep(0.55, 1.1, lawnPx / uLawn.x));
-float lawnRim = lawnOn * (1.0 - smoothstep(0.0, max(uLawn.z, min(lawnPs, 0.5 * uLawn.y)), abs(lawnR - uLawn.y)));
+float lawnW = max(uLawn.z, min(lawnPs, 0.5 * uLawn.y));
+float lawnRim = lawnOn * (1.0 - smoothstep(0.0, lawnW, abs(lawnR - uLawn.y)));
+float lawnFoot = lawnOn * (1.0 - smoothstep(0.0, 1.5 * lawnW, abs(lawnR - uLawn.y - 0.5 * lawnW)));   // contact shade round the stud
+float lawnTop = lawnOn * (1.0 - smoothstep(uLawn.y - lawnW, uLawn.y + lawnW, lawnR));
 vec2 plateD = (0.5 - abs(fract(lawnP / uPlate.x) - 0.5)) * uPlate.x;
 float plateW = max(uPlate.y, lawnPx);
 float plateSeam = lawnIn * (uPlate.y / plateW) * (1.0 - smoothstep(0.0, plateW, min(plateD.x, plateD.y)));
 float plateTone = lawnIn * uPlate.z * (lawnHash(floor(lawnP / uPlate.x)) * 2.0 - 1.0) * (1.0 - smoothstep(0.1, 0.5, lawnPx / uPlate.x));
-diffuseColor.rgb *= (1.0 + plateTone) * (1.0 - uPlate.w * lawnRim) * (1.0 - 0.45 * plateSeam);`)
+diffuseColor.rgb *= (1.0 + plateTone) * (1.0 + uStudTop * lawnTop) * (1.0 - uPlate.w * lawnFoot) * (1.0 - 0.45 * plateSeam);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 if (lawnRim > 0.0) {
   vec2 d = lawnCell / max(lawnR, 1e-4);

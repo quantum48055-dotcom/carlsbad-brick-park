@@ -163,7 +163,7 @@ def base_plate(mat, spec, ext):
     nt.links.new(near, bump.inputs["Strength"])
     nt.links.new(top, bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-    rim = math("MULTIPLY", near, math("SUBTRACT", 1.0, ramp(math("ABSOLUTE", math("SUBTRACT", r, spec["radius_m"])), 0.0, half)))
+    rim = math("MULTIPLY", near, math("SUBTRACT", 1.0, ramp(math("ABSOLUTE", math("SUBTRACT", r, spec["radius_m"] + 0.5 * half)), 0.0, 1.5 * half)))
     edge = lambda v: math("SUBTRACT", plate / 2.0, math("ABSOLUTE", frac(v, plate)))  # noqa: E731
     seam = math("MULTIPLY", inside, math("SUBTRACT", 1.0, ramp(math("MINIMUM", edge(x), edge(y)), 0.0, spec["seam_m"])))
     cell = new("ShaderNodeCombineXYZ")
@@ -173,6 +173,7 @@ def base_plate(mat, spec, ext):
     noise.noise_dimensions = "2D"
     nt.links.new(cell.outputs[0], noise.inputs["Vector"])
     tone = math("MULTIPLY_ADD", math("MULTIPLY", inside, math("SUBTRACT", noise.outputs["Value"], 0.5)), 2.0 * spec["tone"], 1.0)
+    tone = math("MULTIPLY", tone, math("MULTIPLY_ADD", math("MULTIPLY", near, top), spec["top"], 1.0))
     k = math("MULTIPLY", tone, math("MULTIPLY", math("SUBTRACT", 1.0, math("MULTIPLY", rim, spec["ring"])),
                                     math("SUBTRACT", 1.0, math("MULTIPLY", seam, 0.45))))
     mul = new("ShaderNodeVectorMath")

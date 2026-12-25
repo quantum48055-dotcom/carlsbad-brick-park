@@ -13,6 +13,9 @@ import sys
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lawnstuds  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -60,7 +63,49 @@ def hex_lin(hex_str):
     return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
 
 
-def setup_world_sky(world, sky):
+def add_clouds(nt, coord, colour, clouds):
+    """The cloud picture over a sky colour socket: azimuth and elevation of the view direction look it up."""
+    new, link = nt.nodes.new, nt.links.new
+
+    def math_node(op, *vals, clamp=False):
+        m = new("ShaderNodeMath")
+        m.operation, m.use_clamp = op, clamp
+        for i, v in enumerate(vals):
+            if isinstance(v, (int, float)):
+                m.inputs[i].default_value = v
+            else:
+                link(v, m.inputs[i])
+        return m.outputs[0]
+    sep = new("ShaderNodeSeparateXYZ")
+    link(coord.outputs["Generated"], sep.inputs[0])
+    az = math_node("FRACT", math_node("DIVIDE", math_node("ARCTAN2", sep.outputs["Y"], sep.outputs["X"]), 2 * math.pi))
+    el = math_node("DIVIDE", math_node("ARCSINE", sep.outputs["Z"]), math.radians(clouds["top_deg"]))
+    uv = new("ShaderNodeCombineXYZ")
+    link(az, uv.inputs[0])
+    link(math_node("MULTIPLY_ADD", el, 1.0, 0.0, clamp=True), uv.inputs[1])
+    tex = new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(os.path.join(ROOT, "web", clouds["file"]), check_existing=True)
+    tex.image.colorspace_settings.name = "Non-Color"
+    tex.extension = "EXTEND"
+    link(uv.outputs[0], tex.inputs["Vector"])
+    rg = new("ShaderNodeSeparateColor")
+    link(tex.outputs["Color"], rg.inputs[0])
+
+    def mix(fac, a, b):
+        m = new("ShaderNodeMix")
+        m.data_type = "RGBA"
+        link(fac, m.inputs["Factor"])
+        for sock, v in ((m.inputs["A"], a), (m.inputs["B"], b)):
+            if isinstance(v, tuple):
+                sock.default_value = v
+            else:
+                link(v, sock)
+        return m.outputs["Result"]
+    tone = lambda c: tuple(v * clouds["strength"] for v in hex_lin(c)) + (1.0,)  # noqa: E731
+    return mix(rg.outputs["Red"], colour, mix(rg.outputs["Green"], tone(clouds["shade"]), tone(clouds["color"])))
+
+
+def setup_world_sky(world, sky, clouds=None):
     """Vertical gradient (horizon → zenith by view elevation ** exponent), same formula as the
     three.js sky dome in web/main.js."""
     world.use_nodes = True
@@ -81,7 +126,7 @@ def setup_world_sky(world, sky):
     nt.links.new(sep.outputs["Z"], clamp.inputs[0])
     nt.links.new(clamp.outputs[0], pw.inputs[0])
     nt.links.new(pw.outputs[0], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
+    nt.links.new(add_clouds(nt, coord, ramp.outputs["Color"], clouds) if clouds else ramp.outputs["Color"], bg.inputs["Color"])
     bg.inputs["Strength"].default_value = sky["strength"]
 
 
@@ -96,7 +141,8 @@ def setup_sky_and_sun(scene, lighting, preset_name=None):
     preset = lighting["presets"][preset_name or lighting["default"]]
     world = scene.world or bpy.data.worlds.new("world")
     scene.world = world
-    setup_world_sky(world, preset_sky(lighting, preset))
+    clouds = lighting.get("clouds")
+    setup_world_sky(world, preset_sky(lighting, preset), clouds and {**clouds, **preset.get("clouds", {})})
     scene.view_settings.exposure = lighting.get("exposure", 0.0)
     sun_data = bpy.data.lights.new("sun", type="SUN")
     sun_data.energy = preset["sun_strength"]
@@ -153,8 +199,10 @@ def render_previews(args):
         if only is not None and spec["id"] not in only:
             continue
         scene.camera = make_camera(scene, spec)
+        studs = lawnstuds.add_studs([spec["location"]])
         scene.render.filepath = os.path.join(args.outdir, f"{args.prefix}{spec['id']}.png")
         bpy.ops.render.render(write_still=True)
+        lawnstuds.remove(studs)
         strip_profile(scene.render.filepath)
         written.append(scene.render.filepath)
     print("[preview] wrote " + ", ".join(written))
