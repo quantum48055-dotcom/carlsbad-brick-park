@@ -1,11 +1,11 @@
 {
-  "loop": 42,
+  "loop": 43,
   "loop_budget": 50,
   "phase": "P6",
-  "last_kept": 98,
-  "last_kept_commit": "2151612",
-  "best": 98,
-  "best_commit": "2151612",
+  "last_kept": 99,
+  "last_kept_commit": "2512cf9",
+  "best": 99,
+  "best_commit": "2512cf9",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -46,11 +46,9 @@
     "38": "0e408c5",
     "39": "90d642b",
     "40": "2b02ce9",
-    "41": "2151612"
+    "41": "2151612",
+    "42": "2512cf9"
   },
-  "lock": {
-    "loop": 42,
-    "started": "2026-12-25T21:36:12Z"
-  },
-  "next_hint": "Loop 42: scene polish before the final pictures: path skirts, smooth coaster curves with fewer supports, varied flower field, brick-built hotels and aquarium, no crease at the site edge. 43 studded lawns. 44 stills and films. 45 L4 notebook + report."
+  "lock": null,
+  "next_hint": "Loop 43: lawns as studded base plates; close the flower bed ends; move the hotel wall bricks out. 44 stills and films. 45 L4 notebook + report."
 }
