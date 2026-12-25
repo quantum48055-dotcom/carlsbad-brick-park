@@ -1,11 +1,11 @@
 {
-  "loop": 35,
+  "loop": 36,
   "loop_budget": 50,
-  "phase": "P3",
+  "phase": "P5",
   "last_kept": 95,
-  "last_kept_commit": "d05c064",
+  "last_kept_commit": "5d7363e",
   "best": 95,
-  "best_commit": "d05c064",
+  "best_commit": "5d7363e",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -39,11 +39,9 @@
     "31": "1f19595",
     "32": "305e373",
     "33": "e6b20bf",
-    "34": "d05c064"
+    "34": "d05c064",
+    "35": "5d7363e"
   },
-  "lock": {
-    "loop": 35,
-    "started": "2026-12-25T18:45:28Z"
-  },
-  "next_hint": "Loop 35: visitors, palms, trees, shrubs, lamps and benches over the whole park with two-mesh LOD. Report to the user at 35."
+  "lock": null,
+  "next_hint": "Loop 36: tour/ride polish (short palms along the tour, no plant or lamp cut by a camera, friction, speed readout). Then 37 hotspot cards + in-place time of day, 38 thin lines/aliasing, 39 zone lazy-load + loader, 40 mobile budget + credits."
 }
