@@ -1,11 +1,11 @@
 {
-  "loop": 34,
+  "loop": 35,
   "loop_budget": 50,
   "phase": "P3",
   "last_kept": 95,
-  "last_kept_commit": "e6b20bf",
+  "last_kept_commit": "d05c064",
   "best": 95,
-  "best_commit": "e6b20bf",
+  "best_commit": "d05c064",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -38,11 +38,9 @@
     "30": "f3bad9d",
     "31": "1f19595",
     "32": "305e373",
-    "33": "e6b20bf"
+    "33": "e6b20bf",
+    "34": "d05c064"
   },
-  "lock": {
-    "loop": 34,
-    "started": "2026-12-25T18:29:37Z"
-  },
-  "next_hint": "Loop 34: z11 Frost Hollow set piece (snowman, igloo, ice spires, festive fir, cabins, rink). Then 35 visitors + palms."
+  "lock": null,
+  "next_hint": "Loop 35: visitors, palms, trees, shrubs, lamps and benches over the whole park with two-mesh LOD. Report to the user at 35."
 }
