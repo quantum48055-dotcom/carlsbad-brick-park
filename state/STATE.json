@@ -40,6 +40,9 @@
     "32": "305e373",
     "33": "e6b20bf"
   },
-  "lock": null,
+  "lock": {
+    "loop": 34,
+    "started": "2026-12-25T18:29:37Z"
+  },
   "next_hint": "Loop 34: z11 Frost Hollow set piece (snowman, igloo, ice spires, festive fir, cabins, rink). Then 35 visitors + palms."
 }
