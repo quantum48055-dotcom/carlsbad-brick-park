@@ -495,9 +495,9 @@ def round_tree(trunk, h, r, leaf, fruit=None):
     parts = [box("trunk", "reddish_brown", (0.8, 0.8), 0.0, h, 1),
              cyl("flare", leaf, 0.55, h - 0.24, h + 1.15 * r, 2, top=r, seg=20), ell("dome", leaf, (r, r, 0.85 * r), h + 1.15 * r, 2, seg=24, rings=14)]
     if fruit:
-        for k in range(7):
+        for k in range(12):
             a = 2.4 * k
-            parts.append(box("fruit_%d" % k, fruit, (0.4, 0.4), round(h + (1.15 + 0.08 * k) * r, 2), round(h + (1.15 + 0.08 * k) * r + 0.48, 2), 3,
+            parts.append(box("fruit_%d" % k, fruit, (0.4, 0.4), round(h + (0.75 + 0.09 * k) * r, 2), round(h + (0.75 + 0.09 * k) * r + 0.24, 2), 3,
                              (0.88 * r * math.cos(a), 0.88 * r * math.sin(a))))
     return parts
 
@@ -514,7 +514,7 @@ def species():
         "note": "Loop 35: brick forms packed once and instanced over the park (data/scatter.json). Bricks and floating bricks are reported per species.",
         "palm_tall": {"palm": {"trunk_layers": 26, "tiers": 2}}, "palm_small": {"palm": {"trunk_layers": 12, "tiers": 2}},
         "tree_round": make(round_tree(1, 1.92, 1.4, "green")), "tree_lime": make(round_tree(1, 1.2, 1.2, "lime")),
-        "tree_blossom": make(round_tree(1, 1.44, 1.3, "pink", "white")),
+        "tree_blossom": make(round_tree(1, 1.92, 1.25, "pink")),
         "shrub": make([ell("bush", "dark_green", (0.9, 0.9, 0.85), 0.3, 1, seg=20, rings=12)], shell_thickness=3),
         "shrub_flower": make([ell("bush", "green", (0.9, 0.9, 0.7), 0.15, 1, seg=20, rings=12)] + flowers, shell_thickness=3),
     }

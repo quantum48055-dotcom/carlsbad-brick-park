@@ -17,6 +17,7 @@
       background: #ffffffeb; color: #20242a; box-shadow: 0 2px 10px #0004; font-size: 12px; line-height: 1.35; }
     #card .card-num { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
     #card .card-name { font-size: 15px; font-weight: 700; margin: 2px 0 4px; }
+    #card .card-live { font-size: 18px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
     #card .card-close { position: absolute; right: 6px; top: 4px; border: 0; background: none; font-size: 16px; cursor: pointer; color: #20242a; }
     #credit { position: fixed; right: 8px; bottom: 6px; color: #fff; font-size: 11px; opacity: 0.85; text-shadow: 0 1px 2px #0006; }
   </style>
@@ -34,7 +35,7 @@
   <div id="loader">Loading…</div>
   <div id="modes"><button data-mode="orbit" class="on">Orbit</button><button data-mode="tour">Guided tour</button><button data-mode="ride">Ride</button><select id="ride-pick" aria-label="Coaster" hidden></select></div>
   <div id="card" hidden><button class="card-close" aria-label="Close">×</button>
-    <div class="card-num"></div><div class="card-name"></div><div class="card-theme"></div></div>
+    <div class="card-num"></div><div class="card-name"></div><div class="card-theme"></div><div class="card-live" hidden></div></div>
   <div id="credit"></div>
   <script type="module" src="./main.js"></script>
 </body>
