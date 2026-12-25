@@ -168,12 +168,32 @@ async function probe() {
     await page.evaluate(() => window.__setCamera(0));
   }
   mark('ride');
+  // Panoramas (loop 41): every zone's picture opens under its own card; two are photographed; then back to the same live view.
+  const pano = { opened: [], back: null };
+  if (await page.evaluate(() => typeof window.__pano === 'function' && window.__metrics.features?.panos).catch(() => false)) {
+    const count = await page.evaluate(() => window.__metrics.hotspot_markers);
+    for (let i = 0; i < count; i++) {
+      pano.opened.push(await page.evaluate((k) => window.__pano(k), i));
+      if (i !== 7 && i !== 10) continue;
+      await page.waitForTimeout(600);
+      const file = path.join(outDir, `viewer_pano_${pano.opened[i].zone}.png`);
+      await page.screenshot({ path: file, timeout: 90000 });
+      shots.push(file);
+    }
+    pano.back = await page.evaluate(async () => {
+      document.querySelector('.card-pano').click();
+      await new Promise((r) => { setTimeout(r, 1500); });
+      return { fade: document.getElementById('fade').className, button: document.querySelector('.card-pano').textContent };
+    });
+    await page.evaluate(() => window.__setCamera(0));
+  }
+  mark('panos');
   await presetRun();
   const phone = await phoneProbe();
   mark('presets');
   shots.push(...presetShots);
   const metricsEnd = await page.evaluate(() => window.__metrics).catch(() => null);
-  const result = { url, wall_ms: Date.now() - t, marks, console_errors: errors, metrics, metrics_end: metricsEnd, settled, lod_by_camera: lodShots, screenshots: shots, phone, tour, ride, requests: requests.length };
+  const result = { url, wall_ms: Date.now() - t, marks, console_errors: errors, metrics, metrics_end: metricsEnd, settled, lod_by_camera: lodShots, screenshots: shots, phone, tour, ride, pano, requests: requests.length };
   fs.writeFileSync(path.join(outDir, 'probe.json'), JSON.stringify(result, null, 2));
   await browser.close(); server.close();
   console.log(JSON.stringify({ errors: errors.length, calls: metrics?.calls, triangles: metrics?.triangles, load_ms: metrics?.load_ms }));

@@ -12,6 +12,7 @@ import { setupStill } from './still.js';
 import { setupStudLod } from './studlod.js';
 import { setupScatterLod } from './scatterlod.js';
 import { addViewLut, useViewLut } from './tonemap.js';
+import { setupPanos } from './pano.js';
 import { setupSunShadow } from './shadow.js';
 
 const t0 = performance.now();
@@ -339,7 +340,7 @@ async function main() {
     card.querySelector('.card-name').textContent = r.name;
     card.querySelector('.card-theme').textContent = `${z ? z.name + ' · ' : ''}${r.length.toFixed(0)} m of track`;
     card.querySelector('.card-live').hidden = false;
-    card.querySelector('.card-nav').hidden = true;
+    card.querySelector('.card-nav').hidden = card.querySelector('.card-pano').hidden = true;
     card.hidden = false;
   }
   function placeRide(dt, snap = false) {
@@ -358,6 +359,11 @@ async function main() {
   }
 
   function setMode(mode) {
+    if (panos?.state.active) {
+      panos.close();
+      markers.forEach((m) => { m.visible = true; });
+      document.getElementById('tod').hidden = false;
+    }
     state.mode = mode;
     state.paused = false;
     document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
@@ -399,12 +405,12 @@ async function main() {
     return z;
   }
   document.querySelectorAll('#modes button[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  card.querySelector('.card-close').addEventListener('click', () => showCard(card, null));
+  card.querySelector('.card-close').addEventListener('click', () => closeCard());
 
   // Orbit mode: click a hotspot badge to open its card and fly the orbit target to it.
   const pointer = new THREE.Vector2();
   renderer.domElement.addEventListener('click', (ev) => {
-    if (state.mode !== 'orbit') return;
+    if (state.mode !== 'orbit' || panos.state.active) return;
     pointer.set((ev.clientX / window.innerWidth) * 2 - 1, -(ev.clientY / window.innerHeight) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
     const hit = raycaster.intersectObjects(markers, false)[0];
@@ -422,6 +428,8 @@ async function main() {
     if (state.mode !== 'orbit') setMode('orbit');
     state.zone = z.id;
     showCard(card, z, k, n);
+    if (panos.state.active) { if (panos.has(z.id)) showPano(true); else panos.close(); snap = true; }
+    panoButton();
     const spec = allCams.find((c) => c.id === config.zone_views?.[z.id]);
     if (!spec) return z.id;
     fly.p0.copy(camera.position); fly.q0.copy(controls.target); fly.f0 = camera.fov;
@@ -430,6 +438,7 @@ async function main() {
     Object.assign(fly, { on: true, t: snap ? 1 : 0, dur: THREE.MathUtils.clamp(d / 160, 1.2, 4), lift: Math.min(60, d * 0.15) });
     controls.enabled = false;
     if (snap) stepFly(0);
+    if (panos.state.active) controls.enabled = false;
     return z.id;
   }
   function stepFly(dt) {
@@ -443,13 +452,47 @@ async function main() {
     camera.lookAt(controls.target);
     if (fly.t >= 1) { fly.on = false; controls.enabled = state.mode === 'orbit'; }
   }
+  // 360-degree pictures: the card's button swaps the park for the zone's Cycles panorama and back.
+  const panos = setupPanos(renderer, config.panos);
+  const panoBtn = card.querySelector('.card-pano'), fade = document.getElementById('fade');
+  const blink = async (swap) => {
+    fade.classList.add('on');
+    await new Promise((done) => { setTimeout(done, 180); });
+    try { await swap(); } finally { fade.classList.remove('on'); wake(); }
+  };
+  function panoButton() {
+    panoBtn.hidden = !panos.has(state.zone) || state.mode !== 'orbit';
+    panoBtn.textContent = panos.state.active ? 'Back to the park' : 'Look around in 360°';
+  }
+  function showPano(on) {
+    return blink(async () => {
+      try {
+        if (on) await panos.open(state.zone); else panos.close();
+      } catch (e) {                                        // stay in the live park and say so on the button
+        console.warn(`panorama ${state.zone} did not load`, e);
+        panoButton();
+        panoBtn.textContent = 'The picture did not load';
+        return;
+      }
+      markers.forEach((m) => { m.visible = !on; });
+      controls.enabled = !on && state.mode === 'orbit';
+      const tod = document.getElementById('tod');
+      if (tod) tod.hidden = on;                            // the pictures show the morning
+      panoButton();
+    });
+  }
+  panoBtn.addEventListener('click', () => showPano(!panos.state.active));
+  function closeCard() {                                   // closing the card in a panorama leads back to the park
+    showCard(card, null);
+    if (panos.state.active) showPano(false).then(() => showCard(card, null));
+  }
   const step = (d) => visitZone(Math.max(0, zoneIndex({ id: state.zone })) + d);
   card.querySelector('.card-prev').addEventListener('click', () => step(-1));
   card.querySelector('.card-next').addEventListener('click', () => step(1));
   window.addEventListener('keydown', (ev) => {
     if (ev.key === 'ArrowRight') step(1);
     else if (ev.key === 'ArrowLeft') step(-1);
-    else if (ev.key === 'Escape') showCard(card, null);
+    else if (ev.key === 'Escape') closeCard();
   });
 
   document.getElementById('loader').remove();
@@ -482,6 +525,7 @@ async function main() {
   }
 
   window.__setCamera = cameraSetter(camera, controls, allCams, () => { fly.on = false; setMode('orbit'); });
+  window.__pano = async (i) => { visitZone(i, true); await showPano(true); return { zone: panos.state.zone, card: card.hidden ? '' : card.querySelector('.card-name').textContent }; };
   window.__visitZone = (i) => ({ zone: visitZone(i, true), card: card.querySelector('.card-name').textContent, hidden: card.hidden });
   window.__cameraCount = layout.preview_cameras.length + (layout.detail_cameras || []).length;
   window.__setCamera(0);
@@ -532,7 +576,7 @@ async function main() {
     window[hook] = (...args) => { wake(); return fn(...args); };
   }
   ['pointerdown', 'wheel', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
-  window.addEventListener('resize', wake);
+  window.addEventListener('resize', () => { wake(); panos.touch(); });
 
   setTimeout(loadZones, 0);                               // after the first frame is on its way
   let forceStill = false;
@@ -543,6 +587,7 @@ async function main() {
     const dt = Math.min(0.1, dt0 / 1000);
     if (state.mode === 'tour') placeTour(state.paused ? 0 : dt);
     else if (state.mode === 'ride') placeRide(state.paused ? 0 : dt);
+    else if (panos.state.active) { /* the panorama has its own look-around */ }
     else if (fly.on) stepFly(dt);
     else controls.update();
     sky.position.copy(camera.position);
@@ -556,7 +601,12 @@ async function main() {
     if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; still.reset(); }
     let rendered = 'none';
     if (view.still < 3 || !view.hq) renderer.info.reset();      // counts one displayed frame, still passes included
-    if (view.still < 3) { renderer.render(scene, camera); rendered = 'base'; }
+    if (panos.state.active) {
+      if (renderer.getPixelRatio() !== baseRatio) renderer.setPixelRatio(baseRatio);
+      if (view.still === 0) panos.touch();
+      if (panos.render()) rendered = 'base';
+      view.hq = view.still >= 3;
+    } else if (view.still < 3) { renderer.render(scene, camera); rendered = 'base'; }
     else if (!view.hq && still.ready()) {
       if (still.count() === 0) renderer.setPixelRatio(stillRatio);
       const slow = still.count() > 0 && still.ms() > (config.slow_ms ?? 250);       // time the last picture took on the card
@@ -599,6 +649,7 @@ async function main() {
       features: {
         lod: !!studLod && studLod.zones > 0,
         tour: samples.length > 1 && tourLength > 0,
+        panos: panos.count > 0 && panos.count === zones.length,
         time_of_day: Object.keys(lighting.presets).length > 1,
         hotspots: markers.length > 0 && markers.length === zones.filter((z) => z.hotspot).length,
         ride: rides.length > 0 && rides.length === (splines.coasters || []).length && rides.every((r) => r.length > 0),
