@@ -27,6 +27,8 @@
     #card .card-pano { display: block; margin-top: 8px; padding: 6px 12px; border: 0; border-radius: 14px; background: #20242a; color: #fff; font: 600 12px system-ui, sans-serif; cursor: pointer; }
     #fade { position: fixed; inset: 0; background: #20242a; opacity: 0; pointer-events: none; transition: opacity .18s; }
     #fade.on { opacity: 1; }
+    #pano-hint { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 7px 14px; border-radius: 14px; background: rgba(32,36,42,.82); color: #fff; font: 600 12px system-ui, sans-serif; opacity: 0; transition: opacity .4s; pointer-events: none; white-space: nowrap; }
+    #pano-hint.on { opacity: 1; }
     #card .card-nav { display: flex; gap: 6px; margin-top: 8px; }
     #card .card-nav button { width: 34px; height: 28px; border: 0; border-radius: 14px; background: #2f6fd6; color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
     button:focus-visible { outline: 2px solid #20242a; outline-offset: 2px; }
@@ -53,6 +55,7 @@
 </head>
 <body>
   <div id="app"></div>
+  <div id="pano-hint" role="status">Drag to look around</div>
   <div id="fade"></div>
   <div id="loader"><div class="load-name">Brick Park 3D</div><div class="load-track"><div id="load-bar"></div></div></div>
   <div id="zones-pill" hidden></div>

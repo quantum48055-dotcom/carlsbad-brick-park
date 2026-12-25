@@ -152,6 +152,15 @@ def build_flora(data):
                 for i in range(nx - 1):
                     a = start + j * nx + i
                     faces.append((a, a + 1, a + nx + 1, a + nx))
+            for i, left in ((0, True), (nx - 1, False)):       # close the bed ends down to the soil
+                cap = len(verts)
+                for j in range(len(prof)):
+                    x, y, z = verts[start + j * nx + i]
+                    verts += [(x, y, z), (x, y, surround_height(data, x, y) - 0.1)]
+                    cols += [tuple(v * 0.8 for v in cols[start + j * nx + i][:3]) + (1.0,), (*soil, 1.0)]
+                for j in range(len(prof) - 1):
+                    a = cap + 2 * j
+                    faces.append((a, a + 2, a + 3, a + 1) if left else (a, a + 1, a + 3, a + 2))
     # soil strips between beds and on the outer edges
     soil_col = lambda x, y: tuple(c * (0.9 + 0.1 * value_noise(x, y, 18.0, seed + 7)) for c in soil) + (1.0,)  # noqa: E731
     for b in range(nb + 1):
@@ -161,11 +170,11 @@ def build_flora(data):
                    lambda x, b=b: boundary_y(spec, b, x, seed) - gap * 0.5,
                    lambda x, b=b: boundary_y(spec, b, x, seed) + gap * 0.5, lift * 0.6, soil_col)
     for tr in tracks(spec):  # north-south farm tracks through the field
-        oy, sy = spec["origin"][1], spec["size"][1]
         tcol = [c * 0.92 for c in hex_to_rgba(pal[tr.get("color", "tan")])[:3]]
-        ys = [oy - gap + (sy + 2 * gap) * i / 60 for i in range(61)]
+        y0, y1 = boundary_y(spec, 0, tr["x"], seed) - gap * 0.5, boundary_y(spec, nb, tr["x"], seed) + gap * 0.5
+        ys = [y0 + (y1 - y0) * i / 90 for i in range(91)]
         start = len(verts)
-        hw = tr["width_m"] * 0.5 + 0.3
+        hw = tr["width_m"] * 0.5 + 0.6
         for y in ys:
             for x in (tr["x"] - hw, tr["x"] + hw):
                 verts.append((x, y, surround_height(data, x, y) + lift * 0.6))

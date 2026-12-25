@@ -74,7 +74,7 @@ def run_build(args):
         step_report[name] = res
     tris = export.scene_triangle_count()
     glb_bytes = export.export_glb(args.out)
-    materials.render_only_nodes()
+    materials.render_only_nodes(data)
     render_mesh.merge_bricks()
     os.makedirs(os.path.dirname(args.blend), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=args.blend)

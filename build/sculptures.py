@@ -96,6 +96,53 @@ def _sheet(acc, data, item, pal):
     acc[1].append(tuple(b + i for i in range(m)))
 
 
+def _under_forms(data, zone):
+    """(x, y) → True well inside the ground course of a brick set piece of the zone."""
+    spots = []
+    for f in data["layout"].get("brick_forms", []):
+        if f.get("zone") != zone:
+            continue
+        for p in f["parts"]:
+            if p.get("shape") in ("cylinder", "box") and p.get("z0_m", 1.0) < 0.3:
+                (cx, cy), (dx, dy) = f["centre"], p.get("centre_m", (0.0, 0.0))
+                r = min(p["size_m"]) / 2 if p["shape"] == "box" else min(p["radius_m"], p.get("radius_top_m", p["radius_m"]))
+                spots.append((cx + dx, cy + dy, r - 0.5))
+    return lambda x, y: any(math.hypot(x - a, y - b) < r for a, b, r in spots)
+
+
+def _plate_studs(acc, data, sheets, spec, pal, covered):
+    """Studs on the sheets marked "studs", in the same rows as the lawn's; one stud where sheets overlap, none on the
+    other sheets (ice, water) or their rims, none under the set pieces (covered: x, y → bool)."""
+    p, r, h, n = spec["pitch_m"], spec["radius_m"], spec["height_m"], 8
+    size = lambda s: s["radius_m"] if "radius_m" in s else math.hypot(*s["rect"]) / 2  # noqa: E731
+
+    def inside(s, x, y, grow):
+        dx, dy = x - s["centre"][0], y - s["centre"][1]
+        if "radius_m" in s:
+            return math.hypot(dx, dy) < s["radius_m"] + grow
+        a = math.radians(s.get("yaw_deg", 0.0))
+        u, v = dx * math.cos(a) + dy * math.sin(a), dy * math.cos(a) - dx * math.sin(a)
+        return abs(u) < s["rect"][0] / 2 + grow and abs(v) < s["rect"][1] / 2 + grow
+    tops, plain = {}, [s for s in sheets if not s.get("studs")]
+    for s in (s for s in sheets if s.get("studs")):
+        (cx, cy), e = s["centre"], size(s)
+        z = height_at(data, cx, cy) + s.get("lift_m", 0.12)
+        for i in range(int((cx - e) / p) - 1, int((cx + e) / p) + 2):
+            for j in range(int((cy - e) / p) - 1, int((cy + e) / p) + 2):
+                x, y = (i + 0.5) * p, (j + 0.5) * p
+                if inside(s, x, y, -r) and not covered(x, y) and not any(inside(q, x, y, q.get("rim_m", 0.5) + r) for q in plain):
+                    tops[(i, j)] = max(tops.get((i, j), (-1e9, None))[0], z), s["color"]
+    verts, faces, cols = acc
+    for (i, j), (z, color) in sorted(tops.items()):
+        b, c = len(verts), pal(color)
+        for zz, k in ((z - 0.02, 0.8), (z + h, 1.0)):
+            verts.extend(((i + 0.5) * p + r * math.cos(2 * math.pi * q / n), (j + 0.5) * p + r * math.sin(2 * math.pi * q / n), zz) for q in range(n))
+            cols.extend([tuple(v * k for v in c[:3]) + (1.0,)] * n)
+        faces.extend((b + q, b + (q + 1) % n, b + n + (q + 1) % n, b + n + q) for q in range(n))
+        faces.append(tuple(b + n + q for q in range(n)))
+    return len(tops)
+
+
 def build_sculptures(data):
     items = data["layout"].get("props", [])
     pal = lambda name: hex_to_rgba(data["palette"]["colors"][name])  # noqa: E731
@@ -103,6 +150,11 @@ def build_sculptures(data):
     zones, objs, tris = {}, [], 0
     for item in items:
         makers[item["kind"]](zones.setdefault(item["zone"], ([], [], [])), data, item, pal)
+    studs, spec = 0, data["palette"].get("ground_studs")
+    for zone in sorted(zones):
+        sheets = [i for i in items if i["zone"] == zone and i["kind"] == "sheet"]
+        if spec and any(s.get("studs") for s in sheets):
+            studs += _plate_studs(zones[zone], data, sheets, dict(spec, height_m=spec.get("sheet_height_m", 0.1)), pal, _under_forms(data, zone))
     mat = vertex_color_material("props", roughness=0.35, specular=0.5)
     for zone in sorted(zones):
         verts, faces, cols = zones[zone]
@@ -110,4 +162,4 @@ def build_sculptures(data):
         link_object(obj, get_collection("props"))
         objs.append(obj.name)
         tris += sum(len(f) - 2 for f in faces)
-    return {"objects": objs, "count": len(items), "tris": tris}
+    return {"objects": objs, "count": len(items), "tris": tris, "sheet_studs": studs}

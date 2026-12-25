@@ -39,7 +39,7 @@
   "east_rise": 0.02,
   "surround": {"min_x": -2500.0, "max_x": 1800.0, "min_y": -1800.0, "max_y": 1800.0, "cell_m": 50.0, "note": "coarse terrain around the site tile, falling to sea level at ocean.edge_x; grid nodes land on the tile edge"},
   "seam_m": 90.0,
-  "terraces": {"round_m": 0.5, "blend_m": 12.0, "edging_inset_m": 3.0, "edging_width_m": 0.6, "edging_lift_m": 0.08, "note": "Each zones.json zone is graded flat at the raw ground height of its area centroid (rounded), easing back to the hillside over blend_m inside its boundary."},
+  "terraces": {"round_m": 0.5, "blend_m": 12.0, "edging_inset_m": 3.0, "edging_width_m": 0.4, "edging_lift_m": 0.03, "note": "Each zones.json zone is graded flat at the raw ground height of its area centroid (rounded), easing back to the hillside over blend_m inside its boundary."},
   "lawn": {"feather_in_m": 18.0, "feather_out_m": 42.0, "jitter_m": 12.0, "jitter_scale_m": 55.0, "patch": 0.35, "note": "Ground colour only (loop 25): lawn tone weighted by signed distance to the zone union's outer edge, noise-jittered, eased over feather_out + feather_in; patch = +/- share of lawn_mix from 38 m mown-patch noise. Terrace heights unchanged."},
   "far_ring": {"min_x": -2500.0, "max_x": 40000.0, "min_y": -70000.0, "max_y": 70000.0, "first_cell_m": 150.0, "growth": 1.5, "fill_inner": true, "note": "coarse ground ring around the surround (hole = surround rectangle, shared edge nodes, cells growing outward) so no camera frustum sees past the ground (loop 4)"}
  },
@@ -64,7 +64,7 @@
   {"id": "water_park", "kind": "water_park", "footprint": [[-420.0, -114.0], [-270.0, -114.0], [-270.0, 34.0], [-420.0, 34.0]], "storeys": 1, "height_m": 14, "note": "pools, slide towers, lazy river; 5.5 acres"}
  ],
  "backdrop": {
-  "flower_bands": {"origin": [-520, 620], "size": [460, 440], "band_width_m": 18, "slope_deg": 9, "colors": ["red", "yellow", "orange", "pink", "white", "magenta", "coral"], "gap_m": 2.0, "lift_m": 0.25, "step_m": 9.0, "rows": 3, "ridges_per_band": 3, "crest_lift_m": 0.6, "furrow_lift_m": 0.08, "width_jitter": 0.45, "fallow_frac": 0.12, "fallow_color": "green", "patch_from": 0.15, "patch_gain": 1.4, "patch_scale_m": 60.0,
+  "flower_bands": {"origin": [-520, 620], "size": [460, 440], "band_width_m": 18, "slope_deg": 9, "colors": ["red", "yellow", "orange", "pink", "white", "magenta", "coral"], "gap_m": 2.0, "lift_m": 0.25, "step_m": 9.0, "rows": 3, "ridges_per_band": 3, "crest_lift_m": 0.6, "furrow_lift_m": 0.08, "width_jitter": 0.45, "fallow_frac": 0.12, "fallow_color": "green", "patch_from": 0.3, "patch_gain": 0.8, "patch_scale_m": 60.0,
     "tracks": [{"x": -430.0, "width_m": 5.0, "color": "tan"}, {"x": -290.0, "width_m": 6.0, "color": "tan"}, {"x": -165.0, "width_m": 5.0, "color": "tan"}],
     "jitter_m": 9.0, "jitter_scale_m": 110.0, "soil_color": "reddish_brown", "soil_shade": 0.75, "note": "loop 28: each band is raised rows (crest over furrow) with soil strips between beds, band edges jittered along x"}
  },
@@ -912,11 +912,11 @@
   {"kind": "cable", "zone": "z09", "from": [172.0, 42.5, 5.2], "to": [170.0, 55.5, 3.0], "sag_m": 0.5, "color": "white", "radius_m": 0.03, "flags": ["red", "yellow", "medium_blue", "magenta", "lime", "orange"]},
   {"kind": "sheet", "zone": "z10", "centre": [174.0, -53.0], "rect": [30.0, 2.4], "yaw_deg": 82.0, "color": "azure", "rim_color": "light_grey", "rim_m": 0.4, "lift_m": 0.1},
   {"kind": "sheet", "zone": "z11", "centre": [101.5, -143.0], "rect": [11.0, 7.0], "yaw_deg": 35.0, "color": "ice_blue", "rim_color": "azure", "rim_m": 0.5, "lift_m": 0.1},
-  {"kind": "sheet", "zone": "z11", "centre": [101.5, -143.0], "radius_m": 9.6, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.04},
-  {"kind": "sheet", "zone": "z11", "centre": [108.0, -149.5], "radius_m": 4.2, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.05},
-  {"kind": "sheet", "zone": "z11", "centre": [97.5, -150.5], "radius_m": 5.0, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.06},
-  {"kind": "sheet", "zone": "z11", "centre": [110.5, -138.5], "radius_m": 5.0, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.05},
-  {"kind": "sheet", "zone": "z11", "centre": [90.5, -146.5], "radius_m": 4.6, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.05}
+  {"kind": "sheet", "zone": "z11", "centre": [101.5, -143.0], "radius_m": 9.6, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.04, "studs": true},
+  {"kind": "sheet", "zone": "z11", "centre": [108.0, -149.5], "radius_m": 4.2, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.05, "studs": true},
+  {"kind": "sheet", "zone": "z11", "centre": [97.5, -150.5], "radius_m": 5.0, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.06, "studs": true},
+  {"kind": "sheet", "zone": "z11", "centre": [110.5, -138.5], "radius_m": 5.0, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.055, "studs": true},
+  {"kind": "sheet", "zone": "z11", "centre": [90.5, -146.5], "radius_m": 4.6, "color": "white", "rim_color": "white", "rim_m": 0.4, "rim_up_m": 0.0, "lift_m": 0.045, "studs": true}
  ],
  "scatter_species": {
   "note": "Loop 35: brick forms packed once and instanced over the park (data/scatter.json). Bricks and floating bricks are reported per species.",

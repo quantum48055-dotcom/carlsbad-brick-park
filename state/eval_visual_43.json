@@ -1,0 +1,120 @@
+{
+ "visual_quality": 24,
+ "visual_ip_ok": true,
+ "acceptance": {
+  "1": true,
+  "2": null,
+  "3": true,
+  "4": null
+ },
+ "notes": [
+  "Second pass. Score stays 24, but the picture is clearly better than in the first pass: three of the five scored flaws are closed (hotel bands, bald stud band, terrace lines). Two remain. A 25 would mean nothing left to deduct, and the matte plastic is still plain to see.",
+  "Closed: hotel band speckle. The navy bands are clean in viewer_ride_1_45, viewer_detail_fountain and viewer_ride_0_30; the brick courses now also run down to the ground.",
+  "Closed: bald band. Studs run through the middle distance in viewer_cam2 and viewer_detail_kite. Only a thin smooth strip is left at the foot of the slope (watch item).",
+  "Closed: terrace lines. The dark steps of cam2 and detail_tower_mid are gone; what is left are hairlines that read like plate joints, and viewer_cam2 shows none. Flower bed ends stay closed in both renderers.",
+  "Check 1 TRUE as far as stills can show: studs in both renderers, soft fade, none on paths, water or the sea beach. Some do lie on the sandy lagoon shore (watch item). Shimmer in motion was not tested. No moire seen in any still.",
+  "Check 3 TRUE: all three named flaws closed, no separate scored lawn flaw. The flat look of near lawn studs is counted inside the matte-ABS item, as in the first pass. Checks 2 and 4 null: size, triangles, gates and console not judged.",
+  "The two open points are weighted to add up to 1 because the score is an integer; the weights are higher than in the first pass only for that reason. Neither got worse. Panoramas not judged (old files).",
+  "IP (visual part) OK: plain studs without lettering, no logo, no toy-figure people, no known model."
+ ],
+ "penalties": [
+  {
+   "points": 0.7,
+   "issue": "Matte ABS still deserves a deduction. In morning light the flat brick faces are even colour with no glint, and studs have no clear rim highlight. The lawn repeats it close up: studs are thin rings drawn on a smooth floor, with no side wall, contact shadow or shine, and in viewer shade they almost vanish. Golden hour and the snowman's hat and scarf (Cycles) show that the gloss can work.",
+   "region": "detail_abs red and orange faces x490-640 y20-150, white studs x340-430 y300-345, lawn x320-460 y180-345; viewer_detail_abs x320-460 y180-345",
+   "fix": "Lower roughness on bevels and a small morning kicker light or brighter sky card; for near lawn studs a lit side, contact shadow and some gloss, plus a sky-light shade term in the viewer.",
+   "effort": "M"
+  },
+  {
+   "points": 0.3,
+   "issue": "Flower field from far: still a flat, hard-edged coloured sheet on a bare hill. Unchanged from loop 42.",
+   "region": "cam1 x405-640 y102-134; cam3 x480-640 y120-155; viewer_cam1 and viewer_cam3 same area",
+   "fix": "Hedge or path border, uneven outline.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, new: lawn studs also lie on the sandy lagoon shore, a row of dark dashes on the sand.",
+   "region": "viewer_tour_97 x420-505 y197-206 and x572-590 y170-176",
+   "fix": "Mask the studs by the shore blend, as on the beach.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: a thin stud-free strip is left where the flat lawn meets the slope.",
+   "region": "viewer_cam2 x410-640 y272-280; viewer_detail_kite x0-320 y280-292",
+   "fix": "Accept, or fade to the average stud shade so the strip does not look brighter.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: Frost Hollow snow studs help, but close up they show as loose crescents, about twice as wide as the igloo's studs; the snow still has no plate edge.",
+   "region": "detail_frost x280-600 y255-350; viewer_detail_frost same box",
+   "fix": "Weaker, softer shadow side; smaller pitch; plate-high rim.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: lawn studs are about twice as wide as the studs on the bricks next to them.",
+   "region": "detail_abs x320-460 y250-360; detail_market lower half",
+   "fix": "Halve the pitch near buildings if it stays free of shimmer, or accept.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: viewer studs are stronger than Cycles at mid distance, a bit like woven fabric; now over a larger area because they reach farther.",
+   "region": "viewer_cam2 x410-640 y205-270; viewer_detail_aquarium x480-640 y130-340; viewer_tour_97 lower right",
+   "fix": "Reduce the strength by about a third at 30-80 m; check in motion.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: hairlines of the zone edging still show faintly across the lawn in Cycles.",
+   "region": "detail_tower_mid x320-520 y10-55; cam2 x410-640 y226-240",
+   "fix": "Accept; they pass for plate joints.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: plate tone patches show as faint large squares on the empty hill in the overviews, also on the phone.",
+   "region": "viewer_cam3 x200-560 y270-345; cam3 same area; viewer_phone_cam1 lower hill",
+   "fix": "Fade the tone difference with distance.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, phone: tree belts now read as belts and single trees are visible, better than loop 42, though still sparser than on the desktop. The hotels' window bands are still broken into a noisy pattern in the overview.",
+   "region": "viewer_phone_cam1 x245-340 y390-412; viewer_phone_cam3 x255-330 y395-425",
+   "fix": "Plain bands in the light mesh.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: flower field paths have a scalloped edge where the row ends lie over them, and the near path sticks out a little past the field.",
+   "region": "detail_field x33-330 y255-312; viewer_detail_field same box",
+   "fix": "End the rows on a straight line; stop the path at the soil edge.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: the 11 panoramas still show the old scene with smooth lawns, so entering one drops the studs.",
+   "region": "web/assets/panos; viewer_pano_z08",
+   "fix": "Re-render once the scene is final, then check path edges and lawns again.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: promenade crowding, four or five people overlap in one clump.",
+   "region": "detail_promenade and viewer_detail_promenade x245-290 y180-290",
+   "fix": "Keep random walkers out of the staged group.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, viewer: zone badges and mode buttons cover set pieces (big mill's cap and sails, kite tower).",
+   "region": "viewer_detail_windmill x140-310 y10-90; viewer_detail_kite x318-340 y190-205",
+   "fix": "Lower the camera target a little; hide the badge of the zone in view.",
+   "effort": "S"
+  }
+ ]
+}

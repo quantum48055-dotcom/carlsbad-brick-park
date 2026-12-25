@@ -22,9 +22,9 @@ def resample(points, closed, step):
     return out
 
 
-def ribbon_rows(data, samples, closed, width, lift, colfun, across=4, us=None):
+def ribbon_rows(data, samples, closed, width, lift, colfun, across=4, us=None, ground=None):
     """Rows of vertices perpendicular to the polyline; z follows the built tile. `us` (offsets in
-    [-0.5, 0.5] across the width) overrides the even `across` split, e.g. to fit a thin kerb band."""
+    [-0.5, 0.5] across the width; ground: height(x, y) of the finished surface to lie flat on) overrides the even `across` split, e.g. to fit a thin kerb band."""
     us = us or [i / across - 0.5 for i in range(across + 1)]
     rows = []
     n = len(samples)
@@ -37,7 +37,8 @@ def ribbon_rows(data, samples, closed, width, lift, colfun, across=4, us=None):
         row = []
         for u in us:
             px, py = x + nx * u * width, y + ny * u * width
-            z = max(grid_height(data, px, py), height_at(data, px, py)) + lift
+            z = (ground(px, py) if ground else None) or max(grid_height(data, px, py), height_at(data, px, py))
+            z += lift
             row.append(((px, py, z), colfun(x, y, u)))
         rows.append(row)
     return rows

@@ -6,7 +6,7 @@ Functions only."""
 from common import get_collection, hex_to_rgba, link_object
 from materials import vertex_color_material
 from paths import join_objects, resample, ribbon_rows, rows_to_object
-from terrain import _ground_colour, height_at, point_in_poly, zone_terraces
+from terrain import built_surface, _ground_colour, height_at, point_in_poly, zone_terraces
 
 
 def inset_polygon(poly, d):
@@ -68,14 +68,14 @@ def kerb_colfun(data):
 def build_zones(data):
     spec = data["layout"]["terrain"].get("terraces", {})
     mat = vertex_color_material("zone_edging", roughness=data["palette"].get("ground", {}).get("kerb_roughness", 0.5),
-                                specular=0.4)
+                                specular=0.2)
     objs, report = [], []
-    colfun = kerb_colfun(data)
+    colfun, ground = kerb_colfun(data), built_surface()    # a flat edging strip lying on the lawn
     for tz in zone_terraces(data):
         ring = inset_polygon(tz["boundary"], spec.get("edging_inset_m", 1.5))
         samples = resample([list(p) for p in ring], True, 4.0)
         rows = ribbon_rows(data, samples, True, spec.get("edging_width_m", 1.2), spec.get("edging_lift_m", 0.1),
-                           colfun, across=1)
+                           colfun, across=1, ground=ground)
         objs.append(rows_to_object(f"{tz['id']}_edging", rows, True, mat))
         spread, n = terrace_flatness(data, tz)
         report.append({"id": tz["id"], "level": tz["level"], "flat_spread_m": None if spread is None else round(spread, 4),
