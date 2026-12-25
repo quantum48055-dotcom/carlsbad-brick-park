@@ -111,6 +111,8 @@ export function addHotspots(scene, raycaster, groundMeshes, zones, palette, opts
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, lift, 6),
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }));
     pole.position.set(hx, gy + lift / 2, -hy);
+    // no pole across the view when the camera stands beside the hotspot
+    pole.onBeforeRender = (r, sc, camera) => { pole.material.opacity = 0.8 * THREE.MathUtils.smoothstep(Math.hypot(camera.position.x - hx, camera.position.z + hy), 12, 30); };
     group.add(sprite, pole);
     markers.push(sprite);
   });

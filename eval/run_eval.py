@@ -286,12 +286,20 @@ def gate_build():
     return {"pass": ok, "log_bytes": len(log), "traceback": "Traceback" in log, "metrics": metrics}
 
 
-def gate_viewer():
+def gate_viewer(reuse=False):
+    """Headless viewer probe. reuse=True (--reuse-probe) keeps the last probe when nothing under web/ or
+    eval/probe.js is newer than it, so adding the visual review does not render every camera again."""
     versions = load_json(os.path.join(ROOT, "state", "versions.json"), {})
     chrome = versions.get("chromium_path", "")
     mode = versions.get("chromium_mode", "none")
     if mode == "none":
         return static_viewer_check()
+    seen = os.path.join(OUT, "probe.json")
+    if reuse and os.path.exists(seen):
+        newest = max(os.path.getmtime(p) for p in list(walk_files(os.path.join(ROOT, "web"))) + [os.path.join(ROOT, "eval", "probe.js")])
+        probe = load_json(seen, {})
+        if os.path.getmtime(seen) > newest and (probe.get("metrics") or {}).get("ready") and not probe.get("console_errors"):
+            return {"pass": True, "mode": mode, "probe": probe, "reused": True}
     try:
         proc = subprocess.run(["node", os.path.join(ROOT, "eval", "probe.js"), chrome, OUT],
                               cwd=ROOT, capture_output=True, text=True, timeout=180)
@@ -479,7 +487,7 @@ def run(args):
     os.makedirs(OUT, exist_ok=True)
     visual = load_json(args.visual) if args.visual else None
     g1 = gate_build()
-    g2 = gate_viewer()
+    g2 = gate_viewer(args.reuse_probe)
     g3 = gate_budget(g2)
     ip = ip_scan()
     g4_ok = not ip["hits"] and (visual is None or visual.get("visual_ip_ok", True))
@@ -517,4 +525,5 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--loop", type=int, default=None)
     ap.add_argument("--visual", default=None)
+    ap.add_argument("--reuse-probe", action="store_true", help="keep the last viewer probe if web/ has not changed since")
     sys.exit(run(ap.parse_args()))
