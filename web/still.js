@@ -26,7 +26,8 @@ export function setupStill(renderer) {
   const flat = new THREE.Camera(), size = new THREE.Vector2(), old = new THREE.Color();
   const add = pass({ blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, transparent: true });
   const show = pass({});
-  let sum = null, shot = null, n = 0;
+  const gl = renderer.getContext();
+  let sum = null, shot = null, n = 0, fence = null, t0 = 0, ms = 0;
 
   function fit() {
     renderer.getDrawingBufferSize(size);
@@ -62,7 +63,21 @@ export function setupStill(renderer) {
     show.u.uGain.value = 1 / n;
     renderer.render(show.scene, flat);
     renderer.autoClear = auto;
+    fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    t0 = performance.now();
     return n;
   }
-  return { step, reset: () => { n = 0; }, count: () => n };
+
+  // False while the graphics card still works on the last picture, so slow machines never pile up a queue of them.
+  function ready() {
+    if (!fence) return true;
+    const s = gl.clientWaitSync(fence, 0, 0);
+    if (s !== gl.ALREADY_SIGNALED && s !== gl.CONDITION_SATISFIED) return false;
+    gl.deleteSync(fence);
+    fence = null;
+    ms = performance.now() - t0;
+    return true;
+  }
+  return { step, ready, reset: () => { n = 0; }, count: () => n, ms: () => ms };
 }

@@ -26,6 +26,7 @@ import sculptures  # noqa: E402
 import rides  # noqa: E402
 import flora  # noqa: E402
 import scatter  # noqa: E402
+import farlod  # noqa: E402
 import people  # noqa: E402
 import bake  # noqa: E402
 import export  # noqa: E402
@@ -55,6 +56,7 @@ def build_steps():
         ("rides", rides.build_rides),
         ("flora", flora.build_flora),
         ("scatter", scatter.build_scatter),
+        ("farlod", farlod.build_far_lod),
         ("people", people.build_people),
         ("bake", bake.build_bake),
     ]

@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
 import { makeRideCar, rideClearance, ridePose, rideRoll, rideSpeed, rideTracks } from './ride.js';
+import { cutIntoCells } from './cells.js';
 import { useCentroidVaryings } from './centroid.js';
 import { setupStill } from './still.js';
 import { setupStudLod } from './studlod.js';
@@ -222,6 +223,15 @@ function cameraSetter(camera, controls, specs, beforeSet = () => {}) {
   };
 }
 
+// Quality tier (loop 40): phones and small tablets get the light set (fewer triangles, smaller shadow map, lower pixel
+// ratio). ?quality=low or ?quality=high overrides the guess.
+function lowTier() {
+  const want = new URLSearchParams(location.search).get('quality');
+  if (want) return want === 'low';
+  const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  return touch && Math.min(window.screen.width, window.screen.height) < 900;
+}
+
 async function main() {
   const config = await loadJSON('config.json');
   const base = config.data_base;
@@ -232,11 +242,12 @@ async function main() {
   const railData = await loadJSON(base + 'ride_rails.json').catch(() => null);  // optional build output
 
   useCentroidVaryings();                                   // before any material compiles
+  const low = lowTier();
   const renderer = makeRenderer(document.getElementById('app'));
   const view = { prev: new Float64Array(32), still: 0, hq: false };        // still-frame state, see the render loop
   renderer.info.autoReset = false;
   const still = setupStill(renderer);
-  let stillSamples = config.still_samples ?? 8;
+  let stillSamples = low ? 4 : config.still_samples ?? 8;
   const wake = () => { view.still = 0; view.hq = false; still.reset(); window.__metrics.hq = false; };
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 80000);
@@ -259,10 +270,14 @@ async function main() {
   };
   for (const url of config.assets.initial) await loadPart(url, (e) => { if (bar && e.total) bar.style.width = `${Math.round((100 * e.loaded) / e.total)}%`; });
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
-  const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod, palette.material) : null;
-  const scatterLod = setupScatterLod(layout.stud_lod);
+  const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod, palette.material, low) : null;
+  const scatterLod = setupScatterLod(layout.stud_lod, low);
   scatterLod.add(scene);
-  const shadow = setupSunShadow(renderer, scene, sun, lighting.viewer_shadow);   // before markers/car are added
+  const shadow = setupSunShadow(renderer, scene, sun, low ? { ...lighting.viewer_shadow, ...lighting.viewer_shadow.low } : lighting.viewer_shadow);   // before markers/car are added
+  const crowd = [];
+  if (low) scene.traverse((o) => { if (o.isMesh && /^(visitors|furniture)$/.test(o.name)) crowd.push(o); });
+  const crowdCells = crowd.flatMap((o) => cutIntoCells(o));
+  const crowdFar = layout.stud_lod?.low_crowd_m ?? 70;
   function applyLighting(name) {
     lighting = activeLighting(lightingData, name);
     const preset = lighting.presets[lighting.default];
@@ -282,7 +297,7 @@ async function main() {
   }
   addTimeToggle(Object.keys(lighting.presets), lighting.default, applyLighting);
   window.__setLighting = (name) => { applyLighting(name); return lighting.default; };
-  document.getElementById('credit').textContent = (config.credits || []).join(' · ');
+  document.getElementById('credit').textContent = (config.credits || []).join(' · ');   // plain text; no external data ships
 
   // Ground meshes for raycasts (everything built except sky and markers); the paths ribbon is the walk surface.
   const raycaster = new THREE.Raycaster();
@@ -501,8 +516,8 @@ async function main() {
   // still for a few frames it draws at the still ratio (2x by default, MSAA on top), adds config.still_samples pictures
   // shifted by less than a pixel (web/still.js) and then idles until the view changes. A machine that needs more than
   // slow_ms for such a frame stops after two.
-  const baseRatio = Math.min(window.devicePixelRatio, 2);
-  const stillRatio = Math.max(baseRatio, config.still_pixel_ratio ?? 2);
+  const baseRatio = Math.min(window.devicePixelRatio, low ? 1.5 : 2);
+  const stillRatio = Math.max(baseRatio, low ? 1.5 : config.still_pixel_ratio ?? 2);
   const viewChanged = () => {
     const a = camera.matrixWorld.elements, b = camera.projectionMatrix.elements;
     let moved = false;
@@ -534,6 +549,7 @@ async function main() {
     camera.updateMatrixWorld();
     const lod = studLod ? studLod.update(camera) : null;
     const planting = scatterLod.update(camera);
+    for (const c of crowdCells) c.mesh.visible = c.centre.distanceTo(camera.position) - c.r < crowdFar;
     if (shadow) shadow.update(camera, state.mode === 'orbit' ? controls.target : null);
     view.still = viewChanged() ? 0 : view.still + 1;
     const now0 = performance.now();
@@ -541,10 +557,10 @@ async function main() {
     let rendered = 'none';
     if (view.still < 3 || !view.hq) renderer.info.reset();      // counts one displayed frame, still passes included
     if (view.still < 3) { renderer.render(scene, camera); rendered = 'base'; }
-    else if (!view.hq) {
+    else if (!view.hq && still.ready()) {
       if (still.count() === 0) renderer.setPixelRatio(stillRatio);
+      const slow = still.count() > 0 && still.ms() > (config.slow_ms ?? 250);       // time the last picture took on the card
       const k = still.step(scene, camera);
-      const slow = k > 1 && dt0 > (config.slow_ms ?? 250);
       const want = parts.loaded + parts.failed < parts.total ? 1 : stillSamples;   // no long averages while zones still arrive
       view.hq = k >= want || (slow && !forceStill && k >= 2);
       rendered = 'hq';
@@ -563,10 +579,12 @@ async function main() {
       still_pixel_ratio: stillRatio,
       hq_frames: hqFrames,
       still_samples: still.count(),
+      still_ms: +still.ms().toFixed(1),
       hq_frame_ms: hqFrames ? +(hqMs / hqFrames).toFixed(2) : null,
       ready: true,
       load_ms: window.__metrics.load_ms ?? Math.round(now - t0),
       parts,
+      quality: low ? 'low' : 'high',
       calls: info.render.calls,
       triangles: info.render.triangles,
       textures: info.memory.textures,

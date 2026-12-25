@@ -88,6 +88,31 @@ async function probe() {
       await p2.close();
     }
   };
+  // Phone tier (loop 40): a 390 x 844 touch page picks the light set by itself; triangles, calls and a picture per fixed camera.
+  const phoneProbe = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    const p3 = await ctx.newPage(), out = { quality: null, cameras: {} };
+    p3.on('console', (m) => { if (m.type() === 'error') errors.push(`[phone] ${m.text()}`); });
+    p3.on('pageerror', (e) => errors.push(`[phone] pageerror ${e.message}`));
+    await p3.goto(url, { waitUntil: 'load', timeout: 60000 });
+    try {
+      await p3.waitForFunction(() => window.__setStill, null, { timeout: 60000 });
+      await p3.evaluate(() => window.__setStill(1));
+      await p3.waitForFunction(() => window.__metrics?.ready && window.__metrics.parts.loaded >= window.__metrics.parts.total, null, { timeout: 120000 });
+      for (let i = 0; i < 3; i++) {
+        const id = await p3.evaluate((k) => window.__setCamera(k), i);
+        await p3.waitForTimeout(400);
+        await settle(p3);
+        Object.assign(out, await p3.evaluate(() => ({ quality: window.__metrics.quality })));
+        out.cameras[id] = await p3.evaluate(() => ({ triangles: window.__metrics.triangles, calls: window.__metrics.calls }));
+        const file = path.join(outDir, `viewer_phone_${id}.png`);
+        await p3.screenshot({ path: file, timeout: 90000 });
+        presetShots.push(file);
+      }
+    } catch (e) { errors.push(`[phone] ${e.message.split('\n')[0]}`); }
+    await ctx.close();
+    return out;
+  };
   const shots = [];
   const lodShots = {};   // stud LOD state + render info per fixed camera
   mark('ready');
@@ -144,10 +169,11 @@ async function probe() {
   }
   mark('ride');
   await presetRun();
+  const phone = await phoneProbe();
   mark('presets');
   shots.push(...presetShots);
   const metricsEnd = await page.evaluate(() => window.__metrics).catch(() => null);
-  const result = { url, wall_ms: Date.now() - t, marks, console_errors: errors, metrics, metrics_end: metricsEnd, settled, lod_by_camera: lodShots, screenshots: shots, tour, ride, requests: requests.length };
+  const result = { url, wall_ms: Date.now() - t, marks, console_errors: errors, metrics, metrics_end: metricsEnd, settled, lod_by_camera: lodShots, screenshots: shots, phone, tour, ride, requests: requests.length };
   fs.writeFileSync(path.join(outDir, 'probe.json'), JSON.stringify(result, null, 2));
   await browser.close(); server.close();
   console.log(JSON.stringify({ errors: errors.length, calls: metrics?.calls, triangles: metrics?.triangles, load_ms: metrics?.load_ms }));

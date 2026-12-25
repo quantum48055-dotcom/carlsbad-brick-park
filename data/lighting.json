@@ -50,6 +50,7 @@
  "viewer_shadow": {
   "enabled": true,
   "map_size": 2048,
+  "low": {"map_size": 1024, "half_m": [24, 220], "cast": "^(bricks_|coaster_|mass_|scatter_tree)"},
   "half_m": [
    24,
    700

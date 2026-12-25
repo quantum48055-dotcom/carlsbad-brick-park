@@ -6,8 +6,8 @@ import * as THREE from 'three';
 
 const NAME = /^scatterset_.*_scatter_([a-z_]+?)(_lo)?$/;   // scatterset_<root>_scatter_<species>[_lo]
 
-export function setupScatterLod(spec = {}) {
-  const near = spec.scatter_near_m ?? 60, redo = spec.scatter_redo_m ?? 4;
+export function setupScatterLod(spec = {}, low = false) {
+  const near = low ? spec.low_scatter_near_m ?? 24 : spec.scatter_near_m ?? 60, redo = spec.scatter_redo_m ?? 4;
   const last = new THREE.Vector3(Infinity, 0, 0);
   const list = [];
   const report = { near_m: near, species: 0, plants: 0, near: 0 };
@@ -53,6 +53,7 @@ export function setupScatterLod(spec = {}) {
       let a = 0, b = 0;
       for (let i = 0; i < s.n; i++) {
         const d = Math.hypot(s.pos[i * 3] - last.x, s.pos[i * 3 + 1] - last.y, s.pos[i * 3 + 2] - last.z);
+        if (low && d > (spec.low_thin_m ?? 150) && i % 3) continue;            // phones: every third plant in the distance
         if (d < near) put(s.hi, a++, s.mats, s.cols, i); else put(s.lo, b++, s.matsLo, s.cols, i);
       }
       s.hi.count = a; s.lo.count = b;
