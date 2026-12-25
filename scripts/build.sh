@@ -19,8 +19,8 @@ web_pipeline() {
   # meshopt (EXT_meshopt_compression, level medium = no lossy filters) on top of KHR_mesh_quantization:
   # positions 16-bit (per-mesh grid, <= 3 cm on the 2 km terrain), normals 8-bit, vertex colours 16-bit
   # unorm (keeps the approved tower colours). The viewer decodes with three's MeshoptDecoder.
-  npx --no-install gltf-transform meshopt out/park_prune.glb web/assets/park.glb --level medium \
-    --quantize-position 16 --quantize-normal 8 --quantize-color 16 --quantize-texcoord 12 || return 12
+  # Same step splits the park: park.glb first, then planting.glb and one file per zone, loaded after the first frame.
+  node scripts/split_zones.mjs out/park_prune.glb web/assets || return 12
 }
 {
   echo "== build_scene"; run_bpy build/build_scene.py --out out/park_raw.glb || exit 11

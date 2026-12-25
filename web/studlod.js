@@ -4,7 +4,7 @@
 //         faces (a procedural normal tilt on each stud rim, from the brick-local stud grid, so nothing
 //         is downloaded), faded out as studs shrink below a pixel;
 //   far   (beyond mid_m): flat tops with a slight tone for the sub-pixel stud shading.
-// The switch runs per zone every frame from the camera's distance to that zone's brick bounds.
+// Zones may arrive later (add(part), web/main.js loads them after the first frame). The switch runs per zone every frame from the camera's distance to that zone's brick bounds.
 import * as THREE from 'three';
 import { addViewLut } from './tonemap.js';
 import { absMaterial, absUniforms, ABS_VERT_DECL, ABS_VERT_BODY, ABS_FRAG_DECL, ABS_FRAG_COLOR, ABS_FRAG_NORMAL } from './abs.js';
@@ -114,26 +114,29 @@ export function setupStudLod(root, spec, abs = {}) {
     }
     return zones.get(id);
   };
-  const found = [];
-  root.traverse((o) => { if (o.isInstancedMesh) found.push(o); });
-  root.updateMatrixWorld(true);
-  for (const o of found) {
-    let m = BODY.exec(o.name) || BODY.exec(o.parent?.name || '');
-    const s = STUD.exec(o.name) || STUD.exec(o.parent?.name || '');
-    if (!m && !s) continue;
-    const z = zoneOf((m || s)[1]);
-    o.computeBoundingBox();
-    z.box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld));
-    if (s) {
-      o.material = absMaterial(o.material, abs);
+  function add(part) {
+    const found = [];
+    part.traverse((o) => { if (o.isInstancedMesh) found.push(o); });
+    part.updateMatrixWorld(true);
+    for (const o of found) {
+      let m = BODY.exec(o.name) || BODY.exec(o.parent?.name || '');
+      const s = STUD.exec(o.name) || STUD.exec(o.parent?.name || '');
+      if (!m && !s) continue;
+      const z = zoneOf((m || s)[1]);
+      o.computeBoundingBox();
+      z.box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld));
+      if (s) {
+        o.material = absMaterial(o.material, abs);
+        if (TRANS.test(o.name) || TRANS.test(o.parent?.name || '')) clearDraw(o);
+        z.studs.push(o);
+        continue;
+      }
+      o.material = reliefMaterial(o.material, o, +m[2], +m[3], spec, z.uniforms, abs);
       if (TRANS.test(o.name) || TRANS.test(o.parent?.name || '')) clearDraw(o);
-      z.studs.push(o);
-      continue;
+      z.bodies += 1;
     }
-    o.material = reliefMaterial(o.material, o, +m[2], +m[3], spec, z.uniforms, abs);
-    if (TRANS.test(o.name) || TRANS.test(o.parent?.name || '')) clearDraw(o);
-    z.bodies += 1;
   }
+  add(root);
   const report = { near_m: near, mid_m: mid, zones: {}, stud_instances: 0, stud_instances_drawn: 0 };
   function update(camera) {
     const p = camera.position;
@@ -153,5 +156,5 @@ export function setupStudLod(root, spec, abs = {}) {
     report.stud_instances_drawn = drawn;
     return report;
   }
-  return { update, report, zones: zones.size };
+  return { update, report, add, get zones() { return zones.size; } };
 }

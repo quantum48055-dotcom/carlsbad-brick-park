@@ -5,7 +5,20 @@
     "initial": [
       "assets/park.glb"
     ],
-    "zones": {}
+    "zones": {
+      "planting": "assets/zones/planting.glb",
+      "z01": "assets/zones/z01.glb",
+      "z02": "assets/zones/z02.glb",
+      "z03": "assets/zones/z03.glb",
+      "z04": "assets/zones/z04.glb",
+      "z05": "assets/zones/z05.glb",
+      "z06": "assets/zones/z06.glb",
+      "z07": "assets/zones/z07.glb",
+      "z08": "assets/zones/z08.glb",
+      "z09": "assets/zones/z09.glb",
+      "z10": "assets/zones/z10.glb",
+      "z11": "assets/zones/z11.glb"
+    }
   },
   "panos": {},
   "credits": [],
