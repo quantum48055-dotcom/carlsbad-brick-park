@@ -638,11 +638,12 @@ def _inner_ledge(cells, solid, c, span):
         cells.setdefault(under, col)
 
 
-def presupport(shell, solid, max_corbel_run=2, reach=REACH):
+def presupport(shell, solid, max_corbel_run=2, reach=REACH, trim=False, tidy=False):
     """One top-down pass (form key presupport, loop 30) that gives every cell a brick-length route to
     support before packing: a cell of the solid underneath where there is one (the shell only thickens
     inward), else a corbel that hangs at most max_corbel_run cells and then steps toward the form's ground
-    footprint. Large shells converge at once instead of through dozens of repacks."""
+    footprint. Large shells converge at once instead of through dozens of repacks.
+    trim (repacks of tidy forms; form key trim from the start): an outer cell without support is left off, no corbel."""
     cells = dict(shell)
     foot = [c for c in solid if c[2] == 0] or list(solid)
     ax, ay = sum(c[0] for c in foot) / len(foot), sum(c[1] for c in foot) / len(foot)
@@ -657,6 +658,13 @@ def presupport(shell, solid, max_corbel_run=2, reach=REACH):
             below = (x, y, z - 1)
             if below in solid:
                 _inner_ledge(cells, solid, c, 1)
+                continue
+            beside = [cells[n] for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z))
+                      if n in cells and (n[0], n[1], z - 1) in cells]
+            if tidy and beside and run.get(c, 0) == 0:            # an outer cell across a colour edge from support joins it
+                cells[c] = max(sorted(set(beside)), key=beside.count)
+            elif trim and c in solid and len(cells) > 1:
+                del cells[c]
             elif run.get(c, 0) < max_corbel_run or max(abs(ax - x), abs(ay - y)) < 1.0:
                 cells[below] = _corbel_colour(below, cells, cells[c])
                 run[below] = run.get(c, 0) + 1
@@ -671,10 +679,10 @@ def presupport(shell, solid, max_corbel_run=2, reach=REACH):
     return cells
 
 
-def _sliver_colour(brick, cells, bricks, bad):
-    """Colour of a supported neighbour in the same layer that a loose brick of at most two cells can join,
+def _sliver_colour(brick, cells, limit=2):
+    """Colour of a supported neighbour in the same layer that a loose brick of at most `limit` cells can join,
     or None. Only for cells whose neighbour is a different colour (same-colour cells are the packer's job)."""
-    if len(brick["cells"]) > 2:
+    if len(brick["cells"]) > limit:
         return None
     near = []
     for (x, y, z) in sorted(brick["cells"]):
@@ -685,7 +693,7 @@ def _sliver_colour(brick, cells, bricks, bad):
 
 
 def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corbel_run=2, regroup=False,
-                     reach=REACH):
+                     reach=REACH, tidy=False):
     """Pack the shell; while any brick floats, add a cell directly under each of its cells that has
     nothing below (a cell inside the solid first, so the outside look is unchanged; an exterior
     'corbel' cell coloured like the part it leans on only when no solid cell lies below), then repack. A no-op when
@@ -695,7 +703,7 @@ def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corb
     max_corbel_run cells, after which the support steps inward toward the ground footprint (a staircase
     to the trunk, not a stilt to the lawn). Returns (bricks, cells, report)."""
     cells = dict(shell)
-    added_in = added_out = recoloured = ledges = 0
+    added_in = added_out = recoloured = ledges = crumbs = 0
     run = {}                                   # exterior corbel cell → length of its column so far
     foot = [c for c in solid if c[2] == 0] or list(solid)
     ax = round(sum(c[0] for c in foot) / len(foot))
@@ -708,13 +716,17 @@ def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corb
         if not bad:
             it -= 1
             break
-        grow = {}
+        grow, dropped = {}, set()
         for i in sorted(bad):
             b = bricks[i]
             if regroup and it <= max_iter // 2:         # a loose sliver at a colour edge joins its neighbour's colour
-                tint = _sliver_colour(b, cells, bricks, bad)
+                tint = _sliver_colour(b, cells, 4 if tidy else 2)
                 if tint:
                     grow.update({c: tint for c in b["cells"]})
+                    continue
+                if tidy and not any((x, y, z - 1) in cells or (x, y, z - 1) in solid
+                                                    for (x, y, z) in b["cells"]):
+                    dropped.update(b["cells"])          # a loose outer brick with nothing under it: leave it off
                     continue
             for (x, y, z) in b["cells"]:
                 c = (x, y, z - 1)
@@ -762,8 +774,11 @@ def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corb
                         if n not in cells:
                             grow[n] = cells[(x, y, z)]
                             run[n] = run.get((x, y, z), 0)
-        if not grow:
+        for c in dropped:
+            cells.pop(c, None)
+        if not grow and not dropped:
             break
+        crumbs += len(dropped)
         for c, v in grow.items():
             if c in cells:
                 recoloured += cells[c] != v
@@ -774,10 +789,30 @@ def support_and_pack(shell, solid, max_iter=40, wide=False, lean=False, max_corb
             cells[c] = v
         if regroup:
             was = len(cells)
-            cells = presupport(cells, solid, max_corbel_run, reach)
-            ledges += len(cells) - was
+            cells = presupport(cells, solid, max_corbel_run, reach, trim=tidy, tidy=tidy)
+            ledges += max(0, len(cells) - was)
         bricks = pack(cells, wide, memo, lean, regroup)
-    return bricks, cells, {"support_iters": it, "support_cells_recoloured": recoloured, "support_cells_interior": added_in + ledges,
+    for _ in range(8 if tidy else 0):          # whatever still hangs after the repacks is left off
+        loose = floating_indices(bricks)
+        if not loose:
+            break
+        for c in [c for i in loose for c in bricks[i]["cells"]]:
+            cells.pop(c)
+        bricks = pack(cells, wide, memo, lean, regroup)
+    if tidy:                                   # drop corbels that only the repacks grew, if everything still rests
+        lean_cells = {c: v for c, v in cells.items() if c in solid or c in shell}
+        if len(lean_cells) < len(cells):
+            again = pack(lean_cells, wide, memo, lean, regroup)
+            loose = floating_indices(again)
+            for i in loose:                    # what those corbels held up goes with them (outer crumbs only)
+                for c in again[i]["cells"]:
+                    lean_cells.pop(c)
+            if loose and sum(len(again[i]["cells"]) for i in loose) <= 8:
+                again = pack(lean_cells, wide, memo, lean, regroup)
+                loose = floating_indices(again)
+            if not loose:
+                bricks, cells = again, lean_cells
+    return bricks, cells, {"support_iters": it, "support_cells_recoloured": recoloured, "crumbs_left_off": crumbs, "support_cells_interior": added_in + ledges,
                            "support_cells_corbel": added_out, "corbel_max_run": corbel_max_run(cells, solid)}
 
 
@@ -1079,7 +1114,7 @@ def _part_geometry(part):
         faces = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
         faces += [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
         return verts, faces
-    if part["shape"] in ("box", "gable", "diamond"):
+    if part["shape"] in ("box", "gable", "diamond", "disc"):
         return _prism_geometry(part)
     rx, ry, rz = part["radii_m"]                       # ellipsoid: scale → pitch (about y) → yaw → move
     seg, rings = part.get("segments", 40), part.get("rings", 20)
@@ -1111,27 +1146,45 @@ def _part_geometry(part):
 def _prism_geometry(part):
     """Closed box or gable prism (ridge along local x) in form-local metres: size_m [w, d], z0_m..z1_m,
     optional eave_m (gable: wall height where the roof starts, default z0), centre_m, yaw_deg.
+    disc: a wheel standing on edge (axis along local x, size_m [thickness, unused], radius_m, centre_z_m).
     diamond: upright rhombus slab (points at z0 and z1, widest at mid_m, default halfway), size_m [thickness, width],
     optional roll_deg tilts it in its own plane about pivot_m [y, z] (default its lower point)."""
     import math
     w, d = part["size_m"]
-    z0, z1 = part["z0_m"], part["z1_m"]
     cx, cy = part.get("centre_m", [0.0, 0.0])
+    if part["shape"] == "disc":
+        r, zc, seg = part["radius_m"], part["centre_z_m"], part.get("segments", 48)
+        ring = [2 * math.pi * k / seg for k in range(seg)]
+        return _extrude_profile([(r * math.cos(a), zc + r * math.sin(a)) for a in ring], w,
+                                math.radians(part.get("yaw_deg", 0.0)), cx, cy)
+    z0, z1 = part["z0_m"], part["z1_m"]
     yaw = math.radians(part.get("yaw_deg", 0.0))
-    hw, hd = w / 2.0, d / 2.0
+    hd = d / 2.0
     if part["shape"] == "box":
         prof = [(-hd, z0), (hd, z0), (hd, z1), (-hd, z1)]
+        if part.get("roll_deg"):                       # tilt in its own plane about pivot_m [y, z]
+            prof = _roll(prof, part["roll_deg"], part.get("pivot_m", [0.0, z0]))
     elif part["shape"] == "diamond":
         zm = part.get("mid_m", (z0 + z1) / 2.0)
         prof = [(0.0, z0), (hd, zm), (0.0, z1), (-hd, zm)]
-        rl = math.radians(part.get("roll_deg", 0.0))   # optional tilt in its own plane about pivot_m [y, z]
-        py, pz = part.get("pivot_m", [0.0, z0])
-        prof = [(py + (y - py) * math.cos(rl) - (z - pz) * math.sin(rl),
-                 pz + (y - py) * math.sin(rl) + (z - pz) * math.cos(rl)) for y, z in prof]
+        prof = _roll(prof, part.get("roll_deg", 0.0), part.get("pivot_m", [0.0, z0]))
     else:
         ze = part.get("eave_m", z0)
         prof = [(-hd, z0), (hd, z0), (hd, ze), (0.0, z1), (-hd, ze)]
         prof = [p for i, p in enumerate(prof) if i == 0 or p != prof[i - 1]]
+    return _extrude_profile(prof, w, yaw, cx, cy)
+
+
+def _roll(prof, deg, pivot):
+    import math
+    c, s, (py, pz) = math.cos(math.radians(deg)), math.sin(math.radians(deg)), pivot
+    return [(py + (y - py) * c - (z - pz) * s, pz + (y - py) * s + (z - pz) * c) for y, z in prof]
+
+
+def _extrude_profile(prof, w, yaw, cx, cy):
+    """Closed prism from a convex (y, z) profile extruded w along local x, turned by yaw, moved to (cx, cy)."""
+    import math
+    hw = w / 2.0
     n = len(prof)
     loc = [(-hw, y, z) for y, z in prof] + [(hw, y, z) for y, z in prof]
     verts = [(x * math.cos(yaw) - y * math.sin(yaw) + cx, x * math.sin(yaw) + y * math.cos(yaw) + cy, z)
@@ -1145,7 +1198,7 @@ def part_colour(part, x, y, z, odd=False, pitch=0.2):
     """Colour of a cell centre (form-local metres) in one part: the part's own colour, or by angle about
     the part's axis: gores {colours, count, offset_deg} (balloon panels, petals) and ribs {colour, count,
     width_m, rings_z_m, ring_m, offset_deg} (glazing bars: meridians plus level rings). Odd layers shift every
-    colour edge by one stud, so the edges themselves run in a bond (toothed, as the tower's quoins)."""
+    colour edge by one stud (gores by two), so the edges themselves run in a bond (toothed, as the tower's quoins)."""
     import math
     gores, ribs = part.get("gores"), part.get("ribs")
     if not gores and not ribs:
@@ -1155,7 +1208,7 @@ def part_colour(part, x, y, z, odd=False, pitch=0.2):
     shift = pitch / 2.0 if odd else -pitch / 2.0
     col = part["colour"]
     if gores:
-        t = (math.atan2(dy, dx) + shift / max(math.hypot(dx, dy), pitch)
+        t = (math.atan2(dy, dx) + 2.0 * shift / max(math.hypot(dx, dy), pitch)
              - math.radians(gores.get("offset_deg", 0.0))) / (2 * math.pi) % 1.0
         col = gores["colours"][int(t * gores["count"]) % len(gores["colours"])]
     if ribs:
@@ -1188,7 +1241,7 @@ def form_voxels(form, pitch, height):
         geo.append((part, v, f))
     half = math.ceil(reach / pitch + 1) * pitch
     vox, pri = {}, {}
-    for part, v, f in geo:
+    for part, v, f in sorted(geo, key=lambda g: g[0]["priority"]):
         me = bpy.data.meshes.new("tmp_" + part["name"])
         me.from_pydata(v, [], f)
         me.update()
@@ -1198,6 +1251,10 @@ def form_voxels(form, pitch, height):
         bpy.data.meshes.remove(me)
         for c in voxelize_triangles(tris, (-half, -half, 0.0), pitch, height):
             if c[2] < 0 or (c[2] + 0.5) * height < part.get("z_min_m", -1.0):   # z_min_m clips a part from below
+                continue
+            if part.get("carve"):                          # removes lower-priority cells
+                if part["priority"] > pri.get(c, -1):
+                    vox.pop(c, None)
                 continue
             if part["priority"] > pri.get(c, -1):
                 vox[c] = part_colour(part, (c[0] + 0.5) * pitch - half, (c[1] + 0.5) * pitch - half, (c[2] + 0.5) * height,
@@ -1224,8 +1281,12 @@ def colour_leaks(form, cells, height):
     its own part's height band."""
     bands = {}
     for part in form["parts"]:
-        lo, hi = ((part["z0_m"], part["z1_m"]) if "z0_m" in part else
-                  (part["centre_z_m"] - max(part["radii_m"]), part["centre_z_m"] + max(part["radii_m"])))
+        if part.get("carve"):
+            continue
+        reach = max(part["radii_m"]) if "radii_m" in part else part.get("radius_m", 0.0)
+        lo, hi = (part["centre_z_m"] - reach, part["centre_z_m"] + reach) if "centre_z_m" in part else (part["z0_m"], part["z1_m"])
+        if part.get("roll_deg"):
+            lo, hi = 0.0, 1e9
         for name in part_colours(part):
             bands.setdefault(name, []).append((lo - height, hi + height))
     return sum(1 for (i, j, k), col in cells.items()
@@ -1258,9 +1319,11 @@ def pack_form_job(job):
     t0 = time.time()
     shell = hollow_shell(solid, form.get("shell_thickness", 2))
     if form.get("presupport"):
-        shell = presupport(shell, solid, reach=form.get("reach", REACH))
+        shell = presupport(shell, solid, reach=form.get("reach", REACH), trim=form.get("trim", False),
+                           tidy=form.get("tidy", False))
     bricks, cells, sup = support_and_pack(shell, solid, wide=True, lean=form.get("lean_support", False),
-                                          regroup=form.get("presupport", False), reach=form.get("reach", REACH))
+                                          regroup=form.get("presupport", False), reach=form.get("reach", REACH),
+                                          tidy=form.get("tidy", False))
     return shell, bricks, cells, sup, time.time() - t0
 
 

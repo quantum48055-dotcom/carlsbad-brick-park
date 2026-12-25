@@ -1,5 +1,5 @@
 """Set-piece props that are not bricks (P3): layout.props, a list of plain data items on the zone terraces.
-  cable  sagging rope between two points [x, y, z above ground], optional hanging cabins (colours, count)
+  cable  sagging rope between two points [x, y, z above ground], optional hanging cabins (colours) or bunting flags (colours)
   sheet  flat water or ice polygon with a rim (rect [w, d] or radius_m, yaw_deg)
 One vertex-coloured mesh per zone (props_zNN) so each zone adds one draw call; water and ice sheets join it.
 Functions only; deterministic."""
@@ -56,6 +56,16 @@ def _cable(acc, data, item, pal):
     at = lambda t: (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, za + (zb - za) * t - 4 * sag * t * (1 - t))  # noqa: E731
     _tube(acc, [at(i / n) for i in range(n + 1)], item.get("radius_m", 0.05), pal(item.get("color", "black")))
     yaw = math.atan2(q[1] - p[1], q[0] - p[0])
+    flags = item.get("flags", [])                        # bunting: a small two-sided triangle every 0.8 m
+    m = int(math.dist(p[:2], q[:2]) / 0.8) if flags else 0
+    for k in range(m):
+        a, b2 = at((k + 0.2) / m), at((k + 0.8) / m)
+        c = ((a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2 - 0.5)
+        for tri in ((a, b2, c), (b2, a, c)):
+            i = len(acc[0])
+            acc[0].extend(tri)
+            acc[2].extend([pal(flags[k % len(flags)])] * 3)
+            acc[1].append((i, i + 1, i + 2))
     cabins = item.get("cabins", [])
     for k, c in enumerate(cabins):
         _cabin(acc, *at((k + 0.5) / len(cabins)), yaw, pal(c), pal("dark_blue"), pal("light_grey"))

@@ -34,9 +34,9 @@ def ell(name, colour, radii, cz, pri, centre=(0.0, 0.0), yaw=0.0, pitch=0.0, **k
     return part
 
 
-def form(fid, zone, centre, parts, note, lean=True, shell=2, embed=0.05, clear=(3.0, 6.0), reach=1):
+def form(fid, zone, centre, parts, note, lean=True, shell=2, embed=0.05, clear=(3.0, 6.0), reach=1, tidy=False):
     return {"id": fid, "zone": zone, "note": note, "centre": list(centre), "embed_m": embed, "shell_thickness": shell,
-            "lean_support": lean, "presupport": True, "reach": reach, "clearance_min_m": {"path_edge": clear[0], "tour": clear[1]}, "parts": parts}
+            "lean_support": lean, "presupport": True, "reach": reach, **({"tidy": True} if tidy else {}), "clearance_min_m": {"path_edge": clear[0], "tour": clear[1]}, "parts": parts}
 
 
 def cam(cid, name, loc, target, note, lens=35):
@@ -239,7 +239,91 @@ def zone08():
                        "Loop 31: Alpine Cable Village from the promenade: chalets, cowbell clock, gondola pylons and pines.")], props
 
 
-SETS = {"z07": zone07, "z08": zone08}
+# ---------- z09 Balloon Fair (loop 32) ----------
+
+def balloon(fid, centre, colours, r, lift=2.16):
+    """Moored hot-air balloon that stands on its basket: basket, four rope posts and a burner column carry the
+    throat, the envelope opens in striped gores."""
+    neck = lift + 0.72
+    flare = 1.45 * r
+    g = {"colours": colours, "count": 2 * len(colours) * (2 if len(colours) < 3 else 1)}
+    parts = [
+        box("deck", "tan", (2.4, 2.4), 0.0, 0.24, 1),
+        box("basket", "reddish_brown", (1.6, 1.6), 0.24, 1.2, 2),
+        box("basket_rim", "tan", (1.6, 1.6), 1.2, 1.44, 3),
+        box("burner", "dark_grey", (0.8, 0.8), 1.44, neck, 3),
+        cyl("throat", colours[0], 0.9, neck, neck + 0.48, 4, seg=24),
+        cyl("flare", colours[0], 0.9, neck + 0.48, neck + 0.48 + flare, 4, top=0.96 * r, seg=48, gores=g),
+        ell("crown", colours[0], (r, r, 1.02 * r), neck + 0.48 + flare, 3, gores=g, seg=48, rings=32,
+            z_min_m=round(neck + 0.48 + flare, 3)),
+        cyl("cap", "white", 0.7, neck + 0.24 + flare + 1.02 * r, neck + 0.72 + flare + 1.02 * r, 5, seg=16),
+    ]
+    for k, (x, y) in enumerate(((0.6, 0.6), (-0.6, 0.6), (-0.6, -0.6), (0.6, -0.6))):
+        parts.append(box("rope_%d" % k, "tan", (0.4, 0.4), 1.2, neck, 2, (x, y)))
+    return form(fid, "z09", centre, parts, "Loop 32: original moored hot-air balloon with striped brick gores.", tidy=True)
+
+
+def basket_wheel(centre, yaw):
+    """Observation wheel (plane = local y-z): rim, ten spokes, two A-frames, small balloons as cabins."""
+    R, hub = 4.8, 6.0
+    colours = ("red", "yellow", "medium_blue", "magenta", "orange", "lime", "azure", "coral")
+    parts = [
+        box("base", "light_grey", (4.0, 7.2), 0.0, 0.48, 1),
+        box("station", "tan", (1.6, 4.4), 0.48, 0.96, 1), box("station_top", "sand", (1.6, 3.6), 0.96, 1.44, 1),
+        {"name": "rim", "shape": "disc", "colour": "white", "size_m": [0.8, 0.0], "radius_m": R, "centre_z_m": hub, "priority": 2},
+        {"name": "rim_hole", "shape": "disc", "colour": "white", "carve": True, "size_m": [0.8, 0.0], "radius_m": R - 0.62,
+         "centre_z_m": hub, "priority": 3},
+        {"name": "hub", "shape": "disc", "colour": "red", "size_m": [2.8, 0.0], "radius_m": 0.72, "centre_z_m": hub, "priority": 7},
+    ]
+    for k in (-2, -1, 0, 1, 2):                          # no level spoke: it would need a wall of supports
+        parts.append(box("spoke_%d" % (k + 2), "light_grey", (0.4, 0.42), hub - R + 0.2, hub + R - 0.2, 4,
+                         roll_deg=30.0 * k, pivot_m=[0.0, hub]))
+    for sx in (-1.0, 1.0):
+        for sg in (-1, 1):
+            parts.append(box("leg_%d%d" % (sx > 0, sg > 0), "red", (0.6, 0.62), 0.24, hub + 0.2, 6, (sx, 0.0),
+                             roll_deg=22.0 * sg, pivot_m=[0.0, hub]))
+    for k in range(8):
+        a = math.pi / 4 * k + math.pi / 8
+        y, z = R * math.cos(a), hub + R * math.sin(a)
+        parts.append(ell("cabin_%d" % k, colours[k], (0.72, 0.8, 0.84), z + 0.2, 8, (0.0, y), seg=20, rings=12))
+        parts.append(box("cabin_basket_%d" % k, "tan", (0.8, 0.8), z - (0.66 if z < hub else 1.0), z - 0.4, 7,
+                         (0.0, y * (0.92 if z < hub else 1.0))))   # lower baskets sit in on the rim
+    return dict(form("z09_basket_wheel", "z09", centre, parts, "Loop 32: original observation wheel whose cabins are little balloons.", reach=3, tidy=True),
+                yaw_deg=yaw, trim=True)
+
+
+def tent(fid, centre, colours, r, wall=1.92, roof=2.4):
+    g = {"colours": colours, "count": 8}
+    parts = [
+        cyl("wall", "white", r, 0.0, wall, 1, seg=48, gores=g),
+        cyl("valance", colours[0], r + 0.2, wall, wall + 0.24, 3, seg=48),
+        cyl("roof", colours[0], r + 0.2, wall + 0.24, wall + roof, 2, top=0.4, seg=48, gores=g),
+        cyl("pole", "yellow", 0.3, wall + roof, wall + roof + 0.96, 4, seg=12),
+        box("door", "dark_blue", (0.6, 1.2), 0.0, 1.68, 5, (-r + 0.2, 0.0)),
+    ]
+    return form(fid, "z09", centre, parts, "Loop 32: original striped fair tent.", tidy=True)
+
+
+def bunting(zone, a, b, za, zb, colours, sag=0.8):
+    return {"kind": "cable", "zone": zone, "from": [a[0], a[1], za], "to": [b[0], b[1], zb], "sag_m": sag,
+            "color": "white", "radius_m": 0.03, "flags": list(colours)}
+
+
+def zone09():
+    forms = [basket_wheel((157.0, 49.0), -22.0),
+             balloon("z09_balloon_a", (170.0, 55.5), ["yellow", "magenta"], 2.6),
+             balloon("z09_balloon_b", (163.0, 37.5), ["orange", "white", "medium_blue"], 2.3),
+             balloon("z09_balloon_c", (151.0, 58.5), ["red", "yellow", "lime", "medium_blue"], 2.5),
+             tent("z09_tent_a", (172.0, 42.5), ["red", "white"], 2.2),
+             tent("z09_tent_b", (149.0, 38.5), ["medium_blue", "yellow"], 2.4)]
+    flags = ("red", "yellow", "medium_blue", "magenta", "lime", "orange")
+    props = [bunting("z09", (172.0, 42.5), (163.0, 37.5), 5.2, 3.0, flags, 0.4),
+             bunting("z09", (172.0, 42.5), (170.0, 55.5), 5.2, 3.0, flags, 0.5)]
+    return forms, [cam("detail_balloons", "z09_balloon_fair", (191.0, 39.0, 9.0), (160.5, 48.5, 4.6),
+                       "Loop 32: Balloon Fair from the promenade: moored balloons, basket wheel, striped tents.")], props
+
+
+SETS = {"z07": zone07, "z08": zone08, "z09": zone09}
 
 
 def ground_z(layout, x, y):

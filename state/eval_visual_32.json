@@ -1,0 +1,113 @@
+{
+ "visual_quality": 24,
+ "visual_ip_ok": true,
+ "acceptance": {
+  "1": null,
+  "2": true,
+  "3": true,
+  "4": null
+ },
+ "notes": [
+  "Pass 2, recheck after the wheel rebuild. Score 24, equal to loop 31: the pass 1 wheel deduction (-1) is removed because the pictures show it fixed; no older deduction is removed and none is added. Points are as seen and not forced to sum to 25-24.",
+  "Wheel fixed in both renderers (4x crops of detail_balloons and viewer_detail_balloons, x210-410 y60-255): the white columns under the orange and pink gondolas are gone. The rim now runs as one ring through all eight gondolas; its bottom section between lime and cyan is partly hidden by the A-frame. Only the red A-frame and the pedestal reach the platform.",
+  "Acceptance 2 PASS: three striped balloons, the wheel with eight coloured gondolas on single clean spokes, and two striped tents are recognised at once in the Cycles still and the viewer. No stilts, no detached brick, no wall with background showing through.",
+  "Closest call in acceptance 2: small dark holes in the viewer on the right side of the blue/orange balloon. They show a dark interior, not the background, so they are listed as watch and not as see-through walls.",
+  "Acceptance 3 PASS, remeasured on the new stills. Changed pixels vs best (>12 per channel): cam1 0.07%, cam2 0.003% (2 px wide red speck at the wall edge, the set piece peeking out), cam3 0.07%, viewer_cam1 0.06%, viewer_cam2 0.002%, viewer_cam3 0.06%, all inside the set piece's patch. 6x crops of all six show no z-fighting, floaters or black pixels.",
+  "The set piece makes the park better: a colourful cluster on lawn that was empty in cam1 and cam3, and the wheel is now a clean centrepiece close up.",
+  "Measured but not opened: detail_orange 0.19%, viewer_detail_orange 0.15%, detail_kite and viewer_detail_kite 0.03%, detail_alpine 0.02%, gh_cam1 and viewer_gh_cam1 0.05%. All other shared stills show no change above the threshold, so the older penalties stand.",
+  "IP (G4, visual part) OK in the images opened: generic balloons, wheel and tents, plain studs, no lettering, logos, characters or toy figures."
+ ],
+ "penalties": [
+  {
+   "points": 2,
+   "issue": "Terrace wedge web drawn by thin dark riser lines (unchanged).",
+   "region": "cam1 around (380,230)",
+   "fix": "Lift the riser colour toward the lawn, bevel or plant the risers.",
+   "effort": "M"
+  },
+  {
+   "points": 1,
+   "issue": "Matte ABS remainder: flat brick faces never glint and the scored morning cameras show no stud-rim highlight (unchanged).",
+   "region": "detail_abs white 2x4 studs x340-435 y300-345",
+   "fix": "Add a small morning kicker light or lower roughness to about 0.15 on the bevels only; keep the morning colours.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Viewer aliasing on thin lines and coaster track, dark dots at the beach edge (unchanged).",
+   "region": "viewer_cam1 x370-560 y52-63; coaster lines in viewer_cam2 x0-90 y225-237",
+   "fix": "MSAA/SMAA, capture at devicePixelRatio 2, polygonOffset on the beach/ocean seam.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Flower field still reads as a striped rug at cam1 distance (unchanged).",
+   "region": "cam1 x405-640 y102-134",
+   "fix": "Metre-scale bed height variation, cross paths or dark soil gaps that survive distance.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Coaster residue: rail cusp and picket supports (unchanged).",
+   "region": "cam1 x390-490 y213-242 and x433-480 y150-168",
+   "fix": "Clamp curve radius, thinner darker supports, remove orphaned supports.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Aquarium is smooth, un-bricked massing in close views (unchanged).",
+   "region": "detail_aquarium x120-520 y85-290",
+   "fix": "Brickify the shell, break up the apron edge.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: clock finish. The long hand merges with the top frame, there are no hour marks, and in Cycles uneven dark vertical shadow streaks from the eave fall on the top third of the dial and frame.",
+   "region": "detail_alpine x267-339 y95-125; viewer_detail_alpine same box (no streaks)",
+   "fix": "Shorten the long hand by one plate, add four small hour blocks, and make the eave underside flush or raise it one course.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: leftover raggedness. The clapper under the bell is a jumble of uneven dark grey slivers so the bell looks propped on rubble; the brown strap above it is similar; the brown chalet's window tops and door head are notched under the balcony; the white chalet's left eave corner is stepped.",
+   "region": "detail_alpine x268-335 y277-297 and x277-322 y176-196; x436-540 y213-248; x46-75 y205-240",
+   "fix": "One solid clapper block (or hang the bell clear of the plinth), one solid strap, and cut windows/door on the wall grid.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: the village stands on bare lawn with no path, plaza or snow.",
+   "region": "detail_alpine lawn y190-340",
+   "fix": "Add a tan plate path or small square linking the doors to the zone loop.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: glasshouse carry-over (mottled Cycles panes, near-solid dome shadow, no path to the door); image unchanged.",
+   "region": "detail_glasshouse x190-230 y165-240; lawn shadow x430-560 y205-245",
+   "fix": "Single-skin non-refracting panes, transparent shadow path, short path to the porch.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: wheel finish. Each red A-frame leg ends in a stepped blob on a one-stud peg instead of a pad, and the bottom rim section sits on the tan pedestal, so the wheel looks parked on it rather than hanging clear. The clogged inner ring of pass 1 is gone.",
+   "region": "detail_balloons and viewer_detail_balloons x267-280 y225-247 and x336-350 y225-247 (feet); x287-331 y216-240 (bottom rim on pedestal)",
+   "fix": "End each leg on a wide foot plate; lower the pedestal by two or three courses so the rim clears it.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: balloon baskets read as small brick towers on plinths (tan corner posts, grey core, red-brown base), so the balloons look like lanterns, not flying. The envelope makes them readable anyway. About fifteen one-stud dark holes show down the right side of the blue/orange envelope in the viewer (Cycles shows only shadowed steps there); no background is visible through them.",
+   "region": "detail_balloons x66-126 y240-312, x507-592 y248-322; viewer_detail_balloons x105-130 y150-228",
+   "fix": "Shorter, narrower wicker-coloured basket with thin corner ropes; back the envelope steps with one more brick so no hole shows.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: zone 9 framing. The front tent is cut by the bottom of the frame, the rear tent is mostly behind a balloon, and the set stands on bare lawn with no path.",
+   "region": "detail_balloons x170-325 y245-360 and x115-163 y180-238",
+   "fix": "Pull the detail camera back or shift the tent; add a tan path to the zone loop.",
+   "effort": "S"
+  }
+ ]
+}
