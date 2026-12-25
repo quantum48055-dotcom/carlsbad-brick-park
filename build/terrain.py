@@ -157,9 +157,27 @@ def terrace_weight(data, x, y):
     return None, 0.0
 
 
-def terraced_height(data, x, y):
+def seam_height(data, x, y):
+    """raw_height, eased over the last terrain.seam_m of the site tile onto the straight 50 m cells of the surround, so
+    the fine tile and the coarse land beside it meet without a crease."""
     layout = data["layout"]
-    h = raw_height(layout["terrain"], layout, x, y)
+    t, ext, s = layout["terrain"], layout["extent_m"], layout["terrain"]["surround"]
+    h = raw_height(t, layout, x, y)
+    seam = t.get("seam_m", 0.0)
+    d = min(ext["half_x"] - abs(x), ext["half_y"] - abs(y))
+    if seam <= 0.0 or d >= seam or d < 0.0:
+        return h
+    cell = s["cell_m"]
+    i, j = math.floor((x - s["min_x"]) / cell), math.floor((y - s["min_y"]) / cell)
+    x0, y0 = s["min_x"] + i * cell, s["min_y"] + j * cell
+    fx, fy = (x - x0) / cell, (y - y0) / cell
+    q = lambda a, b: raw_height(t, layout, x0 + a * cell, y0 + b * cell)  # noqa: E731
+    coarse = (q(0, 0) * (1 - fx) + q(1, 0) * fx) * (1 - fy) + (q(0, 1) * (1 - fx) + q(1, 1) * fx) * fy
+    return coarse + (h - coarse) * _smooth(max(0.0, min(1.0, d / seam)))
+
+
+def terraced_height(data, x, y):
+    h = seam_height(data, x, y)
     tz, w = terrace_weight(data, x, y)
     if tz is not None:
         h += (tz["level"] - h) * w
@@ -220,7 +238,7 @@ def built_surface(names=("site_terrain",)):
 
 # ---------- meshes ----------
 
-def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None, cut=None):
+def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None, cut=None, split=False):
     """Regular grid → mesh with a per-corner colour attribute. Optional skirt on the border and
     optional `hide(x, y)` that drops interior vertices below the fine tile."""
     verts, cols = [], []
@@ -232,27 +250,36 @@ def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None, cut=None):
                 z -= 15.0
             verts.append((x, y, z))
             cols.append(colfun(x, y, z))
-    faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i)
-             for j in range(ny - 1) for i in range(nx - 1)
-             if not (cut and cut(0.5 * (xs[i] + xs[i + 1]), 0.5 * (ys[j] + ys[j + 1])))]
+    faces = []
+    for j in range(ny - 1):
+        for i in range(nx - 1):
+            if cut and cut(0.5 * (xs[i] + xs[i + 1]), 0.5 * (ys[j] + ys[j + 1])):
+                continue
+            a, b, c, d = j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i
+            if not split:
+                faces.append((a, b, c, d))
+            elif abs(verts[a][2] - verts[c][2]) <= abs(verts[b][2] - verts[d][2]):   # cut each cell along its flatter
+                faces += [(a, b, c), (a, c, d)]                                      # diagonal: terrace steps run
+            else:                                                                    # clean instead of saw-toothed
+                faces += [(a, b, d), (b, c, d)]
     if cut:  # drop the vertices no face uses (the hole), so the mesh carries only the ring
         used = sorted({v for f in faces for v in f})
         remap = {v: k for k, v in enumerate(used)}
         verts, cols = [verts[v] for v in used], [cols[v] for v in used]
         faces = [tuple(remap[v] for v in f) for f in faces]
     if skirt > 0.0:
+        # the skirt has its own top corners: sharing them would tilt the border's smooth normals into a bright line
         ring = ([(i, 0) for i in range(nx)] + [(nx - 1, j) for j in range(1, ny)] +
                 [(i, ny - 1) for i in range(nx - 2, -1, -1)] + [(0, j) for j in range(ny - 2, 0, -1)])
         base = len(verts)
         for (i, j) in ring:
             x, y, z = verts[j * nx + i]
-            verts.append((x, y, z - skirt))
-            cols.append(cols[j * nx + i])
+            verts += [(x, y, z), (x, y, z - skirt)]
+            cols += [cols[j * nx + i]] * 2
         n = len(ring)
         for k in range(n):
-            a, b = ring[k], ring[(k + 1) % n]
-            ia, ib = a[1] * nx + a[0], b[1] * nx + b[0]
-            faces.append((ia, base + k, base + (k + 1) % n, ib))
+            a, b = base + 2 * k, base + 2 * ((k + 1) % n)
+            faces.append((a, a + 1, b + 1, b))
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
     attr = mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
@@ -393,7 +420,7 @@ def build_terrain(data):
     n = int(round(2 * hx / t["grid_m"]))
     xs = [-hx + 2 * hx * i / n for i in range(n + 1)]
     ys = [-hy + 2 * hy * j / n for j in range(n + 1)]
-    tile = _grid_mesh("site_terrain", xs, ys, zfun, colour, skirt=t.get("skirt_m", 4.0))
+    tile = _grid_mesh("site_terrain", xs, ys, zfun, colour, skirt=t.get("skirt_m", 4.0), split=True)
     tile.data.materials.append(mat)
     smooth_shade(tile)
     link_object(tile, coll)

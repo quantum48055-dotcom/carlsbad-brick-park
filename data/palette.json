@@ -76,6 +76,7 @@
   "ocean_env_intensity": 1.4
  },
  "massing": {
+   "bricks": {"length_m": 2.4, "course_m": 1.2, "joint_m": 0.13, "joint_shade": 0.55, "tone": 0.09, "proud_m": 0.04, "stud_pitch_m": 2.4, "stud_radius_m": 0.72, "stud_height_m": 0.45, "stud_margin_m": 0.5, "note": "Loop 42: hotels and aquarium read as brick-built: large wall bricks and roof studs (build/massing.py)."},
   "roughness": 0.35,
   "hotel": {
    "body": "white",

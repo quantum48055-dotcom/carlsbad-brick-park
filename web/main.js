@@ -277,6 +277,7 @@ async function main() {
   const shadow = setupSunShadow(renderer, scene, sun, low ? { ...lighting.viewer_shadow, ...lighting.viewer_shadow.low } : lighting.viewer_shadow);   // before markers/car are added
   const crowd = [];
   if (low) scene.traverse((o) => { if (o.isMesh && /^(visitors|furniture)$/.test(o.name)) crowd.push(o); });
+  const lighten = (part) => { if (low) part.traverse((o) => { if (/^massdetail/.test(o.name)) o.visible = false; }); };   // phones: plain walls
   const crowdCells = crowd.flatMap((o) => cutIntoCells(o));
   const crowdFar = layout.stud_lod?.low_crowd_m ?? 70;
   function applyLighting(name) {
@@ -512,6 +513,7 @@ async function main() {
           scatterLod.add(part);
           shadow?.add(part);
           addGround(part);
+          lighten(part);
           parts.loaded += 1;
         } catch (e) { parts.failed += 1; console.error(`part ${job[0]} did not load`, e); }
         pill.textContent = `Building the park: ${parts.loaded} of ${parts.total}`;

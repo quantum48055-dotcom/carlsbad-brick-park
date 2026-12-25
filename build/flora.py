@@ -5,6 +5,7 @@ foliage-dark furrows), band edges wander along x with seeded noise, soil strips 
 north-south farm track cuts the field. Colours cycle through the data list with a seeded mottle.
 Functions only; deterministic."""
 import math
+import random
 
 from common import get_collection, hex_to_rgba, link_object
 from massing import colored_mesh
@@ -16,12 +17,37 @@ def band_count(spec):
     return int(math.ceil(spec["size"][1] / spec["band_width_m"]))
 
 
+def band_edges(spec, seed):
+    """Band edges across the field: the even band_width_m split with each width varied by width_jitter (0..1)."""
+    nb, sy, jit = band_count(spec), spec["size"][1], spec.get("width_jitter", 0.0)
+    rng = random.Random(seed + 101)
+    w = [1.0 + jit * rng.uniform(-1.0, 1.0) for _ in range(nb)]
+    out, acc = [0.0], 0.0
+    for k in w:
+        acc += k
+        out.append(sy * acc / sum(w))
+    return out
+
+
+def bed_colours(spec, seed):
+    """{(band, run): colour name}: every stretch between two tracks has its own colour, never the one beside or below it;
+    fallow_frac of them lie green."""
+    rng, out = random.Random(seed + 103), {}
+    names = spec["colors"]
+    for b in range(band_count(spec)):
+        for r in range(len(x_columns(spec))):
+            taken = {out.get((b - 1, r)), out.get((b, r - 1)), out.get((b - 1, r - 1))}
+            out[(b, r)] = spec.get("fallow_color", "green") if rng.random() < spec.get("fallow_frac", 0.0) and "fallow" not in taken \
+                else rng.choice([c for c in names if c not in taken])
+    return out
+
+
 def boundary_y(spec, b, x, seed):
     """y of the edge between band b-1 and band b at x: shared contour wobble + a smaller per-edge part.
     The outer edges (b = 0 and b = nb) stay straight so the field keeps its footprint."""
     oy, sy = spec["origin"][1], spec["size"][1]
     nb = band_count(spec)
-    y = oy + min(sy, b * spec["band_width_m"])
+    y = oy + min(sy, band_edges(spec, seed)[b])
     if b <= 0 or b >= nb:
         return y
     amp, sc = spec.get("jitter_m", 0.0), spec.get("jitter_scale_m", 110.0)
@@ -42,14 +68,20 @@ def ridge_profile(spec):
     return prof
 
 
+def tracks(spec):
+    """Farm tracks across the field, west to east (tracks: a list; track: the single one of loop 28)."""
+    return sorted(spec.get("tracks") or ([spec["track"]] if spec.get("track") else []), key=lambda t: t["x"])
+
+
 def x_columns(spec):
     """Along-row sample x positions, split at the farm track (two runs, track gap left open)."""
     ox, sx = spec["origin"][0], spec["size"][0]
     step = spec.get("step_m", 6.0)
-    tr = spec.get("track")
-    runs = [(ox, ox + sx)]
-    if tr:
-        runs = [(ox, tr["x"] - tr["width_m"] * 0.5), (tr["x"] + tr["width_m"] * 0.5, ox + sx)]
+    runs, x0 = [], ox
+    for tr in tracks(spec):
+        runs.append((x0, tr["x"] - tr["width_m"] * 0.5))
+        x0 = tr["x"] + tr["width_m"] * 0.5
+    runs.append((x0, ox + sx))
     out = []
     for a, b in runs:
         n = max(1, int(round((b - a) / step)))
@@ -87,14 +119,14 @@ def build_flora(data):
     verts, faces, cols = [], [], []
     nb = band_count(spec)
     prof = ridge_profile(spec)
-    runs = x_columns(spec)
+    runs, beds = x_columns(spec), bed_colours(spec, seed)
     used = set()
     lifts, jit = [], []
     for b in range(nb):
-        name = spec["colors"][b % len(spec["colors"])]
-        used.add(name)
-        base = hex_to_rgba(pal[name])
-        for xs in runs:
+        for run, xs in enumerate(runs):
+            name = beds[(b, run)]
+            used.add(name)
+            base = hex_to_rgba(pal[name])
             start = len(verts)
             for f, dl, tone in prof:
                 for x in xs:
@@ -105,12 +137,15 @@ def build_flora(data):
                     verts.append((x, y, g + lift + dl))
                     lifts.append(g + lift - raw_height(data["layout"]["terrain"], data["layout"], x, y))
                     k = 0.85 + 0.15 * value_noise(x + 37.0 * b, y, 25.0, seed)
+                    thin = max(0.0, value_noise(x - 911.0, y + 53.0 * b, spec.get("patch_scale_m", 45.0), seed + 11) - spec.get("patch_from", 2.0))
                     if tone == "crest":
                         c = [min(1.0, base[i] * k * 1.05) for i in range(3)]
                     elif tone == "shoulder":
                         c = [base[i] * k * 0.8 for i in range(3)]
                     else:  # furrow: foliage and soil between the rows
                         c = [(leaf[i] * 0.6 + soil[i] * 0.4) * k for i in range(3)]
+                    p = min(0.75, thin * spec.get("patch_gain", 1.6))   # patches in leaf, not in flower yet
+                    c = [c[i] + (leaf[i] * 1.6 - c[i]) * p for i in range(3)]
                     cols.append((c[0], c[1], c[2], 1.0))
             nx = len(xs)
             for j in range(len(prof) - 1):
@@ -125,8 +160,7 @@ def build_flora(data):
             _strip(data, verts, faces, cols, xs,
                    lambda x, b=b: boundary_y(spec, b, x, seed) - gap * 0.5,
                    lambda x, b=b: boundary_y(spec, b, x, seed) + gap * 0.5, lift * 0.6, soil_col)
-    tr = spec.get("track")
-    if tr:  # north-south farm track through the middle of the field
+    for tr in tracks(spec):  # north-south farm tracks through the field
         oy, sy = spec["origin"][1], spec["size"][1]
         tcol = [c * 0.92 for c in hex_to_rgba(pal[tr.get("color", "tan")])[:3]]
         ys = [oy - gap + (sy + 2 * gap) * i / 60 for i in range(61)]
@@ -143,7 +177,7 @@ def build_flora(data):
     smooth_shade(obj)  # rounded rows; shared vertices keep the GLB small
     link_object(obj, get_collection("flora"))
     return {"objects": [obj.name], "count": nb, "tris": 2 * len(faces),
-            "colors_used": sorted(used), "all_colors": len(used) == len(set(spec["colors"])),
+            "colors_used": sorted(used), "all_colors": set(spec["colors"]) <= used,
             "lift_over_ground_m": lift, "lift_vs_raw_min": round(min(lifts), 3), "lift_vs_raw_max": round(max(lifts), 3),
             "crest_over_furrow_m": round(spec.get("crest_lift_m", 0.6) - spec.get("furrow_lift_m", 0.08), 3),
             "edge_jitter_pp_m": round(max(jit), 2), "verts": len(verts)}
