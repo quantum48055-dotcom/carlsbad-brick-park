@@ -44,6 +44,9 @@
     "36": "6f30381",
     "37": "c4b0e3f"
   },
-  "lock": null,
+  "lock": {
+    "loop": 38,
+    "started": "2026-12-25T20:24:25Z"
+  },
   "next_hint": "Loop 38: viewer aliasing (centroid varyings against dark edge dots, progressive still average). Then 39 zone lazy-load + loader, 40 mobile budget + credits."
 }
