@@ -9,5 +9,18 @@
   },
   "panos": {},
   "credits": [],
-  "still_pixel_ratio": 2
+  "still_pixel_ratio": 2,
+  "zone_views": {
+    "z01": "cam2",
+    "z02": "detail_citrus",
+    "z03": "detail_kite",
+    "z04": "detail_fountain",
+    "z05": "detail_market",
+    "z06": "detail_canyon",
+    "z07": "detail_glasshouse",
+    "z08": "detail_alpine",
+    "z09": "detail_balloons",
+    "z10": "detail_windmill",
+    "z11": "detail_frost"
+  }
 }

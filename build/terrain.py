@@ -200,6 +200,24 @@ def grid_height(data, x, y):
     return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty
 
 
+def built_surface(names=("site_terrain",)):
+    """height(x, y) of the finished meshes themselves (highest hit of the named objects, None outside them). The grid's
+    8 m triangles cut the corners of the terrace steps, so the height field can be a metre off the visible ground there."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    trees = []
+    for name in names:
+        me = bpy.data.objects[name].data
+        me.calc_loop_triangles()                           # the very triangles Cycles and the GLB use (quads can split two ways)
+        trees.append(BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(t.vertices) for t in me.loop_triangles]))
+    down = Vector((0.0, 0.0, -1.0))
+
+    def height(x, y):
+        hits = [t.ray_cast(Vector((x, y, 2000.0)), down)[0] for t in trees]
+        return max((h.z for h in hits if h is not None), default=None)
+    return height
+
+
 # ---------- meshes ----------
 
 def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None, cut=None):
@@ -211,7 +229,7 @@ def _grid_mesh(name, xs, ys, zfun, colfun, skirt=0.0, hide=None, cut=None):
         for i, x in enumerate(xs):
             z = zfun(x, y)
             if hide and hide(x, y):
-                z -= 4.0
+                z -= 15.0
             verts.append((x, y, z))
             cols.append(colfun(x, y, z))
     faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i)

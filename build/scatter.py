@@ -10,7 +10,7 @@ import bpy
 import brickify
 from common import get_collection
 from materials import abs_plastic, vertex_color_material
-from terrain import grid_height, height_at
+from terrain import built_surface
 
 SIDES = (((1, 0, 0), ((1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1))), ((-1, 0, 0), ((0, 1, 0), (0, 0, 0), (0, 0, 1), (0, 1, 1))),
          ((0, 1, 0), ((1, 1, 0), (0, 1, 0), (0, 1, 1), (1, 1, 1))), ((0, -1, 0), ((0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1))),
@@ -153,7 +153,7 @@ def build_scatter(data):
     mat = vertex_color_material("scatter_abs", roughness=m.get("roughness", 0.2), specular=m.get("specular_ior_level", 0.5))
     flat = vertex_color_material("scatter_far", roughness=0.55, specular=0.3)
     abs_plastic(mat, dict(m, bevel_m=0.0))
-    coll = get_collection("scatter")
+    coll, ground = get_collection("scatter"), built_surface()
     rep, objs, tris = {}, [], 0
     for name, bricks in sorted(species_bricks(layout).items()):
         near = brick_mesh("scatter_" + name, bricks, pitch, height, palette, mat, layout["test_form"]["seam_gap_m"])
@@ -165,7 +165,7 @@ def build_scatter(data):
             coll.objects.link(root)
             for k, (_, x, y, yaw, tint) in enumerate(spots):
                 ob = bpy.data.objects.new("%s_%04d" % (me.name, k), me)
-                z = min(grid_height(data, x, y), height_at(data, x, y)) - 0.06
+                z = min(ground(x + a, y + b) for a in (-0.4, 0.4) for b in (-0.4, 0.4)) - 0.04   # on the built ground, downhill side
                 ob.location, ob.rotation_euler = (x, y, z), (0.0, 0.0, math.radians(yaw))
                 ob.color = (tint, tint, tint, 1.0)
                 ob["brick_rgb"] = [tint] * 3
