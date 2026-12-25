@@ -21,17 +21,23 @@
    "sky": {
     "zenith": "#4F7DBF",
     "horizon": "#F0CFA8"
-   }
+   },
+   "clouds": {"color": "#FFE3BF", "shade": "#B79AA6"}
   }
  },
  "view_transform": "AgX",
- "exposure": 0.0,
+ "exposure": 0.25,
  "sky": {
-  "zenith": "#5E93CF",
-  "horizon": "#CFE2F0",
+  "zenith": "#2E74D2",
+  "horizon": "#BFDDF4",
   "strength": 1.0,
   "exponent": 0.6,
   "note": "Gradient by view elevation, used by render/preview.py (world shader) and web/main.js (sky dome); both go through AgX."
+ },
+ "clouds": {
+  "file": "assets/clouds.png", "width": 1536, "height": 384, "top_deg": 45.0, "seed": 44, "count": 21, "size_deg": 8.5,
+  "low_deg": 3.5, "high_deg": 27.0, "fade_deg": [1.0, 4.0], "cover": 0.92, "color": "#FFFFFF", "shade": "#B9CBDD", "strength": 1.05,
+  "note": "Loop 44: one cloud picture (scripts/gen_clouds.py) over the sky gradient in Cycles and in the viewer; color = sunlit top, shade = base. Presets may set clouds.color and clouds.shade."
  },
  "hemisphere": {
   "sky": "dome",

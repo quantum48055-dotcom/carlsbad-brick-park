@@ -15,6 +15,7 @@ import time
 import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lawnstuds  # noqa: E402
 import preview  # noqa: E402
 
 ROOT = preview.ROOT
@@ -117,7 +118,9 @@ def render_panos(args):
         t = time.time()
         scene.camera = pano_camera(scene, spec)
         r.filepath = path + ".part.webp"                   # a stopped render never leaves a half-written panorama behind
+        studs = lawnstuds.add_studs([tuple(scene.camera.location)])
         bpy.ops.render.render(write_still=True)
+        lawnstuds.remove(studs)
         strip_webp_profile(r.filepath)
         os.replace(r.filepath, path)
         written.append(path)

@@ -19,6 +19,7 @@ import bpy
 from mathutils import Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lawnstuds  # noqa: E402
 import panos  # noqa: E402
 import preview  # noqa: E402
 
@@ -167,6 +168,7 @@ def open_scene(args, preset=None):
     preview.setup_sky_and_sun(scene, preview.load_json("lighting.json"), preset)
     scene.render.resolution_x, scene.render.resolution_y = (int(v) for v in args.size.split("x"))
     scene.cycles.use_animated_seed = True
+    scene.render.use_persistent_data = True               # only the camera moves: keep the scene loaded between frames
     return scene, names
 
 
@@ -185,6 +187,8 @@ def render_frames(args, spec):
     if args.what == "ride":
         c = next(c for c in preview.load_json("splines.json")["coasters"] if c["id"] == spec["ride"]["coaster"])
         ride_car(cam, preview.load_json("palette.json")["colors"][c.get("colors", {}).get("car", "yellow")])
+    else:                                                # real studs where the shots pass low over the lawn
+        lawnstuds.add_studs([tuple(p[0]) for p in poses[::24] if p[0].z < 130.0], 30.0)
     t, done = time.time(), []
     for i in todo:
         aim(cam, poses[i])
@@ -200,6 +204,14 @@ def render_frames(args, spec):
     return done
 
 
+def still_camera(cams, still):
+    """A detail camera, optionally moved back along its view (pull), raised (up_m) and aimed higher or lower (aim_m), or its own pose."""
+    c = dict(cams[still["camera"]]) if "camera" in still else {"id": still["id"], **still["pose"]}
+    eye, tgt = Vector(c["location"]), Vector(c["target"])
+    eye = tgt + (eye - tgt) * still.get("pull", 1.0) + Vector((0.0, 0.0, still.get("up_m", 0.0)))
+    return {**c, "location": tuple(eye), "target": tuple(tgt + Vector((0.0, 0.0, still.get("aim_m", 0.0)))), "lens_mm": still.get("lens_mm", c["lens_mm"])}
+
+
 def render_stills(args, spec):
     cams, done = cameras(), []
     os.makedirs(args.outdir, exist_ok=True)
@@ -208,7 +220,8 @@ def render_stills(args, spec):
         if os.path.exists(path):
             continue
         scene, _ = open_scene(args, still.get("preset"))
-        scene.camera = preview.make_camera(scene, cams[still["camera"]])
+        scene.camera = preview.make_camera(scene, still_camera(cams, still))
+        lawnstuds.add_studs([tuple(scene.camera.location)])
         scene.render.filepath = path + ".part.png"
         t = time.time()
         bpy.ops.render.render(write_still=True)

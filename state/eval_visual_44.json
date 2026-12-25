@@ -1,0 +1,127 @@
+{
+ "visual_quality": 24,
+ "visual_ip_ok": true,
+ "acceptance": {
+  "1": null,
+  "2": null,
+  "3": true,
+  "4": true
+ },
+ "notes": [
+  "Final pass. Score stays 24: the stud-ring deduction (0.3) is closed, but the new film shows a black station deck (0.3). The remaining open points add up to 1.",
+  "Stud ring: fixed. In cam2, detail_kite, detail_orange, detail_promenade and gh_detail_citrus the studs now flatten out gradually; brightness by row changes by at most about 5 of 255 per 5 rows on the lawn, with no step. Only a slight shift from soft relief to raised studs is left.",
+  "Check 1 left null: morning matches (second pass, zero pixel offset). hero_5 shows clean golden-hour clouds in Cycles, in the same places as the morning view detail_glasshouse, no seam. But no viewer golden-hour picture contains cloud sky (viewer_gh_cam1 shows only a thin strip), so viewer against Cycles is still unproven there.",
+  "Check 2 null: size, gates and console not judged.",
+  "Check 3 true: six stills, all 1920x1080 and intact; film 384 frames, 16.0 s, 24 fps, all decode and match the PNG frames. No jump between neighbours (frame-to-frame change rises and falls smoothly, no single-frame spike), studs and shadows stable in three triplets, camera passes through nothing. The black station deck is scored as a scene flaw, not as a broken frame.",
+  "Check 4 true: 24 equals loop 43.",
+  "Best stills: hero_6 and hero_2. Weakest: hero_4 (empty path, clump of people) and hero_5 (subject mostly in shade).",
+  "IP (visual part) OK: plain studs without lettering, smooth walking people that are not toy figures, no logo, no known model."
+ ],
+ "penalties": [
+  {
+   "points": 0.4,
+   "issue": "Matte and slightly dull. Big flat brick faces are one even colour with no sky reflection; only edges and rounded shapes glint. Whites and clouds stop at about 205 of 255 in all six stills (99.9th percentile 192-209), so nothing looks sunlit.",
+   "region": "hero_1 tent front x700-960 y950-1080; hero_2 mill house x555-885 y600-750; detail_abs red and orange faces x490-640 y20-150, x215-325 y20-150",
+   "fix": "Lift the highlights in the final render (exposure about +0.3 stop or a higher-contrast view look), plus slightly lower face roughness with a faint broad bump or a small kicker light.",
+   "effort": "M"
+  },
+  {
+   "points": 0.3,
+   "issue": "Flower field from far: still a flat, hard-edged coloured sheet on a bare hill. Unchanged since loop 42.",
+   "region": "cam1 x405-640 y102-134; cam3 x480-640 y120-155; viewer_cam1, viewer_cam3 and viewer_gh_cam1 same area",
+   "fix": "Hedge or path border, uneven outline.",
+   "effort": "S"
+  },
+  {
+   "points": 0.3,
+   "issue": "New in view (older geometry): the top of the green coaster's station platform is a pure black patch with ragged ends. It looks like a hole and stays in sight for most of the last 5 s of the film. Cause seen in the code: build/rides.py about line 237-249 adds one box per curve sample, at least 1.0 m long, so boxes overlap and their tops lie in the same plane.",
+   "region": "ride.mp4 frames about 245-383, e.g. frame 350 x440-470 y115-132, frame 383 x475-520 y200-216",
+   "fix": "Build the platform as one box from station start to end (or box length equal to the sample step), then check all four coasters' stations.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, hero_3: white bricks from under the roof hang down over the clock face like teeth and cut the top of the black dial frame and the hand. It is the middle of the picture.",
+   "region": "hero_3 x880-1000 y395-430 (clock face x840-960 y370-520)",
+   "fix": "Remove roof support bricks in front of the dial, or lower the dial by two bricks.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, hero_1 framing: the striped tent in front is cut off at the bottom, the palm at the right is cut by the right and bottom edges, and the tent covers the foot of the wheel.",
+   "region": "hero_1 x620-970 y670-1080; x1640-1920 y520-1080",
+   "fix": "Move the camera back or up a little and to the left; hide or move that palm.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, hero_5 light: golden hour is dim and the sides facing the camera are in shade (99.9th percentile 192, median 103), so the dome does not glow; the sky is beige-grey rather than gold.",
+   "region": "hero_5 whole picture, dome x565-1215 y340-840, foreground lawn",
+   "fix": "Move the camera to the sunlit side or turn the sun about 60 degrees, raise exposure; a warm lamp inside the dome would help a lot.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, hero_4 composition: a third of the picture is bare grey path, five or six people overlap in one clump, all seen from behind; the sky is almost empty.",
+   "region": "hero_4 x100-1500 y760-1080 (path); x650-900 y590-900 (people); also detail_promenade x245-290 y180-290",
+   "fix": "Lower camera, spread the people out, one or two walking towards the camera, another planting or lamp near the front edge.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, film content: the ride shows mostly plain lawn and the back of a hotel block, no set piece up close, and it stops in the middle of a climb.",
+   "region": "ride.mp4 frames 0-383; end at frame 383",
+   "fix": "For the final film choose the stretch with the drop or a coaster near a zone, end on the station or a crest; at least 1280x720.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: a pure black line lies along the near shore of the lake, thick in golden hour; the water edge seems to show a gap or a dark wall.",
+   "region": "hero_5 x0-600 y485-500; hero_6 x340-760 y325-352",
+   "fix": "Extend the water under the shore or colour the basin wall like sand.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: bushes on the slopes are sunk into the lawn so that only a thin dark studded slab lies on the grass; reads as a stray piece.",
+   "region": "hero_2 x103-130 y486-494; hero_5 x195-215 y498-503",
+   "fix": "Place bushes on the highest ground point under their footprint, or drop those with less than 3 plates visible.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, hero_2: the tip of a yellow-green tree peeks in at the bottom edge, and the front flower bed is cut off at the left.",
+   "region": "hero_2 x105-165 y1048-1080; x0-60 y880-1060",
+   "fix": "Hide that tree or move the camera slightly to the left and up.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: no viewer picture shows golden-hour clouds, so check 1 cannot be closed.",
+   "region": "viewer_gh_cam1, viewer_gh_detail_abs, viewer_gh_detail_citrus",
+   "fix": "Capture the viewer in golden hour at the hero_5 camera and compare.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: near lawn differs between renderers: raised studs in Cycles, flat rings in the viewer; lawn studs are about twice as wide as brick studs next to them.",
+   "region": "viewer_gh_detail_citrus against gh_detail_citrus lower half; detail_market lower half",
+   "fix": "Planned: real studs near the camera in the viewer; smaller pitch near buildings if affordable.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: some lawn studs run into house walls and flower beds and are cut in half; snow in Frost Hollow lies as a thin sheet with no plate edge.",
+   "region": "detail_abs x100-215 y338-352 (from second pass); hero_2 foot of the front flower bed x15-65 y1025-1055; hero_6 snow rim x200-730 y900-960",
+   "fix": "Add brick buildings and beds to the things that hide studs; plate-high snow rim.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, viewer: zone badges, marker poles and mode buttons cover set pieces; one odd single pixel in the phone sky (second-pass finding, not re-checked).",
+   "region": "viewer_detail_kite x135-150 y95-360; viewer_detail_windmill x140-310 y10-90; viewer_phone_cam3 (127,192)",
+   "fix": "Hide the badge and pole of the zone in view; sample the cloud picture with an explicit level.",
+   "effort": "S"
+  }
+ ]
+}

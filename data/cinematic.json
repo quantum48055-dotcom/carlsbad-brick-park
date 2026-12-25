@@ -16,11 +16,11 @@
   {"id": "lagoon", "camera": "detail_fountain", "seconds": 3, "arc_deg": 20, "rise_m": 5.0}
  ],
  "stills": [
-  {"id": "hero_1_balloon_fair", "camera": "detail_balloons"},
-  {"id": "hero_2_windmills", "camera": "detail_windmill"},
-  {"id": "hero_3_alpine_village", "camera": "detail_alpine"},
-  {"id": "hero_4_promenade", "camera": "detail_promenade"},
-  {"id": "hero_5_glasshouse_golden", "camera": "detail_glasshouse", "preset": "golden_hour"},
-  {"id": "hero_6_frost_hollow", "camera": "detail_frost"}
+  {"id": "hero_1_balloon_fair", "camera": "detail_balloons", "pull": 1.2, "aim_m": 1.0},
+  {"id": "hero_2_windmills", "camera": "detail_windmill", "pull": 1.17, "aim_m": 1.2},
+  {"id": "hero_3_alpine_village", "camera": "detail_alpine", "pull": 1.22, "aim_m": 1.0},
+  {"id": "hero_4_promenade", "camera": "detail_promenade", "aim_m": 0.6},
+  {"id": "hero_5_glasshouse_golden", "camera": "detail_glasshouse", "preset": "golden_hour", "pull": 1.15, "aim_m": 1.0},
+  {"id": "hero_6_frost_hollow", "camera": "detail_frost", "pull": 1.35, "aim_m": 1.0}
  ]
 }

@@ -43,7 +43,8 @@ function makeRenderer(container) {
 function activeLighting(data, want = new URLSearchParams(location.search).get('tod')) {
   const name = want && data.presets[want] ? want : data.default;
   const preset = data.presets[name];
-  return { ...data, default: name, sky: { ...data.sky, ...(preset.sky ?? {}) } };
+  const clouds = data.clouds && { ...data.clouds, ...(preset.clouds ?? {}) };
+  return { ...data, default: name, sky: { ...data.sky, ...(preset.sky ?? {}), clouds } };
 }
 
 const presetLabel = (n) => n.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -113,6 +114,24 @@ function skyIrradianceColor(sky, steps = 64) {
   return acc.multiplyScalar(sky.strength / wsum);
 }
 
+const cloudTones = (c) => (c ? [new THREE.Color(c.shade).multiplyScalar(c.strength), new THREE.Color(c.color).multiplyScalar(c.strength)] : [new THREE.Color(), new THREE.Color()]);
+
+// lighting.clouds.file (scripts/gen_clouds.py): red = cover, green = light, by azimuth and elevation. Without it the sky stays clear.
+async function loadClouds(spec) {
+  if (!spec) return null;
+  try {
+    const map = await new THREE.TextureLoader().loadAsync(spec.file);
+    map.colorSpace = THREE.NoColorSpace;
+    map.generateMipmaps = false;
+    map.minFilter = THREE.LinearFilter;
+    map.wrapS = THREE.RepeatWrapping;
+    return map;
+  } catch (e) {
+    console.warn('cloud picture unavailable, clear sky', e);
+    return null;
+  }
+}
+
 // Sky dome with the same gradient as the Cycles world (render/preview.py): horizon → zenith by
 // view elevation ** exponent, evaluated per pixel (per-vertex colours band near the horizon, where the
 // exponent is steep). Below the horizon it shows the horizon colour like the Cycles world, or `below`
@@ -124,6 +143,9 @@ function skyDome(sky, below = null) {
     uZenith: { value: new THREE.Color(sky.zenith).multiplyScalar(sky.strength) },
     uBelow: { value: below ? below.clone() : new THREE.Color(sky.horizon).multiplyScalar(sky.strength) },
     uExp: { value: sky.exponent },
+    uClouds: { value: sky.clouds?.map ?? null },
+    uCloudTone: { value: cloudTones(sky.clouds) },
+    uCloudTop: { value: THREE.MathUtils.degToRad(sky.clouds?.top_deg ?? 90) },
   };
   const mat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
   mat.onBeforeCompile = (shader) => {
@@ -138,9 +160,13 @@ varying vec3 vSkyDir;
 uniform vec3 uHorizon;
 uniform vec3 uZenith;
 uniform vec3 uBelow;
-uniform float uExp;`)
+uniform float uExp;${sky.clouds?.map ? '\nuniform sampler2D uClouds;\nuniform vec3 uCloudTone[2];\nuniform float uCloudTop;' : ''}`)
       .replace('#include <color_fragment>', `float skyUp = normalize( vSkyDir ).y;
-diffuseColor.rgb = skyUp < 0.0 ? uBelow : mix( uHorizon, uZenith, pow( max( skyUp, 0.0 ), uExp ) );`);
+diffuseColor.rgb = skyUp < 0.0 ? uBelow : mix( uHorizon, uZenith, pow( max( skyUp, 0.0 ), uExp ) );${sky.clouds?.map ? `
+if ( skyUp > 0.0 ) {
+  vec2 cloud = texture2D( uClouds, vec2( fract( atan( -vSkyDir.z, vSkyDir.x ) / 6.28318530718 ), min( asin( min( skyUp, 1.0 ) ) / uCloudTop, 1.0 ) ) ).rg;
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( uCloudTone[ 0 ], uCloudTone[ 1 ], cloud.g ), cloud.r );
+}` : ''}`);
   };
   const dome = new THREE.Mesh(geo, mat);
   dome.userData.setSky = (q) => {
@@ -148,6 +174,7 @@ diffuseColor.rgb = skyUp < 0.0 ? uBelow : mix( uHorizon, uZenith, pow( max( skyU
     u.uZenith.value.set(q.zenith).multiplyScalar(q.strength);
     if (!below) u.uBelow.value.copy(u.uHorizon.value);
     u.uExp.value = q.exponent;
+    u.uCloudTone.value = cloudTones(q.clouds);
   };
   dome.name = 'sky_dome';
   dome.renderOrder = -1;
@@ -254,7 +281,8 @@ async function main() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 80000);
   renderer.toneMappingExposure = Math.pow(2, lighting.exposure ?? 0);
-  const viewLut = await useViewLut(renderer, lighting.viewer_lut);   // Blender's display transform (before any shader compiles)
+  const [viewLut, cloudMap] = await Promise.all([useViewLut(renderer, lighting.viewer_lut), loadClouds(lightingData.clouds)]);   // Blender's display transform (before any shader compiles)
+  if (cloudMap) { lightingData.clouds.map = cloudMap; lighting = activeLighting(lightingData, lighting.default); }
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   const { sun, ground: envGround } = addLights(scene, lighting, palette);

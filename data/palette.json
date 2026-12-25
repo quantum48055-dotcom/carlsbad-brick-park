@@ -75,7 +75,7 @@
   "ocean_specular": 0.25,
   "ocean_env_intensity": 1.4
  },
- "ground_studs": {"pitch_m": 0.8, "radius_m": 0.24, "edge_m": 0.04, "height_m": 0.08, "tilt": 0.85, "ring": 0.18, "plate_m": 25.6, "seam_m": 0.05, "tone": 0.045, "fade_m": [70, 130], "note": "Loop 43: lawns read as studded base plates (build/materials.py base_plate, web/lawn.js); a plate is 32 x 32 studs."},
+ "ground_studs": {"pitch_m": 0.8, "radius_m": 0.24, "edge_m": 0.04, "height_m": 0.08, "tilt": 0.85, "ring": 0.24, "top": 0.07, "plate_m": 25.6, "seam_m": 0.05, "tone": 0.045, "fade_m": [70, 130], "note": "Loop 43: lawns read as studded base plates (build/materials.py base_plate, web/lawn.js); a plate is 32 x 32 studs."},
   "massing": {
    "bricks": {"length_m": 2.4, "course_m": 1.2, "joint_m": 0.13, "joint_shade": 0.55, "tone": 0.09, "proud_m": 0.12, "stud_pitch_m": 2.4, "stud_radius_m": 0.72, "stud_height_m": 0.45, "stud_margin_m": 0.5, "note": "Loop 42: hotels and aquarium read as brick-built: large wall bricks and roof studs (build/massing.py)."},
   "roughness": 0.35,
