@@ -116,3 +116,25 @@ def object_color_material(name, roughness=0.5, specular=0.5):
     key = "Specular IOR Level" if "Specular IOR Level" in bsdf.inputs else "Specular"
     bsdf.inputs[key].default_value = specular
     return mat
+
+
+def render_only_nodes():
+    """Node setups glTF cannot carry, added after the GLB export and before the .blend is saved: a see-through
+    brick hides only its front faces' share of light (back faces are fully clear), as the viewer draws it."""
+    mat = bpy.data.materials.get("brick_trans")
+    if mat is None:
+        return
+    nt = mat.node_tree
+    alpha = nt.nodes.get("Principled BSDF").inputs["Alpha"]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    m = nt.nodes.new("ShaderNodeMath")
+    m.operation = "SUBTRACT"
+    m.use_clamp = True
+    m.inputs[0].default_value = alpha.default_value
+    lp = nt.nodes.new("ShaderNodeLightPath")             # and glass throws no shadow (web/shadow.js)
+    either = nt.nodes.new("ShaderNodeMath")
+    either.operation = "MAXIMUM"
+    nt.links.new(geo.outputs["Backfacing"], either.inputs[0])
+    nt.links.new(lp.outputs["Is Shadow Ray"], either.inputs[1])
+    nt.links.new(either.outputs[0], m.inputs[1])
+    nt.links.new(m.outputs[0], alpha)

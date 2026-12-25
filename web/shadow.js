@@ -16,7 +16,7 @@ export function setupSunShadow(renderer, scene, sun, cfg) {
   scene.traverse((o) => {
     if (!o.isMesh) return;
     const n = nameOf(o);
-    if (cast.test(n)) { o.castShadow = true; casters += 1; }
+    if (cast.test(n) && !o.userData.noShadow) { o.castShadow = true; casters += 1; }
     if (!skip.test(n)) { o.receiveShadow = true; receivers += 1; }
   });
   renderer.shadowMap.enabled = true;

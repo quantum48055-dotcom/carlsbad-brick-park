@@ -49,24 +49,57 @@ async function probe() {
   page.on('requestfailed', (r) => errors.push(`requestfailed ${r.url()}`));
   page.on('response', async (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); requests.push(r.url()); });
   const t = Date.now();
+  const marks = {};
+  const mark = (k) => { marks[k] = Date.now() - t; };
   await page.goto(url, { waitUntil: 'load', timeout: 60000 });
   let metrics = null;
   try {
     await page.waitForFunction(() => window.__metrics && window.__metrics.ready && window.__metrics.frames > 5, null, { timeout: 60000 });
     metrics = await page.evaluate(() => window.__metrics);
   } catch (e) { errors.push(`metrics timeout: ${e.message.split('\n')[0]}`); metrics = await page.evaluate(() => window.__metrics).catch(() => null); }
+  const presetShots = [];
+  const presetRun = (async () => {
+    // Loop 29: extra lighting presets (lighting.preview_presets) through ?tod=, same cameras as the Cycles gh_ stills.
+    const lightingData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'lighting.json'), 'utf8'));
+    for (const [name, pp] of Object.entries(lightingData.preview_presets ?? {})) {
+      if (!pp || !Array.isArray(pp.cams)) continue;
+      const p2 = await browser.newPage({ viewport: { width: +w, height: +h } });
+      p2.on('console', (m) => { if (m.type() === 'error') errors.push(`[${name}] ${m.text()}`); });
+      p2.on('pageerror', (e) => errors.push(`[${name}] pageerror ${e.message}`));
+      await p2.goto(`${url}?tod=${encodeURIComponent(name)}`, { waitUntil: 'load', timeout: 60000 });
+      try {
+        await p2.waitForFunction(() => window.__metrics && window.__metrics.ready && window.__metrics.frames > 5, null, { timeout: 60000 });
+        const n = await p2.evaluate(() => window.__cameraCount || 3);
+        for (let i = 0; i < n; i++) {
+          const id = await p2.evaluate((k) => window.__setCamera(k), i);
+          if (!pp.cams.includes(id)) continue;
+          await p2.waitForTimeout(400);
+          await settle(p2);
+          const file = path.join(outDir, `viewer_${pp.prefix ?? name + '_'}${id}.png`);
+          await p2.screenshot({ path: file });
+          presetShots.push(file);
+        }
+      } catch (e) { errors.push(`[${name}] preset probe: ${e.message.split('\n')[0]}`); }
+      await p2.close();
+    }
+  })();   // runs beside the main page (its load time is already measured)
   const shots = [];
   const lodShots = {};   // stud LOD state + render info per fixed camera
+  mark('ready');
   const camCount = await page.evaluate(() => (window.__setCamera ? (window.__cameraCount || 3) : 0)).catch(() => 0);
   for (let i = 0; i < camCount; i++) {
     const id = await page.evaluate((k) => window.__setCamera(k), i);
     await page.waitForTimeout(400);
+    mark(`cam${i}_wait`);
     await settle(page);
+    mark(`cam${i}_settled`);
     const file = path.join(outDir, `viewer_${id}.png`);
     await page.screenshot({ path: file });
+    mark(`cam${i}_shot`);
     shots.push(file);
     lodShots[id] = await page.evaluate(() => ({ lod: window.__metrics.lod ?? null, shadow: window.__metrics.shadow ?? null, triangles: window.__metrics.triangles, calls: window.__metrics.calls })).catch(() => null);
   }
+  mark('cameras');
   // Guided tour: two paused stops along the route (card must name the zone the camera is in) + clearance.
   const tour = { stops: [], clearance: null };
   const hasTour = await page.evaluate(() => typeof window.__tour === 'function').catch(() => false);
@@ -80,9 +113,11 @@ async function probe() {
       shots.push(file);
       tour.stops.push({ frac, ...stop, screenshot: file });
     }
+    mark('tour_shots');
     tour.clearance = await page.evaluate(() => window.__tourClearance(4));
     await page.evaluate(() => window.__setCamera(0));
   }
+  mark('tour');
   // Ride mode: a paused stop on the first two coasters (after the lift crest) + per-coaster checks.
   const ride = { stops: [], checks: null };
   const hasRide = await page.evaluate(() => typeof window.__ride === 'function' && (window.__metrics.ride_tracks || 0) > 0).catch(() => false);
@@ -96,36 +131,16 @@ async function probe() {
       shots.push(file);
       ride.stops.push({ index: i, frac, ...stop, screenshot: file });
     }
+    mark('ride_shots');
     ride.checks = await page.evaluate(() => window.__rideChecks(4));
     await page.evaluate(() => window.__setCamera(0));
   }
-  // Loop 29: extra lighting presets (lighting.preview_presets) through ?tod=, same cameras as the Cycles gh_ stills.
-  const lightingData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'lighting.json'), 'utf8'));
-  const presetShots = [];
-  for (const [name, pp] of Object.entries(lightingData.preview_presets ?? {})) {
-    if (!pp || !Array.isArray(pp.cams)) continue;
-    const p2 = await browser.newPage({ viewport: { width: +w, height: +h } });
-    p2.on('console', (m) => { if (m.type() === 'error') errors.push(`[${name}] ${m.text()}`); });
-    p2.on('pageerror', (e) => errors.push(`[${name}] pageerror ${e.message}`));
-    await p2.goto(`${url}?tod=${encodeURIComponent(name)}`, { waitUntil: 'load', timeout: 60000 });
-    try {
-      await p2.waitForFunction(() => window.__metrics && window.__metrics.ready && window.__metrics.frames > 5, null, { timeout: 60000 });
-      const n = await p2.evaluate(() => window.__cameraCount || 3);
-      for (let i = 0; i < n; i++) {
-        const id = await p2.evaluate((k) => window.__setCamera(k), i);
-        if (!pp.cams.includes(id)) continue;
-        await p2.waitForTimeout(400);
-        await settle(p2);
-        const file = path.join(outDir, `viewer_${pp.prefix ?? name + '_'}${id}.png`);
-        await p2.screenshot({ path: file });
-        presetShots.push(file);
-      }
-    } catch (e) { errors.push(`[${name}] preset probe: ${e.message.split('\n')[0]}`); }
-    await p2.close();
-  }
+  mark('ride');
+  await presetRun;
+  mark('presets');
   shots.push(...presetShots);
   const metricsEnd = await page.evaluate(() => window.__metrics).catch(() => null);
-  const result = { url, wall_ms: Date.now() - t, console_errors: errors, metrics, metrics_end: metricsEnd, settled, lod_by_camera: lodShots, screenshots: shots, tour, ride, requests: requests.length };
+  const result = { url, wall_ms: Date.now() - t, marks, console_errors: errors, metrics, metrics_end: metricsEnd, settled, lod_by_camera: lodShots, screenshots: shots, tour, ride, requests: requests.length };
   fs.writeFileSync(path.join(outDir, 'probe.json'), JSON.stringify(result, null, 2));
   await browser.close(); server.close();
   console.log(JSON.stringify({ errors: errors.length, calls: metrics?.calls, triangles: metrics?.triangles, load_ms: metrics?.load_ms }));

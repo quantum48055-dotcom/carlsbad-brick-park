@@ -1,0 +1,78 @@
+{
+ "visual_quality": 24,
+ "visual_ip_ok": true,
+ "acceptance": {
+  "1": null,
+  "2": true,
+  "3": true,
+  "4": null
+ },
+ "notes": [
+  "Pass 2. Score: the pass 1 deduction for murky glasshouse panes is lifted (+1, 23 -> 24) because the planting now reads in Cycles. No other deduction is removed and none is added, so loop 30 equals loop 29's kept 24. Open points below are as seen and do not sum to 25-24, as instructed.",
+  "Acceptance 2, Cycles half PASS: in detail_glasshouse the tree crown reads green across two pane rows at 640x360. x255-306 y165-188 is 36% green-dominant (pass 1: 0%), median (82,108,102); x262-300 y136-155 is 34%. The plant-free pane x340-380 y135-152 is 0%, median (76,107,119). A pink flower (x248-278 y198-233), an orange bloom (x297-313 y198-227) and a green/red-brown bed (y225-247) also show.",
+  "Acceptance 2, viewer half PASS, clearer than Cycles: in viewer_detail_glasshouse the lime crown is 93% green-dominant in the same box; trunk, mauve and orange flowers, and studded beds with red-brown edging are crisp.",
+  "Remaining glass weakness (watch, 0 points): Cycles panes are still mottled and refract in blocks. Left panes x190-230 y165-240 are smeared with no nameable plant, the trunk is lost in dark teal (x280-298 y200-230), and the crown is much duller than in the viewer. The dome still casts a near-solid lawn shadow in both renderers ((58,94,66) vs (101,129,79) sunlit).",
+  "Acceptance 3 PASS: changed pixels vs best (>12 per channel) are cam1 0.03%, cam2 0.15%, cam3 0.03%, viewer_cam1 0.00%, viewer_cam2 0.14%, viewer_cam3 0.02%, all within the set piece's patch. In 6x crops: no z-fighting, floaters, black faces or fireflies. In cam1/cam3 the dome is a white blob of about 7 px; in cam2 it reads clearly as a glasshouse with flowers.",
+  "Other shots: only detail_fountain (0.23%, x611-639 y53-73), detail_orange (0.14%, x0-41 y48-63), their viewer twins and viewer_tour_97 (0.14%) change, plus a few pixels in the gh_cam1 pair. In crops of the fountain and orange pairs the change is the glasshouse and flowers in the distance, sitting cleanly on the ground. viewer_tour_97 was measured, not opened. All remaining stills are unchanged.",
+  "The set piece makes the park better: a white-ribbed brick dome, stepped green cap, lilac porch and giant flowers that are plainly brick-built. No black pixels in either close view.",
+  "IP (G4, visual part) OK in the images opened: generic glasshouse and flowers, plain studs with no lettering, no logos or wordmarks, no toy figures."
+ ],
+ "penalties": [
+  {
+   "points": 2,
+   "issue": "Terrace wedge web drawn by thin dark riser lines (unchanged).",
+   "region": "cam1 around (380,230)",
+   "fix": "Lift the riser colour toward the lawn, bevel or plant the risers.",
+   "effort": "M"
+  },
+  {
+   "points": 1,
+   "issue": "Matte ABS remainder: flat brick faces never glint and the scored morning cameras show no stud-rim highlight (unchanged).",
+   "region": "detail_abs white 2x4 studs x340-435 y300-345",
+   "fix": "Add a small morning kicker light or lower roughness to about 0.15 on the bevels only; keep the morning colours.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Viewer aliasing on thin lines and coaster track, dark dots at the beach edge (unchanged).",
+   "region": "viewer_cam1 x370-560 y52-63; coaster lines in viewer_cam2 x0-90 y225-237",
+   "fix": "MSAA/SMAA, capture at devicePixelRatio 2, polygonOffset on the beach/ocean seam.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Flower field still reads as a striped rug at cam1 distance (unchanged).",
+   "region": "cam1 x405-640 y102-134",
+   "fix": "Metre-scale bed height variation, cross paths or dark soil gaps that survive distance.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Coaster residue: rail cusp and picket supports (unchanged).",
+   "region": "cam1 x390-490 y213-242 and x433-480 y150-168",
+   "fix": "Clamp curve radius, thinner darker supports, remove orphaned supports.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Aquarium is smooth, un-bricked massing in close views (unchanged).",
+   "region": "detail_aquarium x120-520 y85-290",
+   "fix": "Brickify the shell, break up the apron edge.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: Cycles glasshouse panes are still mottled; left panes show no recognisable plant and the dome shadow is near-solid.",
+   "region": "detail_glasshouse x190-230 y165-240, x280-298 y200-230; lawn shadow x430-560 y205-245",
+   "fix": "Single-skin non-refracting panes (IOR near 1), a transparent shadow path, more samples for this camera; lighten the viewer dome shadow to match.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: glasshouse stands alone on bare lawn, with no path to the door and a flat dark door slab. Golden-hour viewer red roof clipping carries over (image unchanged).",
+   "region": "detail_glasshouse x385-445 y218-285; viewer_gh_detail_citrus x320-450 y88-140",
+   "fix": "Add a short tan plate path from the zone loop to the porch and a door with panels or a handle; tone-map golden-hour reds.",
+   "effort": "S"
+  }
+ ]
+}

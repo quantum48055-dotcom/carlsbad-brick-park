@@ -30,7 +30,8 @@
   "lavender": "#CDA4DE",
   "coral": "#FF698F",
   "trans_clear": "#FCFCFC",
-  "trans_blue": "#0020A0"
+  "trans_blue": "#0020A0",
+  "trans_aqua": "#C4ECF0"
  },
  "material": {
   "roughness": 0.18,
@@ -44,6 +45,11 @@
    "distance_m": 0.05,
    "strength": 0.35,
    "samples": 4
+  },
+  "trans": {
+   "alpha": 0.15,
+   "roughness": 0.08,
+   "note": "Loop 30: see-through ABS for trans_* colours (constant alpha, no refraction, both renderers)."
   },
   "note": "Loop 26 ABS plastic, read by build/materials.py abs_plastic (Cycles) and web/abs.js (three.js): base roughness, clear coat (weight, roughness, IOR), bevel catch-light radius in metres (Cycles Bevel node; viewer normal bend within bevel_m of each box edge), seam contact shadow (Cycles AO node over distance_m; viewer darkens side faces within distance_m of the top/bottom seam) by strength."
  },
