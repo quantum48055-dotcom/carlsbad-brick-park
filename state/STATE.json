@@ -45,6 +45,9 @@
     "37": "c4b0e3f",
     "38": "0e408c5"
   },
-  "lock": null,
+  "lock": {
+    "loop": 39,
+    "started": "2026-12-25T20:31:29Z"
+  },
   "next_hint": "Loop 39: zone lazy-load + loader (park_base.glb first, zone and planting files after the first frame). Then 40 mobile budget + credits."
 }
