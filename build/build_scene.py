@@ -28,6 +28,7 @@ import flora  # noqa: E402
 import people  # noqa: E402
 import bake  # noqa: E402
 import export  # noqa: E402
+import render_mesh  # noqa: E402
 
 
 def parse_args():
@@ -70,6 +71,7 @@ def run_build(args):
     tris = export.scene_triangle_count()
     glb_bytes = export.export_glb(args.out)
     materials.render_only_nodes()
+    render_mesh.merge_bricks()
     os.makedirs(os.path.dirname(args.blend), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=args.blend)
     metrics = {

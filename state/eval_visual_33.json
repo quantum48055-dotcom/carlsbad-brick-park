@@ -1,0 +1,148 @@
+{
+ "visual_quality": 24,
+ "visual_ip_ok": true,
+ "acceptance": {
+  "1": null,
+  "2": true,
+  "3": true,
+  "4": null
+ },
+ "notes": [
+  "Pass 2, recheck. Score 24, equal to loop 32: both pass 1 deductions (stilts -1, lost brick-edge glints -1) are removed because the new pictures show them fixed. No older deduction is removed, none added. Points are as seen and not forced to sum to 25-24.",
+  "Stilts fixed in both renderers: the legs under the sail tips and the white struts beside the hub are gone, and the middle bridge posts end on the deck, so the arch is open to the water. The yellow shoe is gone too.",
+  "Acceptance 2 PASS: two gallery windmills with red and white sails, a canal with a red-railed humpback bridge and tulip rows are recognised at once in Cycles and the viewer. Closest call: the lower sail tips touch the gallery floor and one white stub remains under the small mill's right sail (listed as watch).",
+  "Glints fixed: bright bevel lines between courses are visible again on the orange, the right citrus tree and its trunk, same places as best, slightly more dotted.",
+  "Acceptance 3 PASS. Pixels changed >12 vs best: cam1 0.06%, cam2 0.25%, cam3 0.08%, viewer_cam1 0.04%, viewer_cam2 0.24%, viewer_cam3 0.03%, nearly all in the new set piece. Zoomed crops of the largest changes in cam1, cam3 and ten earlier Cycles detail/golden-hour stills show no z-fighting, floaters or black faces.",
+  "Earlier viewer stills are pixel-identical to best except where the mills appear in the background (kite, orange) and a 0.003% speck in alpine.",
+  "The set makes the park better: a clear landmark in zone 10 and two mills on the cam2 skyline.",
+  "IP (visual part) OK in the images opened: generic windmills, bridge and tulips, plain studs, no lettering on bricks, logos, characters or toy figures."
+ ],
+ "penalties": [
+  {
+   "points": 2,
+   "issue": "Terrace wedge web drawn by thin dark riser lines (unchanged).",
+   "region": "cam1 around (380,230)",
+   "fix": "Lift the riser colour toward the lawn, bevel or plant the risers.",
+   "effort": "M"
+  },
+  {
+   "points": 1,
+   "issue": "Matte ABS remainder: flat brick faces never glint and the scored morning cameras show no stud-rim highlight (unchanged).",
+   "region": "detail_abs white 2x4 studs x340-435 y300-345",
+   "fix": "Add a small morning kicker light or lower roughness to about 0.15 on the bevels only; keep the morning colours.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Viewer aliasing on thin lines and coaster track, dark dots at the beach edge (unchanged).",
+   "region": "viewer_cam1 x370-560 y52-63; coaster lines in viewer_cam2 x0-90 y225-237",
+   "fix": "MSAA/SMAA, capture at devicePixelRatio 2, polygonOffset on the beach/ocean seam.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Flower field still reads as a striped rug at cam1 distance (unchanged).",
+   "region": "cam1 x405-640 y102-134",
+   "fix": "Metre-scale bed height variation, cross paths or dark soil gaps that survive distance.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Coaster residue: rail cusp and picket supports (unchanged).",
+   "region": "cam1 x390-490 y213-242 and x433-480 y150-168",
+   "fix": "Clamp curve radius, thinner darker supports, remove orphaned supports.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Aquarium is smooth, un-bricked massing in close views (unchanged).",
+   "region": "detail_aquarium x120-520 y85-290",
+   "fix": "Brickify the shell, break up the apron edge.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: sail tips. The lower sails of both mills rest on the gallery floor instead of hanging clear, so they could not spin, and a small detached-looking white stub stands under the small mill's lower right sail. Reads as sail ends touching down, not as stilts.",
+   "region": "detail_windmill and viewer_detail_windmill: x155-295 y150-170 (big mill), x486-590 y145-160 (small mill), stub x560-572 y150-159",
+   "fix": "Shorten the lower sails by two courses or raise the hub so there is a visible gap over the gallery; drop the stub.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: thin pale vertical seams in the big mill's upper right red sail tip, in both renderers.",
+   "region": "detail_windmill x283-292 y44-56; viewer_detail_windmill same box",
+   "fix": "Bridge the tip with one longer brick instead of three butted short ones.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: zone 10 finish. The bridge is much cleaner now, but the deck is still coarse steps and the tall rails dominate it; tulips are plain cubes on green strips; the set stands on bare lawn with no path to the bridge or doors.",
+   "region": "detail_windmill x218-420 y214-306 (bridge), x0-225 y266-360 and x415-640 y228-300 (tulips)",
+   "fix": "Lower the rails by one or two courses, a stem plus cup per tulip, a tan path over the bridge to the mill door.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: brick-edge glints are back but slightly more broken into dots than before the merge (thin-highlight count: orange 318 to 233, right citrus tree 495 to 403; pass 1 was about half or less).",
+   "region": "detail_orange x340-440 y150-220; detail_citrus x540-640 y170-290",
+   "fix": "Optional: a few more samples or a slightly wider bevel.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: viewer framing. The mode buttons cover the big mill's cap and upper sail tips, and zone badges 2, 3 and 4 sit on or beside the mills.",
+   "region": "viewer_detail_windmill x10-312 y10-37; badges near (271,82), (482,85), (545,91)",
+   "fix": "Lower the detail camera target or pull back a little.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: clock finish. The long hand merges with the top frame, there are no hour marks, and in Cycles uneven dark vertical shadow streaks from the eave fall on the top third of the dial and frame.",
+   "region": "detail_alpine x267-339 y95-125; viewer_detail_alpine same box (no streaks)",
+   "fix": "Shorten the long hand by one plate, add four small hour blocks, and make the eave underside flush or raise it one course.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: leftover raggedness. The clapper under the bell is a jumble of uneven dark grey slivers so the bell looks propped on rubble; the brown strap above it is similar; the brown chalet's window tops and door head are notched under the balcony; the white chalet's left eave corner is stepped.",
+   "region": "detail_alpine x268-335 y277-297 and x277-322 y176-196; x436-540 y213-248; x46-75 y205-240",
+   "fix": "One solid clapper block (or hang the bell clear of the plinth), one solid strap, and cut windows/door on the wall grid.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: the village stands on bare lawn with no path, plaza or snow.",
+   "region": "detail_alpine lawn y190-340",
+   "fix": "Add a tan plate path or small square linking the doors to the zone loop.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: glasshouse carry-over (mottled Cycles panes, near-solid dome shadow, no path to the door); image unchanged.",
+   "region": "detail_glasshouse x190-230 y165-240; lawn shadow x430-560 y205-245",
+   "fix": "Single-skin non-refracting panes, transparent shadow path, short path to the porch.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: wheel finish. Each red A-frame leg ends in a stepped blob on a one-stud peg instead of a pad, and the bottom rim section sits on the tan pedestal, so the wheel looks parked on it rather than hanging clear. The clogged inner ring of pass 1 is gone.",
+   "region": "detail_balloons and viewer_detail_balloons x267-280 y225-247 and x336-350 y225-247 (feet); x287-331 y216-240 (bottom rim on pedestal)",
+   "fix": "End each leg on a wide foot plate; lower the pedestal by two or three courses so the rim clears it.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: balloon baskets read as small brick towers on plinths (tan corner posts, grey core, red-brown base), so the balloons look like lanterns, not flying. The envelope makes them readable anyway. About fifteen one-stud dark holes show down the right side of the blue/orange envelope in the viewer (Cycles shows only shadowed steps there); no background is visible through them.",
+   "region": "detail_balloons x66-126 y240-312, x507-592 y248-322; viewer_detail_balloons x105-130 y150-228",
+   "fix": "Shorter, narrower wicker-coloured basket with thin corner ropes; back the envelope steps with one more brick so no hole shows.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: zone 9 framing. The front tent is cut by the bottom of the frame, the rear tent is mostly behind a balloon, and the set stands on bare lawn with no path.",
+   "region": "detail_balloons x170-325 y245-360 and x115-163 y180-238",
+   "fix": "Pull the detail camera back or shift the tent; add a tan path to the zone loop.",
+   "effort": "S"
+  }
+ ]
+}

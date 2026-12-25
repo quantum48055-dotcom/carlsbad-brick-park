@@ -323,7 +323,87 @@ def zone09():
                        "Loop 32: Balloon Fair from the promenade: moored balloons, basket wheel, striped tents.")], props
 
 
-SETS = {"z07": zone07, "z08": zone08, "z09": zone09}
+# ---------- z10 Windmill Polder (loop 33) ----------
+
+def windmill(fid, centre, yaw, k, body, bands, cap):
+    """Gallery windmill (k = size): broad base drum, gallery, tapered tower with rings, domed cap and four sails
+    whose lower tips stand on the gallery, so every brick has a way down."""
+    base, gal = 2.64 * k, 2.7 * k + 0.35
+    ln = 3.9 * k                                          # sail length; the lower tips just reach the gallery
+    top, hub = base + 4.8 * k, base + 0.3 + 0.71 * ln
+    front = 1.9 * k + 0.5                                 # sail plane, clear of the tower
+    parts = [
+        cyl("drum", body, 2.7 * k, 0.0, base, 1, seg=48),
+        box("porch", body, (5.6 * k, 1.2), 0.0, base, 1, (0.0, front)),
+        box("porch_foot", "light_grey", (5.6 * k, 1.2), 0.0, 0.48, 2, (0.0, front)),
+        cyl("plinth", "light_grey", 2.7 * k, 0.0, 0.48, 2, seg=48),
+        cyl("gallery", "reddish_brown", gal, base, base + 0.24, 3, seg=48),
+        cyl("tower", body, 2.0 * k, base + 0.24, top, 2, top=1.35 * k, seg=48),
+        cyl("cap_ring", "white", 1.45 * k, top, top + 0.24, 4, seg=40),
+        ell("cap", cap, (1.45 * k, 1.45 * k, 1.3 * k), top + 0.24, 4, z_min_m=round(top + 0.24, 3), seg=40, rings=24),
+        box("door", "dark_green", (1.2, 0.4), 0.0, 1.92, 5, (0.0, front + 0.4)),
+        box("sail_foot", "reddish_brown", (6.0 * k, 1.6), base, base + 0.24, 4, (0.0, front)),
+        box("axle", "dark_grey", (0.8, front), hub - 0.36, hub + 0.36, 6, (0.0, front / 2.0)),
+    ]
+    for i, z in enumerate((0.35, 0.7)):
+        zz = base + z * (top - base)
+        parts.append(cyl("band_%d" % i, bands, 2.0 * k - (0.65 * k) * z + 0.05, zz, zz + 0.48, 3, seg=48))
+    for s in (-1, 1):
+        parts.append(box("window_%d" % (s > 0), "yellow", (0.8, 0.4), 0.96, 1.68, 5, (s * 1.8 * k, front + 0.4)))
+    # sails: a red spar with white cloth on both sides
+    for i, a in enumerate((45.0, -45.0, 135.0, -135.0)):
+        parts.append(box("spar_%d" % i, "red", (0.4, 0.62), hub, hub + ln, 8, (0.0, front), yaw=90.0,
+                         roll_deg=a, pivot_m=[0.0, hub]))
+        parts.append(box("cloth_%d" % i, "white", (0.4, 1.7 * k), hub + 0.3 * ln, hub + (0.84 if abs(a) > 90 else 1.0) * ln, 7, (0.0, front), yaw=90.0,
+                         roll_deg=a, pivot_m=[0.0, hub]))
+    return dict(form(fid, "z10", centre, parts, "Loop 33: original gallery windmill with brick sails.", reach=2, tidy=True),
+                yaw_deg=yaw, trim=True)
+
+
+def tulip_rows(fid, centre, yaw, colours, length, gap=1.2):
+    """Low flower rows: a leafy course with a toothed course of blooms on top."""
+    parts = []
+    for i, c in enumerate(colours):
+        x = (i - (len(colours) - 1) / 2.0) * gap
+        parts.append(box("leaf_%d" % i, "green", (0.6, length), 0.0, 0.48, 1, (x, 0.0)))
+        n = int(length / 0.8)
+        for j in range(n):
+            parts.append(box("bloom_%d_%d" % (i, j), c, (0.4, 0.4), 0.48, 0.96, 2,
+                             (x, (j - (n - 1) / 2.0) * 0.8)))
+    return dict(form(fid, "z10", centre, parts, "Loop 33: strip of brick tulips.", reach=2, tidy=True), yaw_deg=yaw)
+
+
+def hump_bridge(fid, centre, yaw):
+    """Little humpback bridge across the canal (runs along local y)."""
+    parts = [
+        box("deck", "white", (2.4, 6.4), 0.0, 1.44, 1, shape="gable", eave_m=0.48),
+        {"name": "arch", "shape": "disc", "colour": "white", "carve": True, "size_m": [2.4, 0.0], "radius_m": 0.95, "centre_z_m": 0.0, "priority": 5},
+    ]
+    for s in (-1, 1):
+        for j, y in enumerate((-2.4, -1.2, 0.0, 1.2, 2.4)):
+            parts.append(box("post_%d%d" % (s > 0, j), "red", (0.4, 0.4), 1.2 if y == 0 else 0.72, 2.4 if y == 0 else 1.92, 6, (s * 1.0, y)))
+        parts.append(box("rail_%d" % (s > 0), "red", (0.4, 5.2), 1.68, 1.92, 6, (s * 1.0, 0.0)))
+    return dict(form(fid, "z10", centre, parts, "Loop 33: original humpback canal bridge.", reach=2, tidy=True), yaw_deg=yaw, trim=True)
+
+
+def sheet(zone, centre, rect, yaw, color="azure", rim="light_grey"):
+    return {"kind": "sheet", "zone": zone, "centre": list(centre), "rect": list(rect), "yaw_deg": yaw, "color": color,
+            "rim_color": rim, "rim_m": 0.4, "lift_m": 0.1}
+
+
+def zone10():
+    t = 82.0                                               # canal direction, across the view from the promenade
+    forms = [windmill("z10_windmill_a", (166.0, -59.5), -72.0, 1.0, "white", "medium_blue", "red"),
+             windmill("z10_windmill_b", (157.0, -46.0), -80.0, 0.85, "sand", "red", "dark_blue"),
+             hump_bridge("z10_bridge", (174.0, -53.0), t - 90.0),
+             tulip_rows("z10_tulips_a", (179.5, -59.5), t - 90.0, ["red", "yellow", "pink", "white"], 9.6),
+             tulip_rows("z10_tulips_b", (170.5, -46.0), t - 90.0, ["magenta", "orange", "yellow"], 8.0)]
+    props = [sheet("z10", (174.0, -53.0), (30.0, 2.4), t)]
+    return forms, [cam("detail_windmill", "z10_windmill_polder", (193.0, -47.5, 8.0), (168.5, -54.5, 2.6),
+                       "Loop 33: Windmill Polder from the promenade: windmills, canal with a bridge, tulip rows.")], props
+
+
+SETS = {"z07": zone07, "z08": zone08, "z09": zone09, "z10": zone10}
 
 
 def ground_z(layout, x, y):
