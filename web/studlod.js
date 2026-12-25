@@ -9,8 +9,10 @@ import * as THREE from 'three';
 import { addViewLut } from './tonemap.js';
 import { absMaterial, absUniforms, ABS_VERT_DECL, ABS_VERT_BODY, ABS_FRAG_DECL, ABS_FRAG_COLOR, ABS_FRAG_NORMAL } from './abs.js';
 
-const BODY = /^bricks_(z\d\d)_brick_(\d+)x(\d+)$/;
-const STUD = /^bricks_(z\d\d)_brick_stud$/;
+// tbrick_* = see-through bricks (palette trans_* colours): same LOD, drawn blended without depth writes
+const BODY = /^bricks_(z\d\d)_t?brick_(\d+)x(\d+)$/;
+const STUD = /^bricks_(z\d\d)_t?brick_stud$/;
+const TRANS = /_tbrick_/;
 
 function reliefMaterial(base, mesh, a, b, spec, uniforms, abs) {
   const g = mesh.geometry;
@@ -87,6 +89,13 @@ diffuseColor.rgb *= mix(1.0, uStudTone, studBand() * (1.0 - studDetail()));${ABS
   return mat;
 }
 
+function clearDraw(o) {
+  o.material.transparent = true;
+  o.material.depthWrite = false;
+  o.userData.noShadow = true;   // web/shadow.js: glass throws no shadow
+  o.renderOrder = 1;
+}
+
 export function setupStudLod(root, spec, abs = {}) {
   const near = spec.near_m, mid = spec.mid_m, hyst = spec.hysteresis ?? 0.1;
   const zones = new Map();   // zone id → { box, studs: [], uniforms }
@@ -115,8 +124,14 @@ export function setupStudLod(root, spec, abs = {}) {
     const z = zoneOf((m || s)[1]);
     o.computeBoundingBox();
     z.box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld));
-    if (s) { o.material = absMaterial(o.material, abs); z.studs.push(o); continue; }
+    if (s) {
+      o.material = absMaterial(o.material, abs);
+      if (TRANS.test(o.name) || TRANS.test(o.parent?.name || '')) clearDraw(o);
+      z.studs.push(o);
+      continue;
+    }
     o.material = reliefMaterial(o.material, o, +m[2], +m[3], spec, z.uniforms, abs);
+    if (TRANS.test(o.name) || TRANS.test(o.parent?.name || '')) clearDraw(o);
     z.bodies += 1;
   }
   const report = { near_m: near, mid_m: mid, zones: {}, stud_instances: 0, stud_instances_drawn: 0 };

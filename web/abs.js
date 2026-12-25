@@ -24,6 +24,8 @@ export function absMaterial(base, m = {}) {
     clearcoatRoughness: m.coat_roughness ?? 0.05,
     ior: 1.5,
     side: base.side,
+    transparent: base.transparent,
+    opacity: base.opacity,
   });
   cache.set(key, mat);
   return mat;

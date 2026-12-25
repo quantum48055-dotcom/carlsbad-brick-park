@@ -26,7 +26,7 @@ function whiteBase(mesh) {
   // instance colour multiplies the material colour, so the shared brick material stays white
   for (const prim of mesh.listPrimitives()) {
     const mat = prim.getMaterial();
-    if (mat) mat.setBaseColorFactor([1, 1, 1, 1]).setBaseColorTexture(null);
+    if (mat) mat.setBaseColorFactor([1, 1, 1, mat.getAlpha()]).setBaseColorTexture(null);   // alpha: see-through bricks
   }
 }
 

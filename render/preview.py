@@ -39,6 +39,8 @@ def setup_cycles(scene, samples, time_limit):
     scene.cycles.device = "CPU"
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True
+    scene.cycles.transparent_max_bounces = 48         # see-through bricks stack many faces
+    scene.render.use_persistent_data = True          # keep the synced scene between cameras
     if hasattr(scene.cycles, "time_limit"):
         scene.cycles.time_limit = time_limit
     scene.render.resolution_x = 640

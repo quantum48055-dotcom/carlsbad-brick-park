@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 
 import common  # noqa: E402
+import materials  # noqa: E402
 import terrain  # noqa: E402
 import paths  # noqa: E402
 import site_outline  # noqa: E402
@@ -68,6 +69,7 @@ def run_build(args):
         step_report[name] = res
     tris = export.scene_triangle_count()
     glb_bytes = export.export_glb(args.out)
+    materials.render_only_nodes()
     os.makedirs(os.path.dirname(args.blend), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=args.blend)
     metrics = {
