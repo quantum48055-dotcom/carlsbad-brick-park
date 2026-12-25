@@ -83,10 +83,11 @@ def _sheet(acc, data, item, pal):
         shape = lambda e: _oriented_rect(cx, cy, w + 2 * e, d + 2 * e, yaw)  # noqa: E731
     rim = item.get("rim_m", 0.5)
     lift = item.get("lift_m", 0.12)
+    up = item.get("rim_up_m", 0.12)
     outer, inner = shape(rim), shape(0.0)
-    prism(acc, outer, z - 0.4, z + lift + 0.12, pal(item.get("rim_color", "light_grey")), cap=False)
+    prism(acc, outer, z - 0.4, z + lift + up, pal(item.get("rim_color", "light_grey")), cap=False)
     b, m = len(acc[0]), len(outer)
-    acc[0].extend([(x, y, z + lift + 0.12) for x, y in outer] + [(x, y, z + lift + 0.12) for x, y in inner])
+    acc[0].extend([(x, y, z + lift + up) for x, y in outer] + [(x, y, z + lift + up) for x, y in inner])
     acc[2].extend([pal(item.get("rim_color", "light_grey"))] * (2 * m))
     acc[1].extend((b + i, b + (i + 1) % m, b + m + (i + 1) % m, b + m + i) for i in range(m))
     b = len(acc[0])

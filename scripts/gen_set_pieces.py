@@ -403,7 +403,93 @@ def zone10():
                        "Loop 33: Windmill Polder from the promenade: windmills, canal with a bridge, tulip rows.")], props
 
 
-SETS = {"z07": zone07, "z08": zone08, "z09": zone09, "z10": zone10}
+# ---------- z11 Frost Hollow (loop 34) ----------
+
+def snowman(fid, centre, yaw):
+    """Big brick snowman: three flattened snowballs, striped scarf, top hat, stick arms, carrot nose (+y front)."""
+    parts = [
+        cyl("drift", "white", 1.9, 0.0, 0.48, 1, seg=40),
+        ell("ball_a", "white", (1.75, 1.75, 1.7), 1.5, 2, seg=40), ell("ball_b", "white", (1.3, 1.3, 1.3), 3.75, 2, seg=36),
+        cyl("scarf", "red", 1.05, 4.56, 5.04, 4, seg=32), box("scarf_end", "red", (0.6, 0.4), 3.12, 4.8, 5, (0.5, 1.2)),
+        ell("head", "white", (1.0, 1.0, 1.0), 5.7, 3, seg=32),
+        cyl("brim", "black", 1.2, 6.48, 6.72, 6, seg=32), cyl("hat", "black", 0.8, 6.72, 7.92, 6, seg=28),
+        cyl("hat_band", "medium_blue", 0.8, 6.72, 6.96, 7, seg=28),
+        box("nose", "orange", (0.4, 1.6), 5.52, 5.76, 8, (0.0, 0.7)),
+    ]
+    for s in (-1, 1):
+        parts.append(box("eye_%d" % (s > 0), "black", (0.4, 0.8), 6.0, 6.24, 8, (s * 0.4, 0.6)))
+    for k, z in enumerate((3.12, 3.84)):
+        parts.append(box("button_%d" % k, "black", (0.4, 0.4), z, z + 0.24, 8, (0.0, 1.2)))
+    return dict(form(fid, "z11", centre, parts, "Loop 34: original brick snowman.", tidy=True), yaw_deg=yaw)
+
+
+def igloo(fid, centre, yaw, r=2.6):
+    """Igloo with bluish block courses and an entrance tunnel along +y."""
+    ring = {"colour": "medium_blue", "count": 1, "width_m": -1.0, "rings_z_m": [0.96, 1.92]}
+    parts = [
+        cyl("wall", "white", r, 0.0, 0.72, 1, seg=48), ell("dome", "white", (r, r, 0.95 * r), 0.72, 1, seg=48, rings=24, z_min_m=0.72, ribs=ring),
+        {"name": "tunnel", "shape": "disc", "colour": "white", "size_m": [2.4, 0.0], "radius_m": 1.3, "centre_z_m": 0.48,
+         "priority": 2, "centre_m": [0.0, r + 0.2], "yaw_deg": 90.0},
+        {"name": "tunnel_hole", "shape": "disc", "colour": "white", "carve": True, "size_m": [1.6, 0.0], "radius_m": 0.85,
+         "centre_z_m": 0.48, "priority": 4, "centre_m": [0.0, r + 0.8], "yaw_deg": 90.0},
+        box("dark", "dark_blue", (1.4, 0.4), 0.0, 1.2, 3, (0.0, r - 0.2)),
+    ]
+    return dict(form(fid, "z11", centre, parts, "Loop 34: original brick igloo.", reach=2, tidy=True), yaw_deg=yaw)
+
+
+def ice_spires(fid, centre, yaw=0.0):
+    """Cluster of separate ice crystals: straight six-sided shafts that end in long points, on a low snow mound."""
+    parts = [cyl("mound", "white", 2.4, 0.0, 0.24, 1, seg=32), cyl("mound_top", "white", 2.0, 0.24, 0.48, 1, seg=32)]
+    for k, (x, y, r, h) in enumerate(((0.0, 0.0, 0.7, 5.76), (1.3, 0.5, 0.5, 3.84), (-1.2, 0.7, 0.5, 4.56), (0.6, -1.3, 0.5, 3.12), (-1.0, -1.0, 0.5, 2.64))):
+        parts.append(cyl("shaft_%d" % k, "ice_blue", r, 0.24, round(0.55 * h, 2), 2, (x, y), seg=6))
+        parts.append(cyl("point_%d" % k, "ice_blue", r, round(0.55 * h, 2), h, 2, (x, y), top=0.12, seg=6))
+        parts.append(box("glint_%d" % k, "white", (0.2, 0.2), h - 0.24, h + 0.24, 3, (x + 0.1, y + 0.1)))
+    return dict(form(fid, "z11", centre, parts, "Loop 34: original ice crystals.", tidy=True), trim=True, yaw_deg=yaw)
+
+
+def festive_fir(fid, centre, h, r):
+    """Snowy fir in a red tub: three skirts that flare one stud a layer, snow rims, baubles, a yellow top block."""
+    tub, tier = 0.72, (h - 0.72 - 0.24) / 3
+    radii = [r, 0.77 * r, 0.54 * r]
+    parts = [cyl("tub", "red", r - 0.4, 0.0, tub, 1, seg=32), cyl("tub_rim", "white", r - 0.4, 0.48, tub, 2, seg=32)]
+    for k, rr in enumerate(radii):
+        z = round((tub + k * tier) / 0.24) * 0.24
+        z1 = round((tub + 0.48 + (k + 1) * tier) / 0.24) * 0.24
+        top = radii[k + 1] - 0.4 if k < 2 else 0.35
+        parts.append(cyl("flare_%d" % k, "dark_green", rr - 0.4, z, z + 0.48, 2, top=rr, seg=32))
+        parts.append(cyl("skirt_%d" % k, "dark_green", rr, z + 0.48, z1 + 0.02, 2, top=top, seg=32))
+        parts.append(cyl("snow_%d" % k, "white", rr, z + 0.48, z + 0.72, 3, top=rr * 0.95, seg=32))
+        for q in range(5):
+            a = 2 * math.pi * q / 5 + 0.7 * k
+            parts.append(box("bauble_%d_%d" % (k, q), ("red", "yellow", "medium_blue")[(q + k) % 3], (0.4, 0.4), z + 0.72, z + 1.2, 5,
+                             (0.8 * rr * math.cos(a), 0.8 * rr * math.sin(a))))
+    parts.append(box("star", "yellow", (0.6, 0.6), h - 0.3, h + 0.66, 6))
+    return dict(form(fid, "z11", centre, parts, "Loop 34: original decorated winter fir.", tidy=True, reach=2), trim=True)
+
+
+def snow_cabin(fid, centre, w, d, wall, roof_h, walls, yaw):
+    c = chalet(fid, centre, w, d, wall, roof_h, walls, "white", yaw)
+    c.update(zone="z11", note="Loop 34: snow-roofed cabin of the winter village.", tidy=True)
+    return c
+
+
+def zone11():
+    forms = [snowman("z11_snowman", (107.5, -149.5), -140.0),
+             igloo("z11_igloo", (99.0, -151.0), -105.0),
+             ice_spires("z11_ice_spires", (95.5, -141.5)),
+             festive_fir("z11_fir", (101.0, -135.5), 7.4, 1.8),
+             snow_cabin("z11_cabin_a", (112.5, -138.0), 5.6, 4.4, 2.88, 3.12, "red", -85.0),
+             snow_cabin("z11_cabin_b", (89.5, -147.5), 5.2, 4.4, 2.88, 3.12, "medium_blue", -25.0)]
+    props = [{"kind": "sheet", "zone": "z11", "centre": [101.5, -143.0], "rect": [11.0, 7.0], "yaw_deg": 35.0,
+              "color": "ice_blue", "rim_color": "azure", "rim_m": 0.5, "lift_m": 0.1}]
+    props += [{"kind": "sheet", "zone": "z11", "centre": [x, y], "radius_m": r, "color": "white", "rim_color": "white", "rim_m": 0.4,
+               "rim_up_m": 0.0, "lift_m": lift} for x, y, r, lift in ((101.5, -143.0, 9.6, 0.04), (108.0, -149.5, 4.2, 0.05), (97.5, -150.5, 5.0, 0.06),
+                                                                      (110.5, -138.5, 5.0, 0.05), (90.5, -146.5, 4.6, 0.05))]   # snow on the lawn
+    return forms, [cam("detail_frost", "z11_frost_hollow", (111.0, -165.5, 8.0), (102.0, -144.5, 2.4),
+                       "Loop 34: Frost Hollow from the promenade: snowman, igloo, ice crystals, decorated fir, cabins, rink.")], props
+
+
+SETS = {"z07": zone07, "z08": zone08, "z09": zone09, "z10": zone10, "z11": zone11}
 
 
 def ground_z(layout, x, y):
