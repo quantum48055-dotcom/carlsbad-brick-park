@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
-import { makeRideCar, rideClearance, ridePose, rideSpeed, rideTracks } from './ride.js';
+import { makeRideCar, rideClearance, ridePose, rideRoll, rideSpeed, rideTracks } from './ride.js';
 import { setupStudLod } from './studlod.js';
 import { setupScatterLod } from './scatterlod.js';
 import { addViewLut, useViewLut } from './tonemap.js';
@@ -259,7 +259,7 @@ async function main() {
   const { markers } = addHotspots(scene, raycaster, ground, zones, palette);
   const card = document.getElementById('card');
   const zoneIndex = (z) => zones.findIndex((q) => q.id === z?.id);
-  const state = { mode: 'orbit', s: 0, hold: 0, zone: null, look: new THREE.Vector3(), ride: 0, rs: 0 };
+  const state = { mode: 'orbit', s: 0, hold: 0, zone: null, look: new THREE.Vector3(), ride: 0, rs: 0, roll: 0, kmh: -1 };
   // Ride tracks are built just after the first frame so they never delay the initial load.
   const rides = [];
   const pick = document.getElementById('ride-pick');
@@ -281,6 +281,7 @@ async function main() {
     card.querySelector('.card-num').textContent = 'Coaster ride';
     card.querySelector('.card-name').textContent = r.name;
     card.querySelector('.card-theme').textContent = `${z ? z.name + ' · ' : ''}${r.length.toFixed(0)} m of track`;
+    card.querySelector('.card-live').hidden = false;
     card.hidden = false;
   }
   function placeRide(dt, snap = false) {
@@ -291,6 +292,11 @@ async function main() {
     camera.position.copy(pose.position);
     if (snap) state.look.copy(pose.target); else state.look.lerp(pose.target, Math.min(1, dt * 6));
     camera.lookAt(state.look);
+    const lean = rideRoll(r, state.rs);
+    state.roll = snap ? lean : state.roll + (lean - state.roll) * Math.min(1, dt * 3);
+    camera.rotateZ(state.roll);
+    const kmh = Math.round(rideSpeed(r, state.rs) * 3.6);
+    if (kmh !== state.kmh) { state.kmh = kmh; card.querySelector('.card-live').textContent = `${kmh} km/h`; }
   }
 
   function setMode(mode) {

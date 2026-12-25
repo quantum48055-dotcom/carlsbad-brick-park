@@ -76,7 +76,7 @@ async function probe() {
           await p2.waitForTimeout(400);
           await settle(p2);
           const file = path.join(outDir, `viewer_${pp.prefix ?? name + '_'}${id}.png`);
-          await p2.screenshot({ path: file });
+          await p2.screenshot({ path: file, timeout: 90000 });
           presetShots.push(file);
         }
       } catch (e) { errors.push(`[${name}] preset probe: ${e.message.split('\n')[0]}`); }
@@ -94,7 +94,7 @@ async function probe() {
     await settle(page);
     mark(`cam${i}_settled`);
     const file = path.join(outDir, `viewer_${id}.png`);
-    await page.screenshot({ path: file });
+    await page.screenshot({ path: file, timeout: 90000 });
     mark(`cam${i}_shot`);
     shots.push(file);
     lodShots[id] = await page.evaluate(() => ({ lod: window.__metrics.lod ?? null, shadow: window.__metrics.shadow ?? null, triangles: window.__metrics.triangles, calls: window.__metrics.calls })).catch(() => null);
@@ -109,7 +109,7 @@ async function probe() {
       await page.waitForTimeout(400);
       await settle(page);
       const file = path.join(outDir, `viewer_tour_${Math.round(frac * 100)}.png`);
-      await page.screenshot({ path: file });
+      await page.screenshot({ path: file, timeout: 90000 });
       shots.push(file);
       tour.stops.push({ frac, ...stop, screenshot: file });
     }
@@ -127,7 +127,7 @@ async function probe() {
       await page.waitForTimeout(400);
       await settle(page);
       const file = path.join(outDir, `viewer_ride_${i}_${Math.round(frac * 100)}.png`);
-      await page.screenshot({ path: file });
+      await page.screenshot({ path: file, timeout: 90000 });
       shots.push(file);
       ride.stops.push({ index: i, frac, ...stop, screenshot: file });
     }

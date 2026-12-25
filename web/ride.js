@@ -61,6 +61,17 @@ export function ridePose(track, s, lookAhead = 18) {
   return { position, target, x: position.x, y: -position.z };
 }
 
+// Lean into the turn: a share of the angle that would balance the sideways pull at this speed, small because
+// the rails are laid flat. Positive = left turn.
+export function rideRoll(track, s, max = 0.12, share = 0.4, d = 4) {
+  const at = (q) => track.curve.getTangentAt((((q % track.length) + track.length) % track.length) / track.length);
+  const a = at(s - d), b = at(s + d);
+  let turn = Math.atan2(-b.z, b.x) - Math.atan2(-a.z, a.x);
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const v = rideSpeed(track, s);
+  return THREE.MathUtils.clamp(share * Math.atan((v * v * turn) / (2 * d) / G), -max, max);
+}
+
 // Lowest eye clearance over the ride against the ground under the camera (eval check).
 export function rideClearance(raycaster, groundMeshes, track, step = 4) {
   let min = Infinity, minV = Infinity;

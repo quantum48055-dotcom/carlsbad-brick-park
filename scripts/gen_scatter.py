@@ -9,9 +9,16 @@ import json
 import math
 import os
 import random
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEED = 3507
+
+
+TOUR_STILLS = (0.3, 0.97)                                 # the tour stops eval/probe.js photographs
+SIZE = {"palm_tall": (1.9, 8.2), "palm_small": (1.9, 5.0), "tree_round": (1.5, 4.9), "tree_lime": (1.3, 3.7), "tree_blossom": (1.4, 4.4),
+        "shrub": (1.0, 1.3), "shrub_flower": (1.0, 1.0)}    # crown radius, height in metres
+TOUR_CLEAR = 11.0                                         # metres a tall palm keeps from the guided-tour line
 
 
 def load(name):
@@ -71,9 +78,68 @@ def site_model():
     ropes = [(p["from"][:2], p["to"][:2]) for p in layout.get("props", []) if p["kind"] == "cable"]
     forms = [(f["centre"], form_reach(f)) for f in layout["brick_forms"]] + [(layout["test_form"]["centre"], 3.6)]
     views = [(c["location"][:2], c["target"][:2]) for c in layout["detail_cameras"] + layout["preview_cameras"][1:2] if c["id"] != "detail_promenade"]
-    return {"layout": layout, "zones": zones, "paths": paths, "water": water, "solid": solid, "forms": forms, "ropes": ropes,
+    height = terrain_height()
+    return {"layout": layout, "height": height, "pictures": picture_views(layout, splines, height), "zones": zones, "paths": paths, "water": water, "solid": solid, "forms": forms, "ropes": ropes,
             "track": [s for c in splines["coasters"] for s in segments([p[:2] for p in c["points"]], True)],
-            "views": views, "hot": [z["hotspot"][:2] for z in zones if z.get("hotspot")]}
+            "tour": segments([q[:2] for q in splines["tour"]["points"]], False), "views": views, "hot": [z["hotspot"][:2] for z in zones if z.get("hotspot")]}
+
+
+def terrain_height():
+    """height(x, y) from the build's own terrain module."""
+    sys.path.insert(0, os.path.join(ROOT, "build"))
+    import common
+    import terrain
+    data = common.load_all_data()
+    return lambda x, y: terrain.height_at(data, x, y)
+
+
+def along_route(points, s):
+    for a, b in segments(points, False):
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if s <= L:
+            return a[0] + (b[0] - a[0]) * s / (L or 1.0), a[1] + (b[1] - a[1]) * s / (L or 1.0)
+        s -= L
+    return points[-1][:2]
+
+
+def picture_views(layout, splines, height):
+    """Every still picture the project takes near the ground: [eye, heading, pitch, half fov x, half fov y, reach factor]."""
+    out = []
+
+    def add(eye, tgt, lens, reach=1.0):
+        d = math.hypot(tgt[0] - eye[0], tgt[1] - eye[1])
+        out.append((eye, math.atan2(tgt[1] - eye[1], tgt[0] - eye[0]), math.atan2(tgt[2] - eye[2], d), math.atan(18.0 / lens), math.atan(18.0 / lens * 9.0 / 16.0), reach))
+    for c in layout["detail_cameras"] + layout["preview_cameras"][1:2]:
+        add(c["location"], c["target"], c["lens_mm"])
+    tour, cam = splines["tour"]["points"], splines["tour"]["camera"]
+    total = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in segments(tour, False))
+    for frac in TOUR_STILLS:
+        p, q = along_route(tour, frac * total), along_route(tour, frac * total + cam["look_ahead_m"])
+        zp, zq = height(*p) + cam["height_m"], height(*q) + cam["height_m"] - cam["look_down_m"]
+        add((p[0], p[1], zp), (q[0], q[1], zq), 24.0, 3.0)      # seen from high up: look farther out
+    return out
+
+
+def cut_by_frame(site, x, y, r, h, reach=55.0):
+    """True when the frame of a still picture would cut through something r wide and h tall at (x, y) near its camera."""
+    for (ex, ey, ez), head, pitch, fx, fy, far in site["pictures"]:
+        d = math.hypot(x - ex, y - ey)
+        if d > reach * far or d < 0.5:
+            continue
+        az = abs(math.atan2(math.sin(math.atan2(y - ey, x - ex) - head), math.cos(math.atan2(y - ey, x - ex) - head)))
+        if az > math.pi / 2:
+            continue
+        w = math.atan2(r + 0.4, d)
+        if az > fx + w:
+            continue
+        z = site["height"](x, y)
+        top, foot = math.atan2(z + h - ez, d), math.atan2(z - ez, d)
+        lo, hi = pitch - fy, pitch + fy
+        if top < lo or foot > hi:
+            continue
+        if az > fx - w or foot < lo or top > hi:
+            return True
+    return False
 
 
 def path_gap(site, x, y):
@@ -123,20 +189,30 @@ def plant(site, rng):
     out = []
 
     def put(kind, x, y, r, path_min, gap):
-        if clear(site, x, y, r, path_min) and far_from(out, x, y, gap):
+        if kind == "palm_tall" and line_dist(x, y, site["tour"]) < TOUR_CLEAR:     # its crown would fill the tour picture
+            kind = "palm_small"
+        if clear(site, x, y, r, path_min) and far_from(out, x, y, gap) and not cut_by_frame(site, x, y, *SIZE[kind]):
             out.append([kind, round(x, 2), round(y, 2), round(rng.uniform(0.0, 360.0) // 90 * 90), round(rng.uniform(0.86, 1.08), 3)])
             return True
         return False
     for segs, half in site["paths"]:                       # avenue palms, both sides, alternating heights
-        for k, (x, y, h) in enumerate(walk(segs, 7.0, 3.0)):
+        for k, (x, y, h) in enumerate(walk(segs, 10.0, 4.0)):
             side = 1 if k % 2 else -1
             off = half + 2.3
             put("palm_tall" if k % 4 < 2 else "palm_small", x - math.sin(h) * off * side, y + math.cos(h) * off * side, 1.4, 1.6, 6.0)
-    for z in site["zones"]:                                # mixed rows on the zone edges, over the terrace steps
+    for z in site["zones"]:                                # clumps with uneven gaps on the zone edges, over the terrace steps
         for a, b in segments(z["boundary"], True):
-            for x, y, h in walk([(a, b)], 5.5, 2.0):
-                x, y = x + rng.uniform(-1.6, 1.6), y + rng.uniform(-1.6, 1.6)
-                put(rng.choice(("shrub", "shrub", "tree_round", "tree_lime", "shrub_flower")), x, y, 1.6, 3.0, 4.2)
+            L, s = math.hypot(b[0] - a[0], b[1] - a[1]), rng.uniform(1.0, 9.0)
+            ux, uy = (b[0] - a[0]) / (L or 1.0), (b[1] - a[1]) / (L or 1.0)
+            while s < L:
+                kinds = rng.choice((("shrub", "shrub", "tree_round"), ("tree_round", "tree_lime", "shrub"), ("shrub", "shrub_flower", "tree_lime"),
+                                    ("tree_round", "tree_round", "shrub_flower")))
+                shift = rng.uniform(-6.0, 6.0)               # some clumps stand well off the line
+                for _ in range(rng.randint(4, 8)):
+                    t, o = s + rng.gauss(0.0, 3.0), shift + rng.gauss(0.0, 3.0)
+                    kind = rng.choice(kinds)
+                    put(kind, a[0] + ux * t - uy * o, a[1] + uy * t + ux * o, 1.6, 3.0, 2.3 if kind.startswith("shrub") else 3.4)
+                s += rng.uniform(15.0, 28.0)
     for z in site["zones"]:                                # groups on the lawns
         xs, ys = [p[0] for p in z["boundary"]], [p[1] for p in z["boundary"]]
         for _ in range(9):
@@ -187,7 +263,7 @@ def people(site, rng, want=170):
             px = x - math.sin(h) * side + rng.uniform(-0.2, 0.2) + math.cos(h) * 0.55 * (k // 2)
             py = y + math.cos(h) * side + rng.uniform(-0.2, 0.2) + math.sin(h) * 0.55 * (k // 2)
             px, py = px - math.sin(h) * 0.75 * (k % 2), py + math.cos(h) * 0.75 * (k % 2)
-            if crowds_lens(site, px, py) or not all(math.hypot(px - o[0], py - o[1]) > 0.55 for o in out):
+            if crowds_lens(site, px, py) or cut_by_frame(site, px, py, 0.4, 1.9, 40.0) or not all(math.hypot(px - o[0], py - o[1]) > 0.55 for o in out):
                 continue
             kind = rng.choice(("walker", "walker", "dress", "child") if k else ("walker", "dress"))
             out.append([round(px, 2), round(py, 2), round(math.degrees(heading + rng.uniform(-0.3, 0.3)), 1), kind,
@@ -202,7 +278,7 @@ def furniture(site, plants, rng):
             side = 1 if k % 2 else -1
             off = half + 0.7
             px, py = x - math.sin(h) * off * side, y + math.cos(h) * off * side
-            if path_gap(site, px, py) < 0.4 or any(math.hypot(px - a[0], py - a[1]) < 6.0 for a, _ in site["views"]):
+            if path_gap(site, px, py) < 0.4 or crowds_lens(site, px, py, 6.0, 12.0) or cut_by_frame(site, px, py, 0.4, 3.6, 40.0):
                 continue
             out.append(["lamp", round(px, 2), round(py, 2), round(math.degrees(h), 1)])
             bx, by = px + math.cos(h) * 3.0, py + math.sin(h) * 3.0

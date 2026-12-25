@@ -21,6 +21,9 @@ export function setupScatterLod(root, spec = {}) {
   const report = { near_m: near, species: 0, plants: 0, near: 0 };
   for (const [name, s] of sets) {
     if (!s.hi || !s.lo) continue;
+    const m = s.hi.material;                         // leaves: no mirror-like sky on every step of the crown
+    m.roughness = Math.max(m.roughness, 0.5);
+    if (m.clearcoat) m.clearcoat = 0;
     s.hi.updateWorldMatrix(true, false);
     const n = s.hi.count, mats = s.hi.instanceMatrix.array.slice(), matsLo = s.lo.instanceMatrix.array.slice();
     const cols = s.hi.instanceColor ? s.hi.instanceColor.array.slice() : null;

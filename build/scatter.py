@@ -43,7 +43,7 @@ def palm_bricks(spec):
 
 
 def brick_mesh(name, bricks, pitch, height, palette, mat, gap):
-    """All bricks of a species in one mesh, hidden faces left out, low studs on exposed tops, colour per brick."""
+    """All bricks of a species in one mesh, undersides on other bricks left out, low studs on exposed tops, colour per brick."""
     rng = random.Random(palette.get("seed", 0))
     owner = {c: i for i, b in enumerate(bricks) for c in b["cells"]}
     verts, faces, cols = [], [], []
@@ -52,8 +52,8 @@ def brick_mesh(name, bricks, pitch, height, palette, mat, gap):
         x0, y0, z0 = b["x"] * pitch + gap, b["y"] * pitch + gap, b["z"] * height
         sx, sy, sz = b["dx"] * pitch - 2 * gap, b["dy"] * pitch - 2 * gap, height - gap
         for (nx, ny, nz), corner in SIDES:
-            if all((x + nx, y + ny, z + nz) in owner for (x, y, z) in b["cells"]
-                   if (x + nx, y + ny, z + nz) not in b["cells"]) or (nz == -1 and b["z"] == 0):
+            # the seams between bricks are open, so only an underside that rests on other bricks can be left out
+            if nz == -1 and (b["z"] == 0 or all((x, y, z - 1) in owner for (x, y, z) in b["cells"])):
                 continue
             i = len(verts)
             verts += [(x0 + u * sx, y0 + v * sy, z0 + w * sz) for u, v, w in corner]
