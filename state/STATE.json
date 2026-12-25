@@ -49,6 +49,9 @@
     "41": "2151612",
     "42": "2512cf9"
   },
-  "lock": null,
+  "lock": {
+    "loop": 43,
+    "started": "2026-12-25T21:47:16Z"
+  },
   "next_hint": "Loop 43: lawns as studded base plates; close the flower bed ends; move the hotel wall bricks out. 44 stills and films. 45 L4 notebook + report."
 }
