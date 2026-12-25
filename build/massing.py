@@ -3,6 +3,7 @@ Plain blocks only (no theming, no signage): body, storey glazing bands, roof sla
 a deck with inset pools and slide towers. Colours come from data/palette.json "massing".
 Functions only; deterministic."""
 import math
+import random
 
 import bpy
 
@@ -66,6 +67,64 @@ def prism(acc, poly, z0, z1, col, cap=True):
     return acc
 
 
+def shade(col, k):
+    return tuple(min(1.0, c * k) for c in col[:3]) + (1.0,)
+
+
+def brick_wall(acc, poly, z0, z1, col, spec, rng, skip=()):
+    """Large wall bricks (length_m x course_m, half-brick bond) just proud of a plain wall: each brick has its own tone and a
+    darker rim where the joint is. Courses that lie wholly inside a (z0, z1) range of skip (glazing) are left out."""
+    verts, faces, cols = acc
+    L0, H, out, rim = spec["length_m"], spec["course_m"], spec.get("proud_m", 0.04), spec.get("joint_m", 0.09)
+    ring = offset_poly(poly, out)
+    n, rows = len(ring), max(1, int(round((z1 - z0) / H)))
+    h = (z1 - z0) / rows
+    for i in range(n):
+        (ax, ay), (bx, by) = ring[i], ring[(i + 1) % n]
+        L = math.hypot(bx - ax, by - ay)
+        m = max(1, int(round(L / L0)))
+        w = L / m
+        ux, uy = (bx - ax) / L, (by - ay) / L
+        for r in range(rows):
+            zb, zt = z0 + r * h, z0 + (r + 1) * h
+            if any(a <= zb and zt <= b for a, b in skip):
+                continue
+            cuts = [k * w for k in range(m + 1)] if r % 2 == 0 else [0.0] + [(k + 0.5) * w for k in range(m)] + [L]
+            for s0, s1 in zip(cuts, cuts[1:]):
+                k = 1.0 + spec.get("tone", 0.06) * rng.uniform(-1.0, 1.0)
+                face, edge = shade(col, k), shade(col, k * spec.get("joint_shade", 0.7))
+                base = len(verts)
+                for d, c in ((0.0, edge), (rim, face)):
+                    verts += [(ax + ux * s, ay + uy * s, z) for s, z in ((s0 + d, zb + d), (s1 - d, zb + d), (s1 - d, zt - d), (s0 + d, zt - d))]
+                    cols += [c] * 4
+                faces += [(base + q, base + (q + 1) % 4, base + 4 + (q + 1) % 4, base + 4 + q) for q in range(4)]
+                faces.append((base + 4, base + 5, base + 6, base + 7))
+
+
+def roof_studs(acc, poly, z, col, spec, rng, hole=None):
+    """Rows of big round studs on a flat roof, square to its first edge; none inside hole (the storey standing on it)."""
+    from terrain import point_in_poly
+    p, r, h, k = spec["stud_pitch_m"], spec["stud_radius_m"], spec["stud_height_m"], 8
+    inner = offset_poly(poly, -(r + spec.get("stud_margin_m", 0.5)))
+    (ax, ay), (bx, by) = inner[0], inner[1]
+    L = math.hypot(bx - ax, by - ay) or 1.0
+    ux, uy = (bx - ax) / L, (by - ay) / L
+    cx, cy = poly_centroid(inner)
+    span = int(max(math.dist((cx, cy), q) for q in inner) / p) + 1
+    verts, faces, cols = acc
+    for i in range(-span, span + 1):
+        for j in range(-span, span + 1):
+            x, y = cx + (i + 0.5) * p * ux - (j + 0.5) * p * uy, cy + (i + 0.5) * p * uy + (j + 0.5) * p * ux
+            if not point_in_poly(x, y, inner) or (hole and point_in_poly(x, y, hole)):
+                continue
+            c, base = shade(col, 1.0 + 0.5 * spec.get("tone", 0.06) * rng.uniform(-1.0, 1.0)), len(verts)
+            for zz, cc in ((z - 0.02, shade(c, 0.8)), (z + h, c)):
+                verts += [(x + r * math.cos(2 * math.pi * q / k), y + r * math.sin(2 * math.pi * q / k), zz) for q in range(k)]
+                cols += [cc] * k
+            faces += [(base + q, base + (q + 1) % k, base + k + (q + 1) % k, base + k + q) for q in range(k)]
+            faces.append(tuple(base + k + q for q in range(k)))
+
+
 def ground_span(data, poly, step=4.0):
     """(min, max) ground height over the footprint: vertices, centroid and an interior grid."""
     xs, ys = [p[0] for p in poly], [p[1] for p in poly]
@@ -117,7 +176,7 @@ def canopy_parts(acc, poly, m, spec, g_hi, pal):
     return {"face": i, "width_m": round(2 * half, 2), "depth_m": depth}
 
 
-def block_building(data, m, style, pal):
+def block_building(data, m, style, pal, detail=None, bricks=None, rng=None):
     """Body + one glazing band per storey + roof slab; base sunk below the lowest ground. Optional (style):
     apron (paved plinth m["apron_m"] round the footprint), tier (set-back upper block that takes the top
     tier.height_m of height_m), canopy (glazed entrance bay with a projecting slab)."""
@@ -149,9 +208,17 @@ def block_building(data, m, style, pal):
     prism(acc, poly, base, main_top - roof_t, body)
     storey_h = (main_top - roof_t - g_hi) / max(1, m["storeys"])
     band = offset_poly(poly, 0.08)
+    panes = []
     for s in range(m["storeys"]):
         z = g_hi + s * storey_h + storey_h * 0.35
-        prism(acc, band, z, z + storey_h * style.get("glass_frac", 0.4), glass, cap=False)
+        panes.append((z, z + storey_h * style.get("glass_frac", 0.4)))
+        prism(acc, band, *panes[-1], glass, cap=False)
+    if bricks:
+        brick_wall(detail, poly, g_hi, main_top - roof_t, body, bricks, rng, panes)
+        for z0, z1 in panes:                                # glazing as rows of long clear bricks
+            brick_wall(detail, band, z0, z1, glass, dict(bricks, length_m=bricks["length_m"] * 1.5, course_m=z1 - z0, proud_m=0.02), rng)
+        hole = offset_poly(poly, -(tier["inset_m"] - tier.get("roof_overhang_m", 0.5) - bricks["stud_radius_m"])) if tier else None
+        roof_studs(detail, offset_poly(poly, style.get("roof_overhang_m", 0.6)), main_top, roof, bricks, rng, hole)
     prism(acc, offset_poly(poly, style.get("roof_overhang_m", 0.6)), main_top - roof_t, main_top, roof)
     if tier:
         tpoly = offset_poly(poly, -tier["inset_m"])
@@ -161,6 +228,8 @@ def block_building(data, m, style, pal):
               hex_to_rgba(pal[tier.get("glass", style["glass"])]), cap=False)
         prism(acc, offset_poly(tpoly, tier.get("roof_overhang_m", 0.5)), top - t_roof, top,
               hex_to_rgba(pal[tier.get("roof", style["roof"])]))
+        if bricks:
+            roof_studs(detail, offset_poly(tpoly, tier.get("roof_overhang_m", 0.5)), top, hex_to_rgba(pal[tier.get("roof", style["roof"])]), bricks, rng)
         extra["tier"] = {"inset_m": tier["inset_m"], "height_m": tier["height_m"]}
     if style.get("canopy"):
         extra["canopy"] = canopy_parts(acc, poly, m, style["canopy"], g_hi, pal)
@@ -201,11 +270,11 @@ def build_massing(data):
     pal = data["palette"]["colors"]
     styles = data["palette"].get("massing", {})
     mat = vertex_color_material("massing", roughness=styles.get("roughness", 0.35), specular=0.5)
-    objs, report = [], []
+    objs, report, detail, rng = [], [], ([], [], []), random.Random(data["palette"].get("seed", 1) + 42)
+    bricks = styles.get("bricks")
     for m in entries:
         style = styles.get(m["kind"], styles.get("hotel"))
-        fn = water_park if m["kind"] == "water_park" else block_building
-        out = fn(data, m, style, pal)
+        out = water_park(data, m, style, pal) if m["kind"] == "water_park" else block_building(data, m, style, pal, detail, bricks, rng)
         (verts, faces, cols), base, top, g_lo, g_hi = out[:5]
         extra = out[5] if len(out) > 5 else {}
         objs.append(colored_mesh(f"mass_{m['id']}", verts, faces, cols, mat))
@@ -213,6 +282,8 @@ def build_massing(data):
                        "ground_min": round(g_lo, 3), "ground_max": round(g_hi, 3),
                        "grounded": base <= g_lo + 0.1, "height_ok": abs(top - (g_hi + m["height_m"])) <= 0.5,
                        **extra})
+    if detail[0]:                                          # wall bricks and roof studs of all buildings, one mesh; phones hide it
+        objs.append(colored_mesh("massdetail", *detail, mat))
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
     coll = get_collection("massing")
     names = []

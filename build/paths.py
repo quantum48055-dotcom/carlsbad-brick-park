@@ -43,7 +43,31 @@ def ribbon_rows(data, samples, closed, width, lift, colfun, across=4, us=None):
     return rows
 
 
-def rows_to_object(name, rows, closed, mat):
+def add_kerb(verts, cols, faces, rows, closed, depth, shade):
+    """Kerb face down both sides (and across the ends of an open path) into the ground, so no edge floats over a dip.
+    Own vertices: the deck keeps its flat shading."""
+    n = len(rows)
+    for side, flip in ((0, True), (-1, False)):
+        base = len(verts)
+        for row in rows:
+            (x, y, z), c = row[side]
+            verts += [(x, y, z), (x, y, z - depth)]
+            cols += [tuple(v * shade for v in c[:3]) + (1.0,)] * 2
+        for k in range(n if closed else n - 1):
+            a, b = base + 2 * k, base + 2 * ((k + 1) % n)
+            faces.append((a, b, b + 1, a + 1) if flip else (a, a + 1, b + 1, b))
+    if not closed:
+        for row, flip in ((rows[0], False), (rows[-1], True)):
+            base, m = len(verts), len(row)
+            for (x, y, z), c in row:
+                verts += [(x, y, z), (x, y, z - depth)]
+                cols += [tuple(v * shade for v in c[:3]) + (1.0,)] * 2
+            for k in range(m - 1):
+                a, b = base + 2 * k, base + 2 * k + 2
+                faces.append((a, b, b + 1, a + 1) if flip else (a, a + 1, b + 1, b))
+
+
+def rows_to_object(name, rows, closed, mat, kerb=None):
     verts, cols, faces = [], [], []
     m = len(rows[0])
     for row in rows:
@@ -59,6 +83,9 @@ def rows_to_object(name, rows, closed, mat):
         (x0, y0, _), (x1, y1, _), (x2, y2, _) = (verts[faces[0][0]], verts[faces[0][1]], verts[faces[0][2]])
         if (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) < 0:
             faces = [tuple(reversed(f)) for f in faces]
+            rows = [row[::-1] for row in rows]              # the kerb below keeps facing outward
+    if kerb and faces:
+        add_kerb(verts, cols, faces, rows, closed, *kerb)
     mesh.from_pydata(verts, [], faces)
     attr = mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     for k, c in enumerate(cols):
@@ -108,6 +135,11 @@ def build_paths(data):
             return bridge
         return edge if abs(u) > 0.5 - band / 2 + 1e-6 else deck
 
+    lines = {s["id"]: (resample(s["points"], s.get("closed", False), 1.0), s.get("width_m", spec["width_m"]) / 2) for s in spec["segments"]}
+
+    def crossing(sid, x, y):                    # inside the deck of another path: no kerb line across the junction
+        return any((x - a) ** 2 + (y - b) ** 2 < (hw + 0.1) ** 2 for q, (line, hw) in lines.items() if q != sid for a, b in line)
+
     objs = []
     for seg in spec["segments"]:
         closed = seg.get("closed", False)
@@ -119,7 +151,8 @@ def build_paths(data):
         stats["length_m"] += sum(math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]) for k in range(len(pts) - 1))
         rows = ribbon_rows(data, samples, closed, seg.get("width_m", spec["width_m"]),
                            seg.get("lift_m", spec.get("lift_m", 0.12)), colfun, us=us)
-        objs.append(rows_to_object(f"path_{seg['id']}", rows, closed, mat))
+        rows = [[(p, deck if c == edge and crossing(seg["id"], p[0], p[1]) else c) for p, c in row] for row in rows]
+        objs.append(rows_to_object(f"path_{seg['id']}", rows, closed, mat, (spec.get("kerb_depth_m", 0.5), spec.get("kerb_shade", 0.7))))
     tris = sum(2 * len(o.data.polygons) for o in objs)
     obj = join_objects(objs, "paths")
     link_object(obj, get_collection("paths"))

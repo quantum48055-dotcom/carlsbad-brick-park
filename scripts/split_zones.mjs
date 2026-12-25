@@ -11,7 +11,7 @@ import { MeshoptEncoder } from 'meshoptimizer';
 
 const partOf = (name) => {
   const z = /^(?:bricks|bricksfar|props)_(z\d\d)/.exec(name);
-  return z ? z[1] : (/^scatterset_/.test(name) ? 'planting' : 'park');
+  return z ? z[1] : (/^(scatterset_|massdetail)/.test(name) ? 'planting' : 'park');
 };
 
 // Remove a node with its children and their instance lists (prune leaves an unused instancing extension's data behind).
