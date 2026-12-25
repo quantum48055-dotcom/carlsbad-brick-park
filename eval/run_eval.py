@@ -30,7 +30,7 @@ README_MAX_LINES = 1                        # README may name the reference site
 FILENAME_SKIP = {".git", "node_modules", ".tools", "ref", "state"}
 TEXT_EXT = {".py", ".js", ".mjs", ".json", ".html", ".css", ".md", ".txt", ".ipynb", ".sh", ".csv", ".gltf", ".svg"}
 
-BUDGET = {"initial_mb": 10.0, "total_mb": 25.0, "draw_calls": 150, "tris": 1_500_000}
+BUDGET = {"initial_mb": 10.0, "total_mb": 25.0, "draw_calls": 150, "tris": 1_500_000, "mobile_tris": 400_000}
 
 
 def rel(p):
@@ -353,13 +353,16 @@ def gate_budget(viewer):
     sizes = web_sizes()
     m = (viewer.get("probe") or {}).get("metrics") or {}
     calls, tris = m.get("calls"), m.get("triangles")
+    phone = (viewer.get("probe") or {}).get("phone") or {}
+    mobile = max((c["triangles"] for c in phone.get("cameras", {}).values()), default=None)
     checks = {
         "initial": sizes["initial_mb"] <= BUDGET["initial_mb"],
         "total": sizes["total_mb"] <= BUDGET["total_mb"],
         "draw_calls": calls is None or calls <= BUDGET["draw_calls"],
         "tris": tris is None or tris <= BUDGET["tris"],
+        "mobile_tris": mobile is None or mobile <= BUDGET["mobile_tris"],
     }
-    return {"pass": all(checks.values()), "checks": checks, **sizes, "draw_calls": calls, "tris": tris}
+    return {"pass": all(checks.values()), "checks": checks, **sizes, "draw_calls": calls, "tris": tris, "mobile_tris": mobile}
 
 
 def classes_in(dirs):

@@ -80,7 +80,12 @@ def _halve(cells):
 
 
 def hull_mesh(name, bricks, pitch, height, palette, mat, coarse=False):
-    """Outer faces only, merged into rectangles per layer and colour (far view); coarse halves the grid first."""
+    return _finish(name, *hull_faces(bricks, pitch, height, palette, coarse), mat)
+
+
+def hull_faces(bricks, pitch, height, palette, coarse=False):
+    """Outer faces only, merged into rectangles per layer and colour (far view); coarse halves the grid first.
+    Returns (vertices, faces, vertex colours)."""
     cells = {c: b["colour"] for b in bricks for c in b["cells"]}
     if coarse:
         cells, pitch, height = _halve(cells), 2 * pitch, 2 * height
@@ -112,7 +117,7 @@ def hull_mesh(name, bricks, pitch, height, palette, mat, coarse=False):
                 c = brickify.hex_to_rgba(palette["colors"][col])
                 cols += [tuple(x * 0.94 for x in c[:3]) + (1.0,)] * 4
                 faces.append((k, k + 1, k + 2, k + 3))
-    return _finish(name, verts, faces, cols, mat)
+    return verts, faces, cols
 
 
 def _finish(name, verts, faces, cols, mat):

@@ -21,7 +21,10 @@
     }
   },
   "panos": {},
-  "credits": [],
+  "credits": [
+    "Original brick park design",
+    "Not affiliated with any theme park or toy brand"
+  ],
   "still_pixel_ratio": 2,
   "zone_views": {
     "z01": "cam2",

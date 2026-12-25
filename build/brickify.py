@@ -1061,6 +1061,9 @@ def form_turn(form):
     return (form["centre"][0], form["centre"][1], math.radians(form["yaw_deg"])) if form.get("yaw_deg") else None
 
 
+PLACED = []                                              # (zone, bricks, origin, turn) of every form, for build/farlod.py
+
+
 def bricks_instances(name, zone, bricks, above, origin, pitch, height, palette, spec, mat, turn=None):
     """Bricks as linked duplicates: one shared mesh per brick shape and one stud mesh, each object
     carrying its jittered colour (obj.color for Cycles via Object Info; custom prop brick_rgb → glTF
@@ -1071,6 +1074,7 @@ def bricks_instances(name, zone, bricks, above, origin, pitch, height, palette, 
     rng = random.Random(palette.get("seed", 0))
     jit = palette.get("jitter", {"hue": 0.0, "value": 0.0})
     ox, oy, oz = origin
+    PLACED.append((zone, bricks, origin, turn))
     root = _zone_root(zone)
     coll = root.users_collection[0]
     clear = trans_material(palette)                      # trans_* colours: same shapes as tbrick_* meshes

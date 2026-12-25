@@ -4,6 +4,7 @@
 //         faces (a procedural normal tilt on each stud rim, from the brick-local stud grid, so nothing
 //         is downloaded), faded out as studs shrink below a pixel;
 //   far   (beyond mid_m): flat tops with a slight tone for the sub-pixel stud shading.
+// Phones (low tier) never draw stud geometry: the relief stands in from 0.1 m on.
 // Zones may arrive later (add(part), web/main.js loads them after the first frame). The switch runs per zone every frame from the camera's distance to that zone's brick bounds.
 import * as THREE from 'three';
 import { addViewLut } from './tonemap.js';
@@ -13,6 +14,7 @@ import { absMaterial, absUniforms, ABS_VERT_DECL, ABS_VERT_BODY, ABS_FRAG_DECL, 
 const BODY = /^bricks_(z\d\d)_t?brick_(\d+)x(\d+)$/;
 const STUD = /^bricks_(z\d\d)_t?brick_stud$/;
 const TRANS = /_tbrick_/;
+const FAR = /^bricksfar_(z\d\d)$/;     // light hull of a zone's set pieces (build/farlod.py), low quality tier only
 
 function reliefMaterial(base, mesh, a, b, spec, uniforms, abs) {
   const g = mesh.geometry;
@@ -96,16 +98,16 @@ function clearDraw(o) {
   o.renderOrder = 1;
 }
 
-export function setupStudLod(root, spec, abs = {}) {
-  const near = spec.near_m, mid = spec.mid_m, hyst = spec.hysteresis ?? 0.1;
+export function setupStudLod(root, spec, abs = {}, low = false) {
+  const near = low ? spec.low_near_m ?? -1 : spec.near_m, mid = spec.mid_m, hyst = spec.hysteresis ?? 0.1;
   const zones = new Map();   // zone id → { box, studs: [], uniforms }
   const zoneOf = (id) => {
     if (!zones.has(id)) {
       zones.set(id, {
-        box: new THREE.Box3(), studs: [], bodies: 0, on: true, dist: 0,
+        box: new THREE.Box3(), studs: [], shells: [], hull: null, bodies: 0, on: true, dist: 0,
         uniforms: {
           uStudRelief: { value: 0 },
-          uStudBand: { value: new THREE.Vector2(near, mid) },
+          uStudBand: { value: new THREE.Vector2(Math.max(near, 0.1), mid) },
           uStudRadius: { value: spec.radius_frac },
           uStudTilt: { value: spec.relief_tilt },
           uStudTone: { value: spec.far_tone },
@@ -118,6 +120,10 @@ export function setupStudLod(root, spec, abs = {}) {
     const found = [];
     part.traverse((o) => { if (o.isInstancedMesh) found.push(o); });
     part.updateMatrixWorld(true);
+    part.traverse((o) => {
+      const f = o.isMesh && (FAR.exec(o.name) || FAR.exec(o.parent?.name || ''));
+      if (f) { o.visible = false; o.userData.noShadow = true; zoneOf(f[1]).hull = o; }
+    });
     for (const o of found) {
       let m = BODY.exec(o.name) || BODY.exec(o.parent?.name || '');
       const s = STUD.exec(o.name) || STUD.exec(o.parent?.name || '');
@@ -133,6 +139,7 @@ export function setupStudLod(root, spec, abs = {}) {
       }
       o.material = reliefMaterial(o.material, o, +m[2], +m[3], spec, z.uniforms, abs);
       if (TRANS.test(o.name) || TRANS.test(o.parent?.name || '')) clearDraw(o);
+      z.shells.push(o);
       z.bodies += 1;
     }
   }
@@ -146,6 +153,11 @@ export function setupStudLod(root, spec, abs = {}) {
       if (z.on && z.dist > near * (1 + hyst)) z.on = false;
       else if (!z.on && z.dist < near) z.on = true;
       z.uniforms.uStudRelief.value = z.on ? 0 : 1;
+      if (low && z.hull) {                                 // phones: the whole zone as one light mesh when far away
+        const hull = z.dist > (spec.far_hull_m ?? 150);
+        z.hull.visible = hull;
+        for (const b of z.shells) b.visible = !hull;
+      }
       let n = 0;
       for (const st of z.studs) { st.visible = z.on; n += st.count; }
       total += n; if (z.on) drawn += n;

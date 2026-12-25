@@ -10,7 +10,7 @@ import { cloneDocument, meshopt, prune } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 
 const partOf = (name) => {
-  const z = /^(?:bricks|props)_(z\d\d)/.exec(name);
+  const z = /^(?:bricks|bricksfar|props)_(z\d\d)/.exec(name);
   return z ? z[1] : (/^scatterset_/.test(name) ? 'planting' : 'park');
 };
 

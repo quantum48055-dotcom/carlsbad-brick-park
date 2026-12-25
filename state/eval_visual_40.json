@@ -1,0 +1,260 @@
+{
+ "visual_quality": 24,
+ "visual_ip_ok": true,
+ "acceptance": {
+  "1": null,
+  "2": true,
+  "3": null,
+  "4": null
+ },
+ "notes": [
+  "Score stays 24: all 22 Cycles pictures are pixel for pixel equal to previews/best, and all 26 desktop viewer pictures differ only inside the credit line's box (x246-634, y341-357). No listed deduction was fixed.",
+  "Check 2 TRUE: the phone pictures read as the same park. Lagoon, both hotels, water area, aquarium, flower field, coaster, paths, rings and the zone set pieces are in the same places as on desktop at the overview cameras; no holes, black faces or floaters seen.",
+  "True with a reservation: distant planting is clearly sparser on the phone (tree belts gone) and the hotel fronts alias. Both are listed without points because they are phone-only.",
+  "Phone close views hold up well: balloons, wheel, tent, bunting, orange trees, farmhouse and tower keep shape, colour and shadows. Losing the stud geometry is hardly visible at this size.",
+  "No overlapping text in any picture seen: mode buttons fit in 390 px and the credit line stands alone bottom right.",
+  "The loop 39 counter-against-buttons penalties were removed on the code alone (counter now bottom centre); no loading picture was supplied, so this is not confirmed by eye.",
+  "Not judged: triangle and call counts, automatic phone detection, slow-machine behaviour, gates, downloads, and phone tour, ride or golden hour.",
+  "IP (visual part) OK: nothing new in the scene; the credit line names no brand. As before, listed points (5) do not sum to 25 minus the score."
+ ],
+ "penalties": [
+  {
+   "points": 1,
+   "issue": "Zone and terrace edges: the south arc of the lagoon ring still has single dots in a row, and thin dark terrace lines still cross the lawn in closer Cycles views. They did not change when the surround sheet was lowered, so they come from the terrace steps themselves (the viewer hardly shows them).",
+   "region": "cam1 x310-420 y198-212; detail_tower_mid x20-240 y5-50 and x360-640 y5-70; detail_promenade x510-640 y118-132",
+   "fix": "Clump rule on the lagoon ring; riser colour closer to the lawn, or soften the step into a short slope.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Matte ABS remainder: flat brick faces never glint and the scored morning cameras show no stud-rim highlight (unchanged).",
+   "region": "detail_abs white 2x4 studs x340-435 y300-345",
+   "fix": "Add a small morning kicker light or lower roughness to about 0.15 on the bevels only; keep the morning colours.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Flower field still reads as a striped rug at cam1 distance (Cycles unchanged). In the viewer the speckle is gone, so the stripes are cleaner but also a little more rug-like.",
+   "region": "cam1 x405-640 y102-134; viewer_cam1 same box",
+   "fix": "Metre-scale bed height variation, cross paths or dark soil gaps that survive distance.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Coaster residue: rail cusp and picket supports (unchanged).",
+   "region": "cam1 x390-490 y213-242 and x433-480 y150-168",
+   "fix": "Clamp curve radius, thinner darker supports, remove orphaned supports.",
+   "effort": "S"
+  },
+  {
+   "points": 1,
+   "issue": "Aquarium is smooth, un-bricked massing in close views (unchanged).",
+   "region": "detail_aquarium x120-520 y85-290",
+   "fix": "Brickify the shell, break up the apron edge.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "New, phone only: distant planting is thinned so hard that the overview loses its tree belts and hedges; the hills read as nearly bare lawn with scattered dots, and tree shadows are gone at that distance. In cam2 the group of trees and bushes on the right hill drops to one tree. Still clearly the same park, but noticeably poorer than desktop. No points: the scored cameras are unchanged.",
+   "region": "viewer_phone_cam1 x80-365 y400-480 and viewer_phone_cam3 x55-360 y400-510 against viewer_cam1; viewer_phone_cam2 x250-390 y430-470",
+   "fix": "Keep the belts: thin by clump rather than every third plant, or enlarge the kept far plants about 1.4x so the green mass stays the same.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "New, phone only: the hotels' window bands break into a noisy checkerboard in the overview; desktop shows even rows. Path and coaster lines are also more broken than on desktop. At cam2 distance the hotel is fine.",
+   "region": "viewer_phone_cam1 x243-338 y393-412; viewer_phone_cam3 x258-331 y395-422",
+   "fix": "Paint the far hotel's bands as plain wide stripes (2-3 rows) in the light mesh, or let the phone still picture average more samples.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "New, phone only: zone badge numbers are blurred in the 390 px pictures; 6, 8 and 9 look alike and 7 is pale grey on white. Taken at 1x, so a real phone screen may be sharper (not judged).",
+   "region": "viewer_phone_cam1 x228-302 y401-437; viewer_phone_cam3 badges; ph_detail_balloons x221-233 y385-396",
+   "fix": "Draw the badge texture at twice the size and give badge 7 dark digits.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, phone framing: in the upright overview the park fills only about a tenth of the picture height, the rest is empty lawn and sky, and the park ring is cut by the right edge in cam1.",
+   "region": "viewer_phone_cam1 y395-485 of 844, right edge x385-390 y430-480; viewer_phone_cam3 y395-515",
+   "fix": "On upright screens move the opening camera closer and steeper and aim at the lagoon.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: the credit line is thin pale text with only a faint shadow; it is hard to read where it crosses the white and red tent, and small on phones. It overlaps no other text in the pictures.",
+   "region": "viewer_detail_balloons x248-325 y342-355",
+   "fix": "Slightly stronger text shadow or a faint dark strip.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, from the page code only, not seen in a picture: the loading counter now sits bottom centre (14 px up), which clears the mode buttons of loop 39, but its lower edge should touch the top of the new credit line (6 px up) while zones load.",
+   "region": "web/index.html #zones-pill against #credit, bottom centre",
+   "fix": "Lift the counter to about 28 px, or hide the credit until loading ends; take a 390 px loading picture.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: planting against cameras. The palms behind the canyon rock, the blossom trees by the mills in cam2 and the pink tree by the kite tower are gone. New, minor: two round trees stand straight behind the canyon rock and seem to grow out of its flat top, and a tree at the right edge of detail_aquarium is cut by the frame.",
+   "region": "detail_canyon x286-346 y53-88; detail_aquarium and viewer_detail_aquarium x620-640 y290-342",
+   "fix": "Move the two trees 10 m sideways out of the canyon sight line; include detail_aquarium in the frame-cut test at its real distance.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: tour stops. The small card now leaves the palm and path in view and the cut walkers are gone. Left: one tiny far crown at the right edge of each stop; the path in tour_30 still has a sharp notch where lawn bites into it (not caused by the ground sheet after all); the lagoon's left shore ends in two or three pointed notches. The right shore is now properly round (better).",
+   "region": "viewer_tour_30 x571-588 y153-167 (path notch); viewer_tour_97 x65-105 y176-190 (left shore)",
+   "fix": "Join the path pieces there with a mitred corner or raise the path plate a little; finer grid or a sand rim plate at the lagoon's edge.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: blossom tree. Clean pink crown, but still a plain pink ball on a thick square trunk, close to a cotton-candy or balloon shape; flatter and mauve in the viewer.",
+   "region": "detail_citrus x412-433 y24-60 and x510-530 y30-70; detail_windmill x375-396 y80-112",
+   "fix": "Two pinks mixed per brick, trunk thinner and one or two bricks longer.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: visitor finish. Upper arms still sit as separate tubes with a step at the shoulder and hair is a smooth cap. The hem tabs are not visible on the two skirted walkers now in front.",
+   "region": "viewer_detail_promenade x178-210 y165-215 (small: shoulder step still just visible)",
+   "fix": "Sink the upper arm into the torso, give the hair an uneven lower edge.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: plant gloss. Near palm crowns now match Cycles in colour, not grey. Left: fronds and round trees in the viewer are flatter and more matte than in Cycles, with less light-to-dark range on facets and no clear highlight.",
+   "region": "viewer_detail_promenade x375-505 y85-150 against detail_promenade same box",
+   "fix": "A little more clear coat or environment reflection on the near plant mesh.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: snowman finish. White one-stud column still hangs under the nose like a drip; the eyes are wide bars and read as sleepy or scowling; the shaded side of the face and belly is pitted with loose-looking one-stud columns; in Cycles two black vertical bands split the front corner of the hat (much fainter in the viewer). Still recognised at once.",
+   "region": "detail_frost x455-474 y135-156 (drip), x421-481 y102-115 (eyes), x422-444 y32-82 (hat), x365-455 y235-330 (belly)",
+   "fix": "Trim the column, two-stud eyes, smooth the face and belly steps, align the hat courses on a flat front.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: fir finish. A few one-stud dark notches just under the upper two garlands in Cycles only (about 2-3 px each, was two clear slots); the star is a plain yellow block set off-centre in front of the tip; the tree reads slightly as a tiered column because the tiers barely step in.",
+   "region": "detail_frost x366-382 y84-92 and y130-137; star x363-378 y24-45",
+   "fix": "Back the notches with one more brick, centre the star, widen each tier's skirt by one stud.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: snow ground. Flat white overlapping discs with hard circular edges, no studs or thickness, so it reads as paper on the lawn beside studded bricks; hairline or dotted seams show where discs overlap.",
+   "region": "viewer_detail_frost x273-292 y265-350 (seams), x570-615 y265-345 (edge); detail_frost x255-285 y285-325",
+   "fix": "Merge the discs into one outline, give it a plate-high stepped edge and some studs.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: zone 11 framing. Both cabins are cut by the frame edges and the snowman hides the middle of the rink; the rink is a plain blank sheet, readable only by its teal kerb.",
+   "region": "detail_frost x0-88 and x557-640 (cabins); x230-505 y195-265 (rink)",
+   "fix": "Pull the detail camera back or shift it; a few scratch lines, a bench or a small goal at the rink.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: sail tips. The lower sails of both mills rest on the gallery floor instead of hanging clear, so they could not spin, and a small detached-looking white stub stands under the small mill's lower right sail. Reads as sail ends touching down, not as stilts.",
+   "region": "detail_windmill and viewer_detail_windmill: x155-295 y150-170 (big mill), x486-590 y145-160 (small mill), stub x560-572 y150-159",
+   "fix": "Shorten the lower sails by two courses or raise the hub so there is a visible gap over the gallery; drop the stub.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: thin pale vertical seams in the big mill's upper right red sail tip, in both renderers.",
+   "region": "detail_windmill x283-292 y44-56; viewer_detail_windmill same box",
+   "fix": "Bridge the tip with one longer brick instead of three butted short ones.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: zone 10 finish. The bridge is much cleaner now, but the deck is still coarse steps and the tall rails dominate it; tulips are plain cubes on green strips; the set stands on bare lawn with no path to the bridge or doors.",
+   "region": "detail_windmill x218-420 y214-306 (bridge), x0-225 y266-360 and x415-640 y228-300 (tulips)",
+   "fix": "Lower the rails by one or two courses, a stem plus cup per tulip, a tan path over the bridge to the mill door.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: brick-edge glints are back but slightly more broken into dots than before the merge (thin-highlight count: orange 318 to 233, right citrus tree 495 to 403; pass 1 was about half or less).",
+   "region": "detail_orange x340-440 y150-220; detail_citrus x540-640 y170-290",
+   "fix": "Optional: a few more samples or a slightly wider bevel.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: viewer framing. The mode buttons cover the big mill's cap and upper sail tips, and zone badges 2, 3 and 4 sit on or beside the mills.",
+   "region": "viewer_detail_windmill x10-312 y10-37; badges near (271,82), (482,85), (545,91)",
+   "fix": "Lower the detail camera target or pull back a little.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: clock finish. The long hand merges with the top frame, there are no hour marks, and in Cycles uneven dark vertical shadow streaks from the eave fall on the top third of the dial and frame.",
+   "region": "detail_alpine x267-339 y95-125; viewer_detail_alpine same box (no streaks)",
+   "fix": "Shorten the long hand by one plate, add four small hour blocks, and make the eave underside flush or raise it one course.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: leftover raggedness. The clapper under the bell is a jumble of uneven dark grey slivers so the bell looks propped on rubble; the brown strap above it is similar; the brown chalet's window tops and door head are notched under the balcony; the white chalet's left eave corner is stepped.",
+   "region": "detail_alpine x268-335 y277-297 and x277-322 y176-196; x436-540 y213-248; x46-75 y205-240",
+   "fix": "One solid clapper block (or hang the bell clear of the plinth), one solid strap, and cut windows/door on the wall grid.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: the village stands on bare lawn with no path, plaza or snow.",
+   "region": "detail_alpine lawn y190-340",
+   "fix": "Add a tan plate path or small square linking the doors to the zone loop.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: glasshouse carry-over (mottled Cycles panes, near-solid dome shadow, no path to the door); the building is unchanged, only the planting behind it changed for the better.",
+   "region": "detail_glasshouse x190-230 y165-240; lawn shadow x430-560 y205-245",
+   "fix": "Single-skin non-refracting panes, transparent shadow path, short path to the porch.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: wheel finish. Each red A-frame leg ends in a stepped blob on a one-stud peg instead of a pad, and the bottom rim section sits on the tan pedestal, so the wheel looks parked on it rather than hanging clear. The clogged inner ring of pass 1 is gone.",
+   "region": "detail_balloons and viewer_detail_balloons x267-280 y225-247 and x336-350 y225-247 (feet); x287-331 y216-240 (bottom rim on pedestal)",
+   "fix": "End each leg on a wide foot plate; lower the pedestal by two or three courses so the rim clears it.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: balloon baskets read as small brick towers on plinths (tan corner posts, grey core, red-brown base), so the balloons look like lanterns, not flying. The envelope makes them readable anyway. About fifteen one-stud dark holes show down the right side of the blue/orange envelope in the viewer (Cycles shows only shadowed steps there); no background is visible through them.",
+   "region": "detail_balloons x66-126 y240-312, x507-592 y248-322; viewer_detail_balloons x105-130 y150-228",
+   "fix": "Shorter, narrower wicker-coloured basket with thin corner ropes; back the envelope steps with one more brick so no hole shows.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: zone 9 framing. The front tent is cut by the bottom of the frame, the rear tent is mostly behind a balloon, and the set stands on bare lawn with no path.",
+   "region": "detail_balloons x170-325 y245-360 and x115-163 y180-238",
+   "fix": "Pull the detail camera back or shift the tent; add a tan path to the zone loop.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: staged walkers. The five new people make the promenade much better and all stand on the path, but the woman in pink half hides the one in purple, so the group reads as one clump.",
+   "region": "detail_promenade and viewer_detail_promenade x260-290 y178-285",
+   "fix": "Move the rear pair about 1.5 m to the left.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: viewer thin-line remainder. In the golden-hour overview the coaster track still looks partly dashed; morning overview supports are faint but continuous.",
+   "region": "viewer_gh_cam1 x385-490 y212-242",
+   "fix": "Let the still average run its full 8 pictures in golden hour too, or minimum pixel width for far rails.",
+   "effort": "S"
+  }
+ ]
+}
