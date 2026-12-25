@@ -41,8 +41,10 @@ export function setupScatterLod(spec = {}, low = false) {
     report.species = list.length;
     last.set(Infinity, 0, 0);
   }
-  function put(mesh, k, src, cols, i) {
-    mesh.instanceMatrix.array.set(src.subarray(i * 16, i * 16 + 16), k * 16);
+  function put(mesh, k, src, cols, i, grow = 1) {
+    const out = mesh.instanceMatrix.array;
+    out.set(src.subarray(i * 16, i * 16 + 16), k * 16);
+    if (grow !== 1) for (let j = 0; j < 11; j++) out[k * 16 + j] *= grow;
     if (cols && mesh.instanceColor) mesh.instanceColor.array.set(cols.subarray(i * 3, i * 3 + 3), k * 3);
   }
   function update(camera) {
@@ -53,8 +55,10 @@ export function setupScatterLod(spec = {}, low = false) {
       let a = 0, b = 0;
       for (let i = 0; i < s.n; i++) {
         const d = Math.hypot(s.pos[i * 3] - last.x, s.pos[i * 3 + 1] - last.y, s.pos[i * 3 + 2] - last.z);
-        if (low && d > (spec.low_thin_m ?? 150) && i % 3) continue;            // phones: every third plant in the distance
-        if (d < near) put(s.hi, a++, s.mats, s.cols, i); else put(s.lo, b++, s.matsLo, s.cols, i);
+        const thin = low && d > (spec.low_thin_m ?? 150);
+        if (thin && i % 3) continue;                                           // phones: every third plant in the distance,
+        if (d < near) put(s.hi, a++, s.mats, s.cols, i);
+        else put(s.lo, b++, s.matsLo, s.cols, i, thin ? spec.low_thin_grow ?? 1.45 : 1);   // a little larger, so tree belts stay belts
       }
       s.hi.count = a; s.lo.count = b;
       s.hi.visible = a > 0; s.lo.visible = b > 0;

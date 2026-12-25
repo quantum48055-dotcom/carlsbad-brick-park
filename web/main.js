@@ -10,6 +10,7 @@ import { cutIntoCells } from './cells.js';
 import { useCentroidVaryings } from './centroid.js';
 import { setupStill } from './still.js';
 import { setupStudLod } from './studlod.js';
+import { studLawns } from './lawn.js';
 import { setupScatterLod } from './scatterlod.js';
 import { addViewLut, useViewLut } from './tonemap.js';
 import { setupPanos } from './pano.js';
@@ -272,6 +273,7 @@ async function main() {
   for (const url of config.assets.initial) await loadPart(url, (e) => { if (bar && e.total) bar.style.width = `${Math.round((100 * e.loaded) / e.total)}%`; });
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
   const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod, palette.material, low) : null;
+  studLawns(scene, palette.ground_studs, layout.extent_m);
   const scatterLod = setupScatterLod(layout.stud_lod, low);
   scatterLod.add(scene);
   const shadow = setupSunShadow(renderer, scene, sun, low ? { ...lighting.viewer_shadow, ...lighting.viewer_shadow.low } : lighting.viewer_shadow);   // before markers/car are added
@@ -364,6 +366,7 @@ async function main() {
       panos.close();
       markers.forEach((m) => { m.visible = true; });
       document.getElementById('tod').hidden = false;
+      document.getElementById('pano-hint').classList.remove('on');
     }
     state.mode = mode;
     state.paused = false;
@@ -479,9 +482,15 @@ async function main() {
       controls.enabled = !on && state.mode === 'orbit';
       const tod = document.getElementById('tod');
       if (tod) tod.hidden = on;                            // the pictures show the morning
+      document.querySelector('#modes button[data-mode="orbit"]').classList.toggle('on', !on && state.mode === 'orbit');
+      const hint = document.getElementById('pano-hint');
+      clearTimeout(hint.timer);
+      hint.classList.toggle('on', on);
+      if (on) hint.timer = setTimeout(() => hint.classList.remove('on'), 4000);
       panoButton();
     });
   }
+  renderer.domElement.addEventListener('pointerdown', () => document.getElementById('pano-hint').classList.remove('on'));
   panoBtn.addEventListener('click', () => showPano(!panos.state.active));
   function closeCard() {                                   // closing the card in a panorama leads back to the park
     showCard(card, null);

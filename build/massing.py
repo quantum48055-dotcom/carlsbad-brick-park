@@ -71,9 +71,9 @@ def shade(col, k):
     return tuple(min(1.0, c * k) for c in col[:3]) + (1.0,)
 
 
-def brick_wall(acc, poly, z0, z1, col, spec, rng, skip=()):
+def brick_wall(acc, poly, z0, z1, col, spec, rng, floor=None):
     """Large wall bricks (length_m x course_m, half-brick bond) just proud of a plain wall: each brick has its own tone and a
-    darker rim where the joint is. Courses that lie wholly inside a (z0, z1) range of skip (glazing) are left out."""
+    darker rim where the joint is. floor(x, y): bricks wholly below it are left out (buried in the slope)."""
     verts, faces, cols = acc
     L0, H, out, rim = spec["length_m"], spec["course_m"], spec.get("proud_m", 0.04), spec.get("joint_m", 0.09)
     ring = offset_poly(poly, out)
@@ -87,11 +87,11 @@ def brick_wall(acc, poly, z0, z1, col, spec, rng, skip=()):
         ux, uy = (bx - ax) / L, (by - ay) / L
         for r in range(rows):
             zb, zt = z0 + r * h, z0 + (r + 1) * h
-            if any(a <= zb and zt <= b for a, b in skip):
-                continue
             cuts = [k * w for k in range(m + 1)] if r % 2 == 0 else [0.0] + [(k + 0.5) * w for k in range(m)] + [L]
             for s0, s1 in zip(cuts, cuts[1:]):
                 k = 1.0 + spec.get("tone", 0.06) * rng.uniform(-1.0, 1.0)
+                if floor and all(floor(ax + ux * s, ay + uy * s) > zt for s in (s0, (s0 + s1) / 2, s1)):
+                    continue
                 face, edge = shade(col, k), shade(col, k * spec.get("joint_shade", 0.7))
                 base = len(verts)
                 for d, c in ((0.0, edge), (rim, face)):
@@ -149,7 +149,7 @@ def face_toward(poly, target):
     return min(range(n), key=lambda i: math.dist(mids[i], target))
 
 
-def canopy_parts(acc, poly, m, spec, g_hi, pal):
+def canopy_parts(acc, poly, m, spec, g_hi, pal, detail=None, bricks=None, rng=None):
     """Glazed entrance bay + flat projecting canopy on two posts, on the face toward spec["toward"] (or the
     access path start). Plain shapes, no signage."""
     n = len(poly)
@@ -169,6 +169,8 @@ def canopy_parts(acc, poly, m, spec, g_hi, pal):
         return [(mx + tx * u + nx * v, my + ty * u + ny * v) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
     prism(acc, quad(-half, half, 0.0, 0.12), g_hi, g_hi + h, hex_to_rgba(pal[spec.get("glass", "azure")]))
     prism(acc, quad(-half - 0.6, half + 0.6, -0.3, depth), g_hi + h, g_hi + h + t, hex_to_rgba(pal[spec.get("color", "white")]))
+    if bricks:
+        roof_studs(detail, quad(-half - 0.6, half + 0.6, 0.3, depth), g_hi + h + t, hex_to_rgba(pal[spec.get("color", "white")]), dict(bricks, stud_margin_m=0.2), rng)
     post = hex_to_rgba(pal[spec.get("post_color", spec.get("color", "white"))])
     r = spec.get("post_m", 0.35)
     for u in (-half + 0.4, half - 0.4):
@@ -214,9 +216,11 @@ def block_building(data, m, style, pal, detail=None, bricks=None, rng=None):
         panes.append((z, z + storey_h * style.get("glass_frac", 0.4)))
         prism(acc, band, *panes[-1], glass, cap=False)
     if bricks:
-        brick_wall(detail, poly, g_hi, main_top - roof_t, body, bricks, rng, panes)
+        edges = [base] + [z for pane in panes for z in pane] + [main_top - roof_t]
+        for z0, z1 in zip(edges[::2], edges[1::2]):         # wall courses only between the glazing: nothing lies behind it
+            brick_wall(detail, poly, z0, z1, body, bricks, rng, (lambda x, y: height_at(data, x, y)) if z0 == base else None)
         for z0, z1 in panes:                                # glazing as rows of long clear bricks
-            brick_wall(detail, band, z0, z1, glass, dict(bricks, length_m=bricks["length_m"] * 1.5, course_m=z1 - z0, proud_m=0.02), rng)
+            brick_wall(detail, band, z0, z1, glass, dict(bricks, length_m=bricks["length_m"] * 1.5, course_m=z1 - z0, proud_m=0.1), rng)
         hole = offset_poly(poly, -(tier["inset_m"] - tier.get("roof_overhang_m", 0.5) - bricks["stud_radius_m"])) if tier else None
         roof_studs(detail, offset_poly(poly, style.get("roof_overhang_m", 0.6)), main_top, roof, bricks, rng, hole)
     prism(acc, offset_poly(poly, style.get("roof_overhang_m", 0.6)), main_top - roof_t, main_top, roof)
@@ -229,10 +233,15 @@ def block_building(data, m, style, pal, detail=None, bricks=None, rng=None):
         prism(acc, offset_poly(tpoly, tier.get("roof_overhang_m", 0.5)), top - t_roof, top,
               hex_to_rgba(pal[tier.get("roof", style["roof"])]))
         if bricks:
+            t_body, t_glass = (hex_to_rgba(pal[tier.get(k, style[k])]) for k in ("body", "glass"))
+            zg0, zg1, zt = main_top + 0.8, top - t_roof - 0.6, top - t_roof
+            brick_wall(detail, offset_poly(tpoly, 0.08), zg0, zg1, t_glass, dict(bricks, length_m=bricks["length_m"] * 1.5, course_m=zg1 - zg0, proud_m=0.1), rng)
+            for z0, z1 in ((main_top, zg0), (zg1, zt)):
+                brick_wall(detail, tpoly, z0, z1, t_body, dict(bricks, course_m=z1 - z0), rng)
             roof_studs(detail, offset_poly(tpoly, tier.get("roof_overhang_m", 0.5)), top, hex_to_rgba(pal[tier.get("roof", style["roof"])]), bricks, rng)
         extra["tier"] = {"inset_m": tier["inset_m"], "height_m": tier["height_m"]}
     if style.get("canopy"):
-        extra["canopy"] = canopy_parts(acc, poly, m, style["canopy"], g_hi, pal)
+        extra["canopy"] = canopy_parts(acc, poly, m, style["canopy"], g_hi, pal, detail, bricks, rng)
     return acc, base, top, g_lo, fp_hi, extra
 
 

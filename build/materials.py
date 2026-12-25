@@ -118,13 +118,81 @@ def object_color_material(name, roughness=0.5, specular=0.5):
     return mat
 
 
-def render_only_nodes():
+def base_plate(mat, spec, ext):
+    """Lawns as studded base plates (loop 43; web/lawn.js draws the same): rows of round studs as a bump, a joint every
+    plate_m and a slightly different tone per plate, all from the position in site metres and only on the site tile."""
+    nt = mat.node_tree
+    bsdf, new = nt.nodes.get("Principled BSDF"), nt.nodes.new
+
+    def math(op, a, b=0.0, c=0.0, clamp=False):
+        m = new("ShaderNodeMath")
+        m.operation, m.use_clamp = op, clamp
+        for i, v in enumerate((a, b, c)):
+            if isinstance(v, (int, float)):
+                m.inputs[i].default_value = v
+            else:
+                nt.links.new(v, m.inputs[i])
+        return m.outputs[0]
+
+    def ramp(v, lo, hi):                                   # 0 below lo, 1 above hi, smooth between
+        r = new("ShaderNodeMapRange")
+        r.interpolation_type = "SMOOTHSTEP"
+        nt.links.new(v, r.inputs["Value"])
+        r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = lo, hi
+        return r.outputs["Result"]
+
+    sep = new("ShaderNodeSeparateXYZ")
+    nt.links.new(new("ShaderNodeNewGeometry").outputs["Position"], sep.inputs[0])
+    x, y = sep.outputs["X"], sep.outputs["Y"]
+    pitch, plate = spec["pitch_m"], spec["plate_m"]
+    frac = lambda v, p: math("MULTIPLY", math("SUBTRACT", math("FRACT", math("DIVIDE", v, p)), 0.5), p)  # noqa: E731
+    cx, cy = frac(x, pitch), frac(y, pitch)
+    r = math("SQRT", math("ADD", math("MULTIPLY", cx, cx), math("MULTIPLY", cy, cy)))
+    inside = math("MULTIPLY", math("LESS_THAN", math("ABSOLUTE", x), ext["half_x"]), math("LESS_THAN", math("ABSOLUTE", y), ext["half_y"]))
+    base = bsdf.inputs["Base Color"]
+    colour = base.links[0].from_socket
+    rgb = new("ShaderNodeSeparateColor")
+    nt.links.new(colour, rgb.inputs[0])
+    inside = math("MULTIPLY", inside, ramp(math("SUBTRACT", rgb.outputs["Green"], rgb.outputs["Red"]), 0.0, 0.04))   # grass only, not sand
+    far = new("ShaderNodeCameraData")
+    near = math("MULTIPLY", inside, math("SUBTRACT", 1.0, ramp(far.outputs["View Distance"], spec["fade_m"][0], spec["fade_m"][1])))
+    half = spec["edge_m"]
+    top = math("SUBTRACT", 1.0, ramp(r, spec["radius_m"] - half, spec["radius_m"] + half))
+    bump = new("ShaderNodeBump")
+    bump.inputs["Distance"].default_value = spec["height_m"]
+    nt.links.new(near, bump.inputs["Strength"])
+    nt.links.new(top, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    rim = math("MULTIPLY", near, math("SUBTRACT", 1.0, ramp(math("ABSOLUTE", math("SUBTRACT", r, spec["radius_m"])), 0.0, half)))
+    edge = lambda v: math("SUBTRACT", plate / 2.0, math("ABSOLUTE", frac(v, plate)))  # noqa: E731
+    seam = math("MULTIPLY", inside, math("SUBTRACT", 1.0, ramp(math("MINIMUM", edge(x), edge(y)), 0.0, spec["seam_m"])))
+    cell = new("ShaderNodeCombineXYZ")
+    nt.links.new(math("FLOOR", math("DIVIDE", x, plate)), cell.inputs[0])
+    nt.links.new(math("FLOOR", math("DIVIDE", y, plate)), cell.inputs[1])
+    noise = new("ShaderNodeTexWhiteNoise")
+    noise.noise_dimensions = "2D"
+    nt.links.new(cell.outputs[0], noise.inputs["Vector"])
+    tone = math("MULTIPLY_ADD", math("MULTIPLY", inside, math("SUBTRACT", noise.outputs["Value"], 0.5)), 2.0 * spec["tone"], 1.0)
+    k = math("MULTIPLY", tone, math("MULTIPLY", math("SUBTRACT", 1.0, math("MULTIPLY", rim, spec["ring"])),
+                                    math("SUBTRACT", 1.0, math("MULTIPLY", seam, 0.45))))
+    mul = new("ShaderNodeVectorMath")
+    mul.operation = "SCALE"
+    nt.links.new(colour, mul.inputs[0])
+    nt.links.new(k, mul.inputs["Scale"])
+    nt.links.new(mul.outputs[0], base)
+    return mat
+
+
+def render_only_nodes(data=None):
     """Node setups glTF cannot carry, added after the GLB export and before the .blend is saved: a see-through
     brick hides only its front faces' share of light (back faces are fully clear), as the viewer draws it."""
     for name in ("scatter_abs",):                        # planting: per-object tint on the vertex colours
         m = bpy.data.materials.get(name)
         if m is not None:
             _tint_by_object(m)
+    ground, studs = bpy.data.materials.get("ground"), (data or {}).get("palette", {}).get("ground_studs")
+    if ground is not None and studs:
+        base_plate(ground, studs, data["layout"]["extent_m"])
     mat = bpy.data.materials.get("brick_trans")
     if mat is None:
         return
