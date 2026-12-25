@@ -47,6 +47,9 @@
     "39": "90d642b",
     "40": "2b02ce9"
   },
-  "lock": null,
+  "lock": {
+    "loop": 41,
+    "started": "2026-12-25T21:15:06Z"
+  },
   "next_hint": "Loop 41: 360-degree Cycles panorama per zone in the viewer (+4 web). Then 42 hero stills, 43 ride-along, 44 flythrough, 45 colab notebook + dry run and report."
 }
