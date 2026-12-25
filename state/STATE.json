@@ -48,6 +48,9 @@
     "40": "2b02ce9",
     "41": "2151612"
   },
-  "lock": null,
+  "lock": {
+    "loop": 42,
+    "started": "2026-12-25T21:36:12Z"
+  },
   "next_hint": "Loop 42: scene polish before the final pictures: path skirts, smooth coaster curves with fewer supports, varied flower field, brick-built hotels and aquarium, no crease at the site edge. 43 studded lawns. 44 stills and films. 45 L4 notebook + report."
 }
