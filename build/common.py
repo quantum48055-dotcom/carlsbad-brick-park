@@ -17,7 +17,7 @@ def load_json(name):
 
 
 def load_all_data():
-    return {key: load_json(f"{key}.json") for key in ("layout", "zones", "splines", "lighting", "palette")}
+    return {key: load_json(f"{key}.json") for key in ("layout", "zones", "splines", "lighting", "palette", "scatter")}
 
 
 def blender_version():

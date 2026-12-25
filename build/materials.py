@@ -121,6 +121,10 @@ def object_color_material(name, roughness=0.5, specular=0.5):
 def render_only_nodes():
     """Node setups glTF cannot carry, added after the GLB export and before the .blend is saved: a see-through
     brick hides only its front faces' share of light (back faces are fully clear), as the viewer draws it."""
+    for name in ("scatter_abs",):                        # planting: per-object tint on the vertex colours
+        m = bpy.data.materials.get(name)
+        if m is not None:
+            _tint_by_object(m)
     mat = bpy.data.materials.get("brick_trans")
     if mat is None:
         return
@@ -138,3 +142,19 @@ def render_only_nodes():
     nt.links.new(lp.outputs["Is Shadow Ray"], either.inputs[1])
     nt.links.new(either.outputs[0], m.inputs[1])
     nt.links.new(m.outputs[0], alpha)
+
+
+def _tint_by_object(mat):
+    nt = mat.node_tree
+    vc = next(n for n in nt.nodes if n.bl_idname == "ShaderNodeVertexColor")
+    info = nt.nodes.new("ShaderNodeObjectInfo")
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    out = [l.to_socket for l in vc.outputs["Color"].links]
+    a, b = (next(s for s in mul.inputs if s.name == k and s.type == "RGBA") for k in ("A", "B"))
+    res = next(s for s in mul.outputs if s.type == "RGBA")
+    nt.links.new(vc.outputs["Color"], a)
+    nt.links.new(info.outputs["Color"], b)
+    for s in out:
+        nt.links.new(res, s)

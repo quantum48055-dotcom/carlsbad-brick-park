@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
 import { makeRideCar, rideClearance, ridePose, rideSpeed, rideTracks } from './ride.js';
 import { setupStudLod } from './studlod.js';
+import { setupScatterLod } from './scatterlod.js';
 import { addViewLut, useViewLut } from './tonemap.js';
 import { setupSunShadow } from './shadow.js';
 
@@ -238,6 +239,7 @@ async function main() {
   }
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
   const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod, palette.material) : null;
+  const scatterLod = setupScatterLod(scene, layout.stud_lod);
   const shadow = setupSunShadow(renderer, scene, sun, lighting.viewer_shadow);   // before markers/car are added
   document.getElementById('credit').textContent = (config.credits || []).join(' · ');
 
@@ -246,7 +248,7 @@ async function main() {
   const ground = [], walk = [];
   const isRide = (o) => /^coaster_/i.test(o.name) || /^coaster_/i.test(o.parent?.name || '');
   scene.traverse((o) => {
-    if (!o.isMesh || o.name === 'sky_dome' || isRide(o)) return;
+    if (!o.isMesh || o.name === 'sky_dome' || isRide(o) || /^(scatter|visitors|furniture)/.test(`${o.name}`) || /^scatter/.test(o.parent?.name || '')) return;
     ground.push(o);
     if (/^paths/i.test(o.name) || /^paths/i.test(o.parent?.name || '')) walk.push(o);
   });
@@ -413,6 +415,7 @@ async function main() {
     sky.position.copy(camera.position);
     camera.updateMatrixWorld();
     const lod = studLod ? studLod.update(camera) : null;
+    const planting = scatterLod.update(camera);
     if (shadow) shadow.update(camera, state.mode === 'orbit' ? controls.target : null);
     view.still = viewChanged() ? 0 : view.still + 1;
     const now0 = performance.now();
@@ -433,6 +436,7 @@ async function main() {
     const info = renderer.info;
     Object.assign(window.__metrics, {
       hq: view.hq,
+      planting,
       pixel_ratio: renderer.getPixelRatio(),
       still_pixel_ratio: stillRatio,
       hq_frames: hqFrames,

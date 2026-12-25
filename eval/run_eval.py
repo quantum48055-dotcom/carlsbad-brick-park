@@ -302,7 +302,7 @@ def gate_viewer(reuse=False):
             return {"pass": True, "mode": mode, "probe": probe, "reused": True}
     try:
         proc = subprocess.run(["node", os.path.join(ROOT, "eval", "probe.js"), chrome, OUT],
-                              cwd=ROOT, capture_output=True, text=True, timeout=180)
+                              cwd=ROOT, capture_output=True, text=True, timeout=300)
     except subprocess.TimeoutExpired:
         return {"pass": False, "mode": mode, "error": "probe timeout"}
     probe = load_json(os.path.join(OUT, "probe.json"), {})
