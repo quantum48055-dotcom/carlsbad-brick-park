@@ -37,6 +37,9 @@
     "29": "4e7d62f",
     "30": "f3bad9d"
   },
-  "lock": null,
+  "lock": {
+    "loop": 31,
+    "started": "2026-12-25T13:51:40Z"
+  },
   "next_hint": "Loop 31: z08 Alpine Cable Village set piece (chalets, cowbell clock, gondola with cable and cabins as layout.props), author in scripts/gen_set_pieces.py with form key presupport. Then 32 z09, 33 z10, 34 z11, 35 visitors + palms. Watch draw calls (86 of 150)."
 }
