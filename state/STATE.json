@@ -1,11 +1,11 @@
 {
-  "loop": 44,
+  "loop": 45,
   "loop_budget": 50,
   "phase": "P6",
   "last_kept": 99,
-  "last_kept_commit": "e137c98",
+  "last_kept_commit": "1d54b8a",
   "best": 99,
-  "best_commit": "e137c98",
+  "best_commit": "1d54b8a",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -48,11 +48,9 @@
     "40": "2b02ce9",
     "41": "2151612",
     "42": "2512cf9",
-    "43": "e137c98"
+    "43": "e137c98",
+    "44": "1d54b8a"
   },
-  "lock": {
-    "loop": 44,
-    "started": "2026-12-25T22:18:05Z"
-  },
-  "next_hint": "Loop 44: sky with clouds and a sunnier morning, then the six stills and the ride film. 45: flythrough, L4 notebook, report."
+  "lock": null,
+  "next_hint": "Loop 45: viewer gets the raised lawn studs, hedge and uneven field, village squares, station top, brighter whites; panoramas again; flythrough; L4 notebook dry run; report."
 }

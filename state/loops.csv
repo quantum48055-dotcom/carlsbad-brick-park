@@ -42,3 +42,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,bricks,floating
 41,P6,"360-degree Cycles panorama per zone, opened from the zone card",98,G1:ok G2:ok G3:ok G4:ok,KEEP,1.871,121,1177640,35690,0,0,87.03,one evaluator pass (23); initial 3.866 MB total 7.337 MB
 42,P6,Scene polish before the final pictures,99,G1:ok G2:ok G3:ok G4:ok,KEEP,1.823,122,1235028,35690,0,0,89.9,one evaluator pass (24); initial 3.816 MB total 8.218 MB
 43,P6,Lawns as studded base plates,99,G1:ok G2:ok G3:ok G4:ok,KEEP,1.875,122,1253366,35690,0,0,108.32,"two evaluator passes (24, 24); initial 3.873 MB total 8.493 MB"
+44,P6,"A sky with clouds, then stills and the ride film",99,G1:ok G2:ok G3:ok G4:ok,KEEP,1.875,122,1253366,35690,0,0,86.25,"three evaluator passes (24, 24, 24); clouds and stud fade fixed between them; initial 3.966 MB total 8.586 MB"
