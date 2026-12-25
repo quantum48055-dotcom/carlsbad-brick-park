@@ -38,6 +38,9 @@
     "30": "f3bad9d",
     "31": "1f19595"
   },
-  "lock": null,
+  "lock": {
+    "loop": 32,
+    "started": "2026-12-25T14:16:50Z"
+  },
   "next_hint": "Loop 32: z09 Balloon Fair set piece (moored balloons, basket wheel, tents, bunting). Then 33 z10, 34 z11, 35 visitors + palms."
 }
