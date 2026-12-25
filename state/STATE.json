@@ -41,6 +41,9 @@
     "33": "e6b20bf",
     "34": "d05c064"
   },
-  "lock": null,
+  "lock": {
+    "loop": 35,
+    "started": "2026-12-25T18:45:28Z"
+  },
   "next_hint": "Loop 35: visitors, palms, trees, shrubs, lamps and benches over the whole park with two-mesh LOD. Report to the user at 35."
 }
