@@ -59,7 +59,7 @@
   "normal_bias_texels": 1.5,
   "radius": 2,
   "extra_depth_m": 300,
-  "cast": "^(bricks_|props_|coaster_|mass_|park_boundary_wall|site_footprint_hedge)",
+  "cast": "^(bricks_|props_|scatter|visitors|furniture|coaster_|mass_|park_boundary_wall|site_footprint_hedge)",
   "no_receive": "(water|ocean|far_terrain|sky_dome)",
   "note": "Loop 17: one directional shadow map from the default preset's sun, scoped to the view focus (orbit target, else a point ahead); box half-size = clamp(distance x half_per_distance, half_m) in 1.25x steps, centre snapped to shadow texels; re-rendered only when the box moves (web/shadow.js)."
  },

@@ -489,6 +489,37 @@ def zone11():
                        "Loop 34: Frost Hollow from the promenade: snowman, igloo, ice crystals, decorated fir, cabins, rink.")], props
 
 
+# ---------- planting species (loop 35), placed by scripts/gen_scatter.py ----------
+
+def round_tree(trunk, h, r, leaf, fruit=None):
+    parts = [box("trunk", "reddish_brown", (0.8, 0.8), 0.0, h, 1),
+             cyl("flare", leaf, 0.55, h - 0.24, h + 1.15 * r, 2, top=r, seg=20), ell("dome", leaf, (r, r, 0.85 * r), h + 1.15 * r, 2, seg=24, rings=14)]
+    if fruit:
+        for k in range(7):
+            a = 2.4 * k
+            parts.append(box("fruit_%d" % k, fruit, (0.4, 0.4), round(h + (1.15 + 0.08 * k) * r, 2), round(h + (1.15 + 0.08 * k) * r + 0.48, 2), 3,
+                             (0.88 * r * math.cos(a), 0.88 * r * math.sin(a))))
+    return parts
+
+
+def species():
+    make = lambda parts, **kw: dict({"shell_thickness": 2, "lean_support": True, "presupport": True, "tidy": True, "reach": 1,  # noqa: E731
+                                     "parts": parts}, **kw)
+    flowers = []
+    for k in range(5):                                     # one flower brick each, sitting in the top of the bush
+        x, y = 0.6 * math.cos(1.26 * k), 0.6 * math.sin(1.26 * k)
+        z = round((0.15 + 0.7 * math.sqrt(1.0 - (x * x + y * y) / 0.81)) / 0.24) * 0.24
+        flowers.append(box("flower_%d" % k, ("yellow", "red", "white", "magenta", "orange")[k], (0.4, 0.4), z - 0.24, z + 0.24 * (k % 2), 3, (x, y)))
+    return {
+        "note": "Loop 35: brick forms packed once and instanced over the park (data/scatter.json). Bricks and floating bricks are reported per species.",
+        "palm_tall": {"palm": {"trunk_layers": 26, "tiers": 2}}, "palm_small": {"palm": {"trunk_layers": 12, "tiers": 2}},
+        "tree_round": make(round_tree(1, 1.92, 1.4, "green")), "tree_lime": make(round_tree(1, 1.2, 1.2, "lime")),
+        "tree_blossom": make(round_tree(1, 1.44, 1.3, "pink", "white")),
+        "shrub": make([ell("bush", "dark_green", (0.9, 0.9, 0.85), 0.3, 1, seg=20, rings=12)], shell_thickness=3),
+        "shrub_flower": make([ell("bush", "green", (0.9, 0.9, 0.7), 0.15, 1, seg=20, rings=12)] + flowers, shell_thickness=3),
+    }
+
+
 SETS = {"z07": zone07, "z08": zone08, "z09": zone09, "z10": zone10, "z11": zone11}
 
 
@@ -539,6 +570,7 @@ def write_sets():
             ids = {i["id"] for i in items}
             layout[key] = [i for i in layout.get(key, []) if i["id"] not in ids] + items
         print(zone, len(forms), "forms, ground", round(gz, 2))
+    layout["scatter_species"] = species()
     with open(LAYOUT, "w", encoding="utf-8") as f:
         f.write(dump_layout(layout))
 

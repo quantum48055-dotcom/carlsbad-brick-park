@@ -125,6 +125,21 @@ def make_camera(scene, spec):
     return cam
 
 
+def strip_profile(path):
+    """Drop the colour-profile chunks Blender 5 writes (iCCP/cICP/gAMA/cHRM). Pixel values are display sRGB
+    already; with the profile, colour-managed viewers show the stills darker than the web viewer's."""
+    with open(path, "rb") as f:
+        d = f.read()
+    out, i = [d[:8]], 8
+    while i < len(d):
+        n = int.from_bytes(d[i:i + 4], "big")
+        if d[i + 4:i + 8] not in (b"iCCP", b"cICP", b"gAMA", b"cHRM", b"tEXt", b"eXIf"):
+            out.append(d[i:i + 12 + n])
+        i += 12 + n
+    with open(path, "wb") as f:
+        f.write(b"".join(out))
+
+
 def render_previews(args):
     bpy.ops.wm.open_mainfile(filepath=args.blend)
     scene = bpy.context.scene
@@ -140,6 +155,7 @@ def render_previews(args):
         scene.camera = make_camera(scene, spec)
         scene.render.filepath = os.path.join(args.outdir, f"{args.prefix}{spec['id']}.png")
         bpy.ops.render.render(write_still=True)
+        strip_profile(scene.render.filepath)
         written.append(scene.render.filepath)
     print("[preview] wrote " + ", ".join(written))
     return written

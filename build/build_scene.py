@@ -25,6 +25,7 @@ import brickify  # noqa: E402
 import sculptures  # noqa: E402
 import rides  # noqa: E402
 import flora  # noqa: E402
+import scatter  # noqa: E402
 import people  # noqa: E402
 import bake  # noqa: E402
 import export  # noqa: E402
@@ -53,6 +54,7 @@ def build_steps():
         ("sculptures", sculptures.build_sculptures),
         ("rides", rides.build_rides),
         ("flora", flora.build_flora),
+        ("scatter", scatter.build_scatter),
         ("people", people.build_people),
         ("bake", bake.build_bake),
     ]
