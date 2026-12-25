@@ -6,6 +6,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
 import { makeRideCar, rideClearance, ridePose, rideRoll, rideSpeed, rideTracks } from './ride.js';
+import { useCentroidVaryings } from './centroid.js';
+import { setupStill } from './still.js';
 import { setupStudLod } from './studlod.js';
 import { setupScatterLod } from './scatterlod.js';
 import { addViewLut, useViewLut } from './tonemap.js';
@@ -229,9 +231,13 @@ async function main() {
   const zones = zonesData.zones || [];
   const railData = await loadJSON(base + 'ride_rails.json').catch(() => null);  // optional build output
 
+  useCentroidVaryings();                                   // before any material compiles
   const renderer = makeRenderer(document.getElementById('app'));
   const view = { prev: new Float64Array(32), still: 0, hq: false };        // still-frame state, see the render loop
-  const wake = () => { view.still = 0; view.hq = false; window.__metrics.hq = false; };
+  renderer.info.autoReset = false;
+  const still = setupStill(renderer);
+  let stillSamples = config.still_samples ?? 8;
+  const wake = () => { view.still = 0; view.hq = false; still.reset(); window.__metrics.hq = false; };
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 80000);
   renderer.toneMappingExposure = Math.pow(2, lighting.exposure ?? 0);
@@ -458,9 +464,10 @@ async function main() {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // Still-frame supersampling: while anything moves the renderer runs at the base pixel ratio; once
-  // the view has held still for a few frames it renders one frame at the still ratio (2x by default,
-  // MSAA on top) and then idles until the view changes, so interactive frame time is unchanged.
+  // Still-frame supersampling: while anything moves the renderer runs at the base pixel ratio; once the view has held
+  // still for a few frames it draws at the still ratio (2x by default, MSAA on top), adds config.still_samples pictures
+  // shifted by less than a pixel (web/still.js) and then idles until the view changes. A machine that needs more than
+  // slow_ms for such a frame stops after two.
   const baseRatio = Math.min(window.devicePixelRatio, 2);
   const stillRatio = Math.max(baseRatio, config.still_pixel_ratio ?? 2);
   const viewChanged = () => {
@@ -479,9 +486,12 @@ async function main() {
   ['pointerdown', 'wheel', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
   window.addEventListener('resize', wake);
 
+  let forceStill = false;
+  window.__setStill = (n) => { stillSamples = n; forceStill = true; wake(); };   // eval: exact number of still pictures
   let frames = 0, frameMs = 0, baseFrames = 0, hqFrames = 0, hqMs = 0, last = performance.now();
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(0.1, (performance.now() - last) / 1000);
+    const dt0 = performance.now() - last;
+    const dt = Math.min(0.1, dt0 / 1000);
     if (state.mode === 'tour') placeTour(state.paused ? 0 : dt);
     else if (state.mode === 'ride') placeRide(state.paused ? 0 : dt);
     else if (fly.on) stepFly(dt);
@@ -493,13 +503,16 @@ async function main() {
     if (shadow) shadow.update(camera, state.mode === 'orbit' ? controls.target : null);
     view.still = viewChanged() ? 0 : view.still + 1;
     const now0 = performance.now();
-    if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; }
+    if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; still.reset(); }
     let rendered = 'none';
+    if (view.still < 3 || !view.hq) renderer.info.reset();      // counts one displayed frame, still passes included
     if (view.still < 3) { renderer.render(scene, camera); rendered = 'base'; }
     else if (!view.hq) {
-      renderer.setPixelRatio(stillRatio);
-      renderer.render(scene, camera);
-      view.hq = true; rendered = 'hq';
+      if (still.count() === 0) renderer.setPixelRatio(stillRatio);
+      const k = still.step(scene, camera);
+      const slow = k > 1 && dt0 > (config.slow_ms ?? 250);
+      view.hq = k >= stillSamples || (slow && !forceStill && k >= 2);
+      rendered = 'hq';
     }
     const now = performance.now();
     frames += 1;
@@ -514,6 +527,7 @@ async function main() {
       pixel_ratio: renderer.getPixelRatio(),
       still_pixel_ratio: stillRatio,
       hq_frames: hqFrames,
+      still_samples: still.count(),
       hq_frame_ms: hqFrames ? +(hqMs / hqFrames).toFixed(2) : null,
       ready: true,
       load_ms: window.__metrics.load_ms ?? Math.round(now - t0),
