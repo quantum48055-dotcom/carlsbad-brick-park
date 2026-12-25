@@ -1,11 +1,11 @@
 {
-  "loop": 36,
+  "loop": 37,
   "loop_budget": 50,
   "phase": "P5",
   "last_kept": 95,
-  "last_kept_commit": "5d7363e",
+  "last_kept_commit": "6f30381",
   "best": 95,
-  "best_commit": "5d7363e",
+  "best_commit": "6f30381",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -40,11 +40,9 @@
     "32": "305e373",
     "33": "e6b20bf",
     "34": "d05c064",
-    "35": "5d7363e"
+    "35": "5d7363e",
+    "36": "6f30381"
   },
-  "lock": {
-    "loop": 36,
-    "started": "2026-12-25T19:05:49Z"
-  },
-  "next_hint": "Loop 36: tour/ride polish (short palms along the tour, no plant or lamp cut by a camera, friction, speed readout). Then 37 hotspot cards + in-place time of day, 38 thin lines/aliasing, 39 zone lazy-load + loader, 40 mobile budget + credits."
+  "lock": null,
+  "next_hint": "Loop 37: hotspot cards that travel + in-place time of day; first lower the surround terrain under the site tile (sunk trees)."
 }
