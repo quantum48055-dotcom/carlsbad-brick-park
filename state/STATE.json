@@ -1,11 +1,11 @@
 {
-  "loop": 40,
+  "loop": 41,
   "loop_budget": 50,
-  "phase": "P5",
+  "phase": "P6",
   "last_kept": 95,
-  "last_kept_commit": "90d642b",
+  "last_kept_commit": "2b02ce9",
   "best": 95,
-  "best_commit": "90d642b",
+  "best_commit": "2b02ce9",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -44,11 +44,9 @@
     "36": "6f30381",
     "37": "c4b0e3f",
     "38": "0e408c5",
-    "39": "90d642b"
+    "39": "90d642b",
+    "40": "2b02ce9"
   },
-  "lock": {
-    "loop": 40,
-    "started": "2026-12-25T21:00:11Z"
-  },
-  "next_hint": "Loop 40: phone tier <= 400 k triangles, still average paced by the GPU, credit line; report at 40."
+  "lock": null,
+  "next_hint": "Loop 41: 360-degree Cycles panorama per zone in the viewer (+4 web). Then 42 hero stills, 43 ride-along, 44 flythrough, 45 colab notebook + dry run and report."
 }
