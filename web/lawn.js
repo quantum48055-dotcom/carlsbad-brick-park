@@ -10,7 +10,8 @@ const plateHash = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.54
 // The plates' look on a material: relief, joints and tone on the ground itself (studs = false), or the same tones on the
 // real studs that stand on it near the camera (web/lawnstuds.js).
 export function lawnMaterial(base, spec, ext, studs = false) {
-  const mat = new THREE.MeshStandardNodeMaterial();
+  const mat = new THREE.MeshPhysicalNodeMaterial();
+  mat.specularIntensity = spec.viewer_specular ?? 1;   // grass between studs hides part of the sky's reflection; matched to the Cycles pictures
   Object.assign(mat, { name: studs ? 'lawn studs' : 'lawn', roughness: base.roughness, metalness: base.metalness, vertexColors: base.vertexColors, side: base.side });
   mat.color.copy(base.color);
   mat.userData.lawn = true;
