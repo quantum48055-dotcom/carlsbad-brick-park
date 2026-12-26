@@ -4,9 +4,9 @@
  "acceptance": {
   "1": true,
   "2": true,
-  "3": null,
-  "4": null,
-  "5": null
+  "3": true,
+  "4": true,
+  "5": true
  },
  "versus_kept": "better",
  "versus_kept_why": "The flower field now reads as bent farmland on the hill, the cut studs at the walls are gone in Cycles and viewer, and the promenade reaches the lake kerb, while colours and brightness stay as in loop 45.",
