@@ -47,3 +47,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,bricks,floating
 46,P7,Farmland round the flower field,100,G1:ok G2:ok G3:ok G4:ok,REVERT,2.042,126,1276388,35642,0,0,69.5,"P7 at the top of the scale: nothing can score higher; measured, logged, reverted; initial 4.164 MB total 12.289 MB"
 47,P7,"Livelier bricks, a little more light",99,G1:ok G2:ok G3:ok G4:ok,REVERT,2.005,126,1274792,35642,0,0,68.71,exposure is the wrong lever for whiter whites; initial 4.105 MB total 12.247 MB
 48,P7,Lake kerb close up,100,G1:ok G2:ok G3:ok G4:ok,REVERT,2.017,126,1275596,35642,0,0,66.77,P7 at the top of the scale; initial 4.118 MB total 12.244 MB
+49,P7,Lawn studs stop at the walls,99,G1:ok G2:ok G3:ok G4:ok,REVERT,2.005,126,1274792,35642,0,0,70.4,two passes; the Evaluator found the cause in the blend; initial 4.106 MB total 12.232 MB

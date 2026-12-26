@@ -1,7 +1,7 @@
 {
-  "loop": 49,
+  "loop": 50,
   "loop_budget": 50,
-  "phase": "P7",
+  "phase": "P8",
   "last_kept": 100,
   "last_kept_commit": "c94fb6e",
   "best": 100,
@@ -52,9 +52,6 @@
     "44": "1d54b8a",
     "45": "c94fb6e"
   },
-  "lock": {
-    "loop": 49,
-    "started": "2026-12-26T03:23:02Z"
-  },
-  "next_hint": "Loop 49 (P7): no lawn studs under or cut by the bottom bricks of buildings, in Cycles and in the viewer."
+  "lock": null,
+  "next_hint": "Loop 50 (P8 release): the parts of 46 to 49 the Evaluator preferred, corrected; final panoramas, stills, ride and flythrough; README, CHANGELOG, score curve; build from a clean clone."
 }
