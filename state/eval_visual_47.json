@@ -1,0 +1,121 @@
+{
+ "visual_quality": 24,
+ "visual_ip_ok": true,
+ "versus_kept": "worse",
+ "versus_kept_why": "Slightly worse: the wider tone spread is a small gain on near walls, but the extra exposure makes every picture paler and whites gain only about 5 levels.",
+ "acceptance": {
+  "1": true,
+  "2": false,
+  "3": true
+ },
+ "notes": [
+  "25 -> 24, a near call: paler colours (0.35) on top of matte faces (0.2) and the far flower field (0.2). The tone spread alone would not have cost anything.",
+  "Check 1 true: clearest on the sand wall and roof of cam2 (sand wall tone spread +17%, brightness +4%). In detail_orange and detail_windmill the change is hardly visible; the bricks could already be told apart there. Not dirty or patchy, but a few white and shaded sand bricks lean grey.",
+  "Check 2 false: whites are up (daytime Cycles 99.9th percentile 194-224 -> 202-228) and nothing in the park is blown, but colours are paler than loop 45, which the check rules out. Tower colours are still recognisably the approved ones, a little lighter.",
+  "Check 3 true for the viewer-against-Cycles half only: mean difference cam2 7.2 -> 7.4, detail_frost 12.7 -> 12.6, detail_orange 14.2 -> 14.9, gh_cam1 14.5 -> 15.3 levels, in line with the brighter pictures. The same bricks are lighter or darker in both. Gates not judged here.",
+  "Golden hour: a little lighter (means 103/72/88 -> 112/78/96), still warm; sun glints on gh_detail_citrus unchanged (0.07% blown). Slightly less evening mood in gh_cam1.",
+  "Suggested for the final loop, not seen rendered: value jitter 0.06, exposure 0.4, hue 0.012 as now.",
+  "Looked at by eye: cam1, cam2, detail_orange, detail_windmill, detail_frost, detail_abs, three golden-hour pictures, viewer_cam2, viewer_detail_frost. The other pictures were only measured; watch items marked 'carried over' were not checked again.",
+  "IP (visual part) OK in the pictures seen: plain studs, no logo, no toy figure, no known model."
+ ],
+ "penalties": [
+  {
+   "points": 1,
+   "issue": "Colours are paler in every picture: the extra exposure brings back part of the milky veil that loop 45 removed. Mean saturation is down 2-8% in all 22 Cycles pictures; orange face 196,103,4 -> 202,111,19 (loop 44: 180,100,32), tower roof saturation 0.72 -> 0.68, lawn 0.31 -> 0.29. The gain is small: whites only +5 levels (99.9th percentile). About 0.35 by itself; with the matte faces (0.2) and the far flower field (0.2) the total passes half a point.",
+   "region": "cam2 roof x296-360 y60-120 and lawn x415-600 y260-300; detail_abs orange x246-292 y38-98; cam1 and cam3 whole lawn",
+   "fix": "Exposure back to 0.4. If whites should be brighter, do it with sun strength or contrast, not exposure.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: brick faces are still matte and flat inside each brick; the wider tone spread separates bricks from each other but adds no reflection. About 0.2, counted in the point above.",
+   "region": "detail_abs orange x246-292 y38-98; detail_windmill white house x165-205 y180-225; cloud in cam2 x480-540 y130-170",
+   "fix": "Slightly lower face roughness or a faint broad bump, so that sky and horizon show on the faces.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, new: at 0.09 a few pale bricks look grey rather than white. White is #F2F3F2 and brightness is capped at 1.0, so white bricks can go 9% darker but only about 5% lighter. Mild, about 0.1; not dirty yet.",
+   "region": "detail_frost snowman, left side x385-425 y175-220; detail_windmill house front x165-290 y180-230; cam2 and viewer_cam2 shaded side of the tower x240-290 y190-250",
+   "fix": "Value jitter 0.06, or a smaller jitter for white and light colours.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: flower field from far as in loop 45 (loop 46 was reverted): a four-sided flat sheet with straight sides on a bare hill. About 0.2, counted in the point above.",
+   "region": "cam1 x400-640 y100-135; cam3 x470-640 y118-160; same area in viewer_cam1, viewer_cam3, gh_cam1",
+   "fix": "Two or three clumps of trees along the hedge, a path or small barn at one corner, one side stepped or curved.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, lagoon kerb: the outline is smooth now, but from near it is one plain sand-coloured band with no block joints or studs; its outer wall grows from flat to about a metre and meets the lawn in long straight lines with corners at both ends. The path stops on the lawn short of the kerb.",
+   "region": "viewer_tour_97 x75-510 y185-203 (corners near x155 and x490); path end x295-347 y215",
+   "fix": "Even out the ground just outside the kerb, add joints or studs, and run the path up to the kerb.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over from loop 45: viewer_pano_z08 is dark again. The whole picture is the fade colour (32,36,42) while the card already says 'Back to the park', which main.js sets only after the picture has loaded; the file is fine (3072x1536, mean 131) and z11 shows. So most likely the fade had not been drawn away yet 0.6 s after loading on this slow machine. Capture timing, not proven for a real visitor.",
+   "region": "viewer_pano_z08 whole picture; eval/probe.js wait of 600 ms",
+   "fix": "Wait in the probe until #fade has opacity 0, then capture again, together with the new panoramas (these were made with the old look: they must be rendered with the new contrast or they will look paler than the live park).",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over from loop 45, viewer: cast shadows on bricks close to the camera have saw-toothed edges (also in loop 44, easier to see with more contrast).",
+   "region": "viewer_detail_abs x525-545 y10-55; also the orange lamp x430-450 y5-15",
+   "fix": "Softer shadow filter or a finer shadow map for the nearest cascade.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over from loop 45: station platform not yet seen in a Cycles render.",
+   "region": "new flythrough, last seconds at the Garden Loop station",
+   "fix": "Check one film frame at the station before closing for good.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over from loop 45, viewer against Cycles: overall colour and brightness match well. Differences left: lawn in shade is flat and teal with pale studs, shaded white is grey-green instead of blue, lake has no reflections, no long tree shadows on the hill.",
+   "region": "viewer_cam2 x25-230 y320-345 and x420-640 y220-330; viewer_detail_frost x360-440 y230-330; viewer_detail_fountain x300-560 y310-360",
+   "fix": "Contact shade on the studs, slightly bluer sky fill, wider shadow cascade.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over from loop 45: lawn studs cut into house walls, in stills and viewer.",
+   "region": "detail_abs x100-215 y338-352; viewer_detail_market x355-460 y285-300",
+   "fix": "Keep studs one radius away from walls and beds.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over from loop 45, viewer: thin broken green lines between some flower rows, lawn showing through the bed edge.",
+   "region": "viewer_detail_field x440-640 y295-345",
+   "fix": "Lift the bed soil a little or widen it under the rows.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over from loop 45, stills not rendered again this loop: hero_1 tent and palm cut off; hero_4 bare path with a clump of people seen from behind; hero_5 facing sides in shade; hero_2 tree tip at the bottom edge.",
+   "region": "hero_1, hero_2, hero_4, hero_5 (loop 44)",
+   "fix": "Reframe before the L4 render.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over from loop 45, film content of loop 44: mostly plain lawn and the back of a hotel, no set piece up close, ends in mid-climb.",
+   "region": "ride.mp4 (loop 44)",
+   "fix": "Judge the new flythrough when it is ready.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over from loop 45: snow in Frost Hollow has no plate edge; zone badges and poles cover set pieces in the viewer; golden-hour clouds in the viewer not shown in any picture.",
+   "region": "detail_frost x570-640 y270-340; viewer_detail_promenade x330-336 y60-190",
+   "fix": "Plate-high snow rim; hide the badge of the zone in view; one golden-hour viewer capture towards the sky.",
+   "effort": "S"
+  }
+ ]
+}
