@@ -2,7 +2,7 @@
  "note": "Camera moves for render/cinematic.py. ride = on board one track, from a few seconds before its highest point; flythrough = shots in order, each an arc (degrees round the target, height change in m) from a detail camera, or a straight move between two poses; rides = the rides from outside, same kinds of shot (start_s = second on the rides' clock); stills = hero pictures.",
  "fps": 24,
  "rides_start_s": 12.0,
- "ride": {"track": "balloon_chaser", "lens_mm": 18, "seconds": 24, "start_before_crest_s": 2.5},
+ "ride": {"track": "balloon_chaser", "lens_mm": 18, "seconds": 20, "start_before_crest_s": 2.5},
  "rides": [
   {"id": "wheel", "camera": "ride_wheel", "seconds": 2.5, "arc_deg": 8, "rise_m": 2.0, "start_s": 12.0},
   {"id": "carousel", "camera": "ride_carousel", "seconds": 2.25, "arc_deg": 10, "rise_m": 0.5},

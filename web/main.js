@@ -654,7 +654,7 @@ async function main() {
     lawnStuds?.update(camera);
     for (const c of crowdCells) c.mesh.visible = c.centre.distanceTo(camera.position) - c.r < crowdFar;
     const now0 = performance.now(), ridesMoved = !panos.state.active && fair.update(camera);
-    if (shadow && !shadow.update(camera, state.mode === 'orbit' ? controls.target : null) && ridesMoved && now0 - shadowAt >= Math.min(400, Math.max(45, 3 * pace.ms))) shadow.redraw(), shadowAt = now0;
+    if (shadow && !shadow.update(camera, state.mode === 'orbit' ? controls.target : null) && ridesMoved && now0 - shadowAt >= (pace.ms < 19 ? 30 : Math.min(400, 3 * pace.ms))) shadow.redraw(), shadowAt = now0;
     view.still = viewChanged() || view.still < 0 ? 0 : view.still + 1;
     if (ridesMoved && !fair.state.moving) wake();           // parked rides were moved to another second
     if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; frame.reset(); }
