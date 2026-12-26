@@ -144,6 +144,10 @@ def setup_sky_and_sun(scene, lighting, preset_name=None):
     clouds = lighting.get("clouds")
     setup_world_sky(world, preset_sky(lighting, preset), clouds and {**clouds, **preset.get("clouds", {})})
     scene.view_settings.exposure = lighting.get("exposure", 0.0)
+    try:                                                  # the viewer's LUT is sampled with the same look (scripts/gen_view_lut.py)
+        scene.view_settings.look = lighting.get("view_look", "None")
+    except TypeError:
+        print("[preview] look not available:", lighting.get("view_look"))
     sun_data = bpy.data.lights.new("sun", type="SUN")
     sun_data.energy = preset["sun_strength"]
     h = preset["sun_color"].lstrip("#")

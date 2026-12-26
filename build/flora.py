@@ -104,6 +104,31 @@ def _strip(data, verts, faces, cols, xs, y_lo, y_hi, lift, colour_at, across=1):
             faces.append((a, a + 1, a + nx + 1, a + nx))
 
 
+def hedge(data, spec, acc, col):
+    """A clipped hedge of long blocks round the field, with a gap at each farm track."""
+    h, (ox, oy), (sx, sy) = spec["hedge"], spec["origin"], spec["size"]
+    g, w, up, step = h.get("gap_m", 9.0), h.get("width_m", 4.0), h.get("height_m", 2.6), h.get("block_m", 12.0)
+    x0, x1, y0, y1 = ox - g, ox + sx + g, oy - g - spec.get("jitter_m", 0.0), oy + sy + g + spec.get("jitter_m", 0.0)
+    verts, faces, cols = acc
+    rng = random.Random(11)
+    for (ax, ay), (bx, by) in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+        L = math.hypot(bx - ax, by - ay)
+        ux, uy, n = (bx - ax) / L, (by - ay) / L, max(1, int(round(L / step)))
+        for i in range(n):
+            s0, s1 = L * i / n + 0.15, L * (i + 1) / n - 0.15
+            mx = ax + ux * (s0 + s1) / 2
+            if uy == 0 and any(abs(mx - t["x"]) < step * 0.75 for t in tracks(spec)):
+                continue
+            tall, k, b = up * rng.choice((0.85, 1.0, 1.0, 1.15)), rng.uniform(0.85, 1.15), len(verts)
+            for z_up, shade in ((-1.0, 0.7), (tall, 1.0)):
+                for s, v in ((s0, -w / 2), (s1, -w / 2), (s1, w / 2), (s0, w / 2)):
+                    x, y = ax + ux * s - uy * v, ay + uy * s + ux * v
+                    verts.append((x, y, surround_height(data, x, y) + z_up))
+                    cols.append(tuple(min(1.0, c * k * shade) for c in col[:3]) + (1.0,))
+            faces.extend((b + q, b + (q + 1) % 4, b + 4 + (q + 1) % 4, b + 4 + q) for q in range(4))
+            faces.append((b + 4, b + 5, b + 6, b + 7))
+
+
 def build_flora(data):
     spec = (data["layout"].get("backdrop") or {}).get("flower_bands")
     if not spec:
@@ -120,7 +145,8 @@ def build_flora(data):
     nb = band_count(spec)
     prof = ridge_profile(spec)
     runs, beds = x_columns(spec), bed_colours(spec, seed)
-    used = set()
+    used, rng = set(), random.Random(seed + 107)           # every bed starts and ends a little earlier or later
+    trim = [(rng.uniform(0.0, spec.get("end_jitter_m", 0.0)), rng.uniform(0.0, spec.get("end_jitter_m", 0.0))) for _ in range(nb)]
     lifts, jit = [], []
     for b in range(nb):
         for run, xs in enumerate(runs):
@@ -128,6 +154,8 @@ def build_flora(data):
             used.add(name)
             base = hex_to_rgba(pal[name])
             start = len(verts)
+            west, east = (trim[b][0] if run == 0 else 0.0), (trim[b][1] if run == len(runs) - 1 else 0.0)
+            xs = [xs[0] + west + (x - xs[0]) * (xs[-1] - xs[0] - west - east) / (xs[-1] - xs[0]) for x in xs]
             for f, dl, tone in prof:
                 for x in xs:
                     y0 = boundary_y(spec, b, x, seed) + gap * 0.5
@@ -182,8 +210,12 @@ def build_flora(data):
         for i in range(len(ys) - 1):
             a = start + 2 * i
             faces.append((a, a + 1, a + 3, a + 2))
+    rounded = len(faces)
+    if spec.get("hedge"):
+        hedge(data, spec, (verts, faces, cols), hex_to_rgba(pal[spec["hedge"].get("color", "dark_green")]))
     obj = colored_mesh("flower_bands", verts, faces, cols, mat)
-    smooth_shade(obj)  # rounded rows; shared vertices keep the GLB small
+    smooth_shade(obj)
+    obj.data.polygons.foreach_set("use_smooth", [i < rounded for i in range(len(faces))])  # hedge blocks stay square; rounded rows; shared vertices keep the GLB small
     link_object(obj, get_collection("flora"))
     return {"objects": [obj.name], "count": nb, "tris": 2 * len(faces),
             "colors_used": sorted(used), "all_colors": set(spec["colors"]) <= used,

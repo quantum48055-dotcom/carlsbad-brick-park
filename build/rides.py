@@ -6,9 +6,10 @@ Functions only; deterministic."""
 import json
 import math
 import os
+import random
 
 from common import ROOT, get_collection, hex_to_rgba, link_object
-from massing import colored_mesh, prism
+from massing import colored_mesh, prism, roof_studs
 from materials import vertex_color_material
 from terrain import grid_height, height_at
 
@@ -235,17 +236,22 @@ def build_coaster(data, coaster, pal):
         supports += 1
     # station platform beside the station stretch, and the train parked on it
     st0, st1 = coaster.get("station_m", [0.0, 0.0])
-    plat_from = None
-    for i in range(len(line)):
-        if st0 <= s[i] <= st1:
-            t, sd, u = fr[i]
-            p = line[i]
-            g = ground_low(data, p[0], p[1]) - 0.05
-            c = (p[0] + sd[0] * (gauge / 2 + 1.5), p[1] + sd[1] * (gauge / 2 + 1.5), g)
-            if plat_from is None:
-                plat_from = i
-            h = max(0.3, p[2] - 0.55 - g)
-            oriented_box(acc, c, t, sd, max(1.0, 2 * (s[min(i + 1, len(s) - 1)] - s[i])), 2.4, h, c_plat)
+    at = [i for i in range(len(line)) if st0 <= s[i] <= st1]
+    plat_from = at[0] if at else None
+    if len(at) > 1:                                        # one block along the straight, studded like a base plate
+        a, b, sd = line[at[0]], line[at[-1]], fr[at[len(at) // 2]][1]
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L, 0.0)
+        n = (-t[1], t[0], 0.0) if -t[1] * sd[0] + t[0] * sd[1] > 0 else (t[1], -t[0], 0.0)
+        g = min(ground_low(data, line[i][0], line[i][1]) for i in at) - 0.05
+        off = gauge / 2 + 1.5
+        c = ((a[0] + b[0]) / 2 + n[0] * off, (a[1] + b[1]) / 2 + n[1] * off, g)
+        h = max(0.3, min(line[i][2] for i in at) - 0.55 - g)
+        oriented_box(acc, c, t, n, L, 2.4, h, c_plat)
+        rect = [(c[0] + t[0] * u * L / 2 + n[0] * v * 1.2, c[1] + t[1] * u * L / 2 + n[1] * v * 1.2) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        if n[0] * t[1] - n[1] * t[0] > 0:                  # keep the outline anticlockwise
+            rect.reverse()
+        roof_studs(acc, rect, g + h, c_plat, {"stud_pitch_m": 0.8, "stud_radius_m": 0.24, "stud_height_m": 0.1, "stud_margin_m": 0.1}, random.Random(len(line)))
     cars, car_len = tr.get("cars", 4), tr.get("car_len_m", 2.4)
     placed = 0
     for k in range(cars):

@@ -2,6 +2,7 @@
 see state/BLOCKERS.md). Fine site tile with a skirt, a coarse surround falling to the Pacific, and the
 ocean plane. Functions only; deterministic from terrain.seed."""
 import math
+import random
 
 import bpy
 
@@ -478,6 +479,45 @@ def build_ocean(data):
     return {"objects": [obj.name], "tris": 2, "surround_west_x": s["min_x"]}
 
 
+def lagoon_kerb(data, lagoon, level, rim):
+    """Kerb of long blocks round the lagoon, from below the water to just over the shore, so the water's edge is a clean
+    curve whatever the 8 m ground triangles do beside it."""
+    from massing import colored_mesh
+    k, pts, col = lagoon["kerb"], lagoon["outline"], hex_to_rgba(data["palette"]["colors"][lagoon["kerb"]["color"]])
+    n, cx, cy = len(pts), *poly_centroid(pts)
+    curve = []                                             # Catmull-Rom through the outline, in small steps
+    for i in range(n):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+        for q in range(12):
+            t = q / 12
+            curve.append(tuple(0.5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t * t
+                                      + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t ** 3) for c in (0, 1)))
+    cum = [0.0]
+    for a, b in zip(curve, curve[1:] + curve[:1]):
+        cum.append(cum[-1] + math.dist(a, b))
+    m, rng = int(round(cum[-1] / k["block_m"])), random.Random(23)
+
+    def at(s):
+        i = min(len(curve) - 1, next(j for j in range(len(cum)) if cum[j + 1] >= s))
+        f, a, b = (s - cum[i]) / (cum[i + 1] - cum[i]), curve[i], curve[(i + 1) % len(curve)]
+        x, y = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+        r = math.hypot(x - cx, y - cy)
+        return x, y, (x - cx) / r, (y - cy) / r
+    verts, faces, cols = [], [], []
+    for i in range(m):
+        ends = (at(cum[-1] * i / m + 0.03), at(cum[-1] * (i + 1) / m - 0.03))
+        tone = 1.0 + k["tone"] * rng.uniform(-1.0, 1.0)
+        b = len(verts)
+        for x, y, nx, ny in ends:
+            for off, z, shade in ((-0.5, level - 1.4, 0.7), (-0.5, rim + k["up_m"], 1.0), (0.5, rim + k["up_m"], 1.0), (0.5, level - 1.4, 0.7)):
+                verts.append((x + nx * k["width_m"] * off, y + ny * k["width_m"] * off, z))
+                cols.append(tuple(min(1.0, c * tone * shade) for c in col[:3]) + (1.0,))
+        faces += [(b, b + 4, b + 5, b + 1), (b + 1, b + 5, b + 6, b + 2), (b + 2, b + 6, b + 7, b + 3)]
+    obj = colored_mesh("lagoon_kerb", verts, faces, cols, vertex_color_material("path_paving", roughness=0.75, specular=0.3))
+    link_object(obj, get_collection("water"))
+    return obj
+
+
 def build_water(data):
     """Inland water bodies: the lagoon surface (layout.water.lagoon) sits water.surface_below_rim_m
     under the lowest rim ground, above the basin floor. Fan-triangulated outline."""
@@ -496,11 +536,12 @@ def build_water(data):
     mesh.from_pydata(verts, [], faces)
     obj = bpy.data.objects.new("lagoon_water", mesh)
     bpy.context.scene.collection.objects.link(obj)
+    rim_obj = lagoon_kerb(data, lagoon, level, rim) if lagoon.get("kerb") else None
     w = data["palette"].get("water", {})
     obj.data.materials.append(principled_material("lagoon_water", data["palette"]["colors"][w.get("lagoon", "azure")],
                                                   roughness=w.get("roughness", 0.12), specular=0.5))
     link_object(obj, get_collection("water"))
-    return {"objects": [obj.name], "count": 1, "tris": n, "lagoon_level": round(level, 3),
+    return {"objects": [obj.name] + ([rim_obj.name] if rim_obj else []), "count": 1, "tris": n, "lagoon_level": round(level, 3),
             "lagoon_rim": round(rim, 3), "lagoon_floor": round(floor, 3),
             "level_ok": floor < level < rim}
 

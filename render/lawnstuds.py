@@ -64,7 +64,7 @@ def add_studs(eyes, radius=36.0, name="lawn_studs"):
         hidden = False
         for tree in cover:
             for (dx, dy), s in zip(((0, 0), (r, 0), (-r, 0), (0, r), (0, -r)), spots):
-                q = tree.ray_cast(Vector((x + dx, y + dy, s[0].z + 0.6)), down, 1.0)[0]
+                q = tree.ray_cast(Vector((x + dx, y + dy, s[0].z + 0.6)), down, 0.62)[0]
                 hidden = hidden or q is not None
             if hidden:
                 break

@@ -26,7 +26,8 @@
   }
  },
  "view_transform": "AgX",
- "exposure": 0.25,
+ "view_look": "AgX - Medium High Contrast",
+ "exposure": 0.4,
  "sky": {
   "zenith": "#2E74D2",
   "horizon": "#BFDDF4",
