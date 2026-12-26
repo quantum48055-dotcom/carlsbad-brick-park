@@ -1,11 +1,11 @@
 {
-  "loop": 50,
+  "loop": 51,
   "loop_budget": 50,
-  "phase": "P8",
+  "phase": "DONE",
   "last_kept": 100,
-  "last_kept_commit": "c94fb6e",
+  "last_kept_commit": "5982968",
   "best": 100,
-  "best_commit": "c94fb6e",
+  "best_commit": "5982968",
   "kept_commits": {
     "01": "404a790",
     "02": "d697f5d",
@@ -50,11 +50,9 @@
     "42": "2512cf9",
     "43": "e137c98",
     "44": "1d54b8a",
-    "45": "c94fb6e"
+    "45": "c94fb6e",
+    "50": "5982968"
   },
-  "lock": {
-    "loop": 50,
-    "started": "2026-12-26T03:39:50Z"
-  },
-  "next_hint": "Loop 50 (P8 release): the parts of 46 to 49 the Evaluator preferred, corrected; final panoramas, stills, ride and flythrough; README, CHANGELOG, score curve; build from a clean clone."
+  "lock": null,
+  "next_hint": "The 50 loops are finished. Optional: run colab/render_l4.ipynb on an L4 for 8K panoramas, 4K stills and 1080p films."
 }
