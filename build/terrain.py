@@ -503,16 +503,31 @@ def lagoon_kerb(data, lagoon, level, rim):
         x, y = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
         r = math.hypot(x - cx, y - cy)
         return x, y, (x - cx) / r, (y - cy) / r
-    verts, faces, cols = [], [], []
+    verts, faces, cols, ground = [], [], [], built_surface()
     for i in range(m):
-        ends = (at(cum[-1] * i / m + 0.03), at(cum[-1] * (i + 1) / m - 0.03))
+        ends = (at(cum[-1] * i / m + k["joint_m"] / 2), at(cum[-1] * (i + 1) / m - k["joint_m"] / 2))
         tone = 1.0 + k["tone"] * rng.uniform(-1.0, 1.0)
-        b = len(verts)
-        for x, y, nx, ny in ends:
-            for off, z, shade in ((-0.5, level - 1.4, 0.7), (-0.5, rim + k["up_m"], 1.0), (0.5, rim + k["up_m"], 1.0), (0.5, level - 1.4, 0.7)):
-                verts.append((x + nx * k["width_m"] * off, y + ny * k["width_m"] * off, z))
-                cols.append(tuple(min(1.0, c * tone * shade) for c in col[:3]) + (1.0,))
-        faces += [(b, b + 4, b + 5, b + 1), (b + 1, b + 5, b + 6, b + 2), (b + 2, b + 6, b + 7, b + 3)]
+        top, w, step = rim + k["up_m"], k["width_m"], k["step_m"]
+        low = [min(ground(x + nx * (w / 2 + step * q), y + ny * (w / 2 + step * q)) for x, y, nx, ny in ends) for q in range(1, 7)]
+        rows = [(-w / 2, w / 2, top)]                       # the kerb, then steps down to wherever the lawn is
+        for q, g in enumerate(low):
+            if q and rows[-1][2] < low[q - 1] + 0.3:
+                break
+            rows.append((w / 2 + step * q, w / 2 + step * (q + 1), max(g + 0.12, top - k["drop_m"] * (q + 1))))
+        for lo, hi, z in rows:
+            b = len(verts)
+            for x, y, nx, ny in ends:
+                for off, zz, shade in ((lo, level - 1.4, 0.7), (lo, z, 1.0), (hi, z, 1.0), (hi, level - 1.4, 0.7)):
+                    verts.append((x + nx * off, y + ny * off, zz))
+                    cols.append(tuple(min(1.0, c * tone * shade) for c in col[:3]) + (1.0,))
+            faces += [(b, b + 4, b + 5, b + 1), (b + 1, b + 5, b + 6, b + 2), (b + 2, b + 6, b + 7, b + 3)]
+        b = len(verts)                                     # mortar: behind the joint, just under the top
+        for s in (cum[-1] * (i + 1) / m - k["joint_m"], cum[-1] * (i + 1) / m + k["joint_m"]):
+            x, y, nx, ny = at(s % cum[-1])
+            for off, zz in ((-w / 2 + 0.05, level - 1.4), (-w / 2 + 0.05, top - 0.05), (w / 2, top - 0.05)):
+                verts.append((x + nx * off, y + ny * off, zz))
+                cols.append(tuple(c * 0.45 for c in col[:3]) + (1.0,))
+        faces += [(b, b + 3, b + 4, b + 1), (b + 1, b + 4, b + 5, b + 2)]
     obj = colored_mesh("lagoon_kerb", verts, faces, cols, vertex_color_material("path_paving", roughness=0.75, specular=0.3))
     link_object(obj, get_collection("water"))
     return obj

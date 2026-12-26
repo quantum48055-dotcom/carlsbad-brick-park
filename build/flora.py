@@ -17,6 +17,20 @@ def band_count(spec):
     return int(math.ceil(spec["size"][1] / spec["band_width_m"]))
 
 
+def warp(data, spec, verts, seed):
+    """Bend the finished field sideways: two shears along slow waves, so its outline follows the hill and its area stays
+    the same. Heights over the ground are kept."""
+    amp, sc = spec.get("bend_m", 0.0), spec.get("bend_scale_m", 240.0)
+    if not amp:
+        return verts
+    out = []
+    for x, y, z in verts:
+        nx = x + amp * value_noise(311.0, y, sc, seed + 61)
+        ny = y + amp * value_noise(nx, 733.0, sc, seed + 67)
+        out.append((nx, ny, z - surround_height(data, x, y) + surround_height(data, nx, ny)))
+    return out
+
+
 def band_edges(spec, seed):
     """Band edges across the field: the even band_width_m split with each width varied by width_jitter (0..1)."""
     nb, sy, jit = band_count(spec), spec["size"][1], spec.get("width_jitter", 0.0)
@@ -90,12 +104,12 @@ def x_columns(spec):
 
 
 def _strip(data, verts, faces, cols, xs, y_lo, y_hi, lift, colour_at, across=1):
-    """Quad strip draped on the surround between y_lo(x) and y_hi(x)."""
+    """Quad strip draped on the surround between y_lo(x) and y_hi(x); lift is one height or one for each line across."""
     start = len(verts)
     for j in range(across + 1):
         for x in xs:
             y = y_lo(x) + (y_hi(x) - y_lo(x)) * j / across
-            verts.append((x, y, surround_height(data, x, y) + lift))
+            verts.append((x, y, surround_height(data, x, y) + (lift[j] if isinstance(lift, tuple) else lift)))
             cols.append(colour_at(x, y))
     nx = len(xs)
     for j in range(across):
@@ -191,29 +205,44 @@ def build_flora(data):
                     faces.append((a, a + 2, a + 3, a + 1) if left else (a, a + 1, a + 3, a + 2))
     # soil strips between beds and on the outer edges
     soil_col = lambda x, y: tuple(c * (0.9 + 0.1 * value_noise(x, y, 18.0, seed + 7)) for c in soil) + (1.0,)  # noqa: E731
+    half = gap * 0.5 + 0.35                                # under the first and last row of the beds, so no gap shows
     for b in range(nb + 1):
         for xs in runs:
             jit.append(max(boundary_y(spec, b, x, seed) for x in xs) - min(boundary_y(spec, b, x, seed) for x in xs))
             _strip(data, verts, faces, cols, xs,
-                   lambda x, b=b: boundary_y(spec, b, x, seed) - gap * 0.5,
-                   lambda x, b=b: boundary_y(spec, b, x, seed) + gap * 0.5, lift * 0.6, soil_col)
+                   lambda x, b=b: boundary_y(spec, b, x, seed) - half,
+                   lambda x, b=b: boundary_y(spec, b, x, seed) + half, lift * 0.6, soil_col)
+            if b in (0, nb):                               # the outer edge folds down into the ground
+                y0, d = boundary_y(spec, b, xs[0], seed) + (-half if b == 0 else half), -1.2 if b == 0 else 1.2
+                _strip(data, verts, faces, cols, xs, lambda x: min(y0, y0 + d), lambda x: max(y0, y0 + d), (-0.3, lift * 0.6) if b == 0 else (lift * 0.6, -0.3), soil_col)
     for tr in tracks(spec):  # north-south farm tracks through the field
         tcol = [c * 0.92 for c in hex_to_rgba(pal[tr.get("color", "tan")])[:3]]
         y0, y1 = boundary_y(spec, 0, tr["x"], seed) - gap * 0.5, boundary_y(spec, nb, tr["x"], seed) + gap * 0.5
         ys = [y0 + (y1 - y0) * i / 90 for i in range(91)]
         start = len(verts)
         hw = tr["width_m"] * 0.5 + 0.6
+        ys = [y0 - 1.2] + ys + [y1 + 1.2]                  # both ends fold down into the ground
         for y in ys:
             for x in (tr["x"] - hw, tr["x"] + hw):
-                verts.append((x, y, surround_height(data, x, y) + lift * 0.6))
+                verts.append((x, y, surround_height(data, x, y) + (lift * 0.6 if y0 <= y <= y1 else -0.3)))
                 cols.append((tcol[0], tcol[1], tcol[2], 1.0))
         for i in range(len(ys) - 1):
             a = start + 2 * i
             faces.append((a, a + 1, a + 3, a + 2))
     rounded = len(faces)
+    for plot in spec.get("plots", []):                     # vegetable and fallow plots around the flowers
+        (px, py), (w, h), row = plot["origin"], plot["size"], plot["row_m"]
+        tones = [hex_to_rgba(pal[c]) for c in plot["colors"]]
+        xs, n = [px + w * i / 7 for i in range(8)], int(round(h / row))
+        for r in range(n):
+            col = tuple(c * plot.get("shade", 1.0) for c in tones[r % len(tones)][:3]) + (1.0,)
+            low = lift if 0 < r else -0.3                  # rows of a crop, the outermost folded down to the ground
+            _strip(data, verts, faces, cols, xs, lambda x, r=r: py + h * r / n, lambda x, r=r: py + h * (r + 1) / n,
+                   (low, lift + plot.get("rise_m", 0.7), lift if r < n - 1 else -0.3),
+                   lambda x, y, col=col: tuple(c * (0.9 + 0.12 * value_noise(x, y, 40.0, seed + 19)) for c in col[:3]) + (1.0,), across=2)
     if spec.get("hedge"):
         hedge(data, spec, (verts, faces, cols), hex_to_rgba(pal[spec["hedge"].get("color", "dark_green")]))
-    obj = colored_mesh("flower_bands", verts, faces, cols, mat)
+    obj = colored_mesh("flower_bands", warp(data, spec, verts, seed), faces, cols, mat)
     smooth_shade(obj)
     obj.data.polygons.foreach_set("use_smooth", [i < rounded for i in range(len(faces))])  # hedge blocks stay square; rounded rows; shared vertices keep the GLB small
     link_object(obj, get_collection("flora"))
