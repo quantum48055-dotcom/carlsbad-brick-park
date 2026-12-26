@@ -37,24 +37,32 @@ export function absUniforms(m = {}) {
   const ao = m.seam_ao ?? {};
   return {
     uAbsBevel: { value: m.bevel_m ?? 0 },
+    uAbsTilt: { value: m.tilt ?? 0 },
     uAbsAo: { value: new THREE.Vector2(ao.distance_m ?? 0.05, ao.strength ?? 0) },
   };
 }
 
 export const ABS_VERT_DECL = `
 varying vec3 vAbsLocal;
-varying vec3 vAbsN;`;
+varying vec3 vAbsN;
+varying vec3 vAbsLean;`;
 
 export const ABS_VERT_BODY = `
 vAbsLocal = position - uStudCentre;
-vAbsN = normal;`;
+vAbsN = normal;
+vAbsLean = vec3(0.0);
+#ifdef USE_INSTANCING
+vAbsLean = fract(sin(vec3(dot(instanceMatrix[3].xyz, vec3(12.99, 78.23, 37.72)), dot(instanceMatrix[3].xyz, vec3(39.35, 11.14, 83.16)), dot(instanceMatrix[3].xyz, vec3(73.16, 52.24, 9.15)))) * 4758.545) * 2.0 - 1.0;
+#endif`;
 
 export const ABS_FRAG_DECL = `
 uniform float uAbsBevel;
 uniform vec2 uAbsAo;
+uniform float uAbsTilt;
 uniform vec3 uAbsHalf;
 varying vec3 vAbsLocal;
 varying vec3 vAbsN;
+varying vec3 vAbsLean;
 float absSeam() {   // 1 = open face, 1 - strength = in the seam; side faces only
   if (abs(vAbsN.y) > 0.5 || uAbsAo.y <= 0.0) return 1.0;
   float dy = uAbsHalf.y - abs(vAbsLocal.y);
@@ -67,6 +75,7 @@ export const ABS_FRAG_COLOR = `
 diffuseColor.rgb *= absSeam();`;
 
 export const ABS_FRAG_NORMAL = `
+normal = normalize(normal + uAbsTilt * (vAbsLean.x * vStudTX + vAbsLean.y * vStudTY + vAbsLean.z * vStudTZ));   // every brick sits a hair differently
 if (uAbsBevel > 0.0) {
   vec3 q = uAbsHalf - abs(vAbsLocal);                 // distance to each pair of faces
   vec3 s = sign(vAbsLocal);

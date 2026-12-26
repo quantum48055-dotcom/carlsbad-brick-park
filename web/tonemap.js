@@ -1,5 +1,5 @@
 // Viewer display transform = Blender's (loop 15). scripts/gen_view_lut.py samples Blender's own view
-// transform (lighting.view_transform, look None) into a log2-shaped RGBA8 3D LUT; this module turns it into
+// transform (lighting.view_transform and view_look) into a log2-shaped RGBA8 3D LUT; this module turns it into
 // three's CustomToneMapping, so web frames and Cycles previews share one display transform.
 // One shared sampler3D uniform is added to every material's shader (built-in materials clone their
 // uniforms per material, so the uniform is injected at compile time instead of through ShaderLib).

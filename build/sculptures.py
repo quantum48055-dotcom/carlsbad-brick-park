@@ -151,14 +151,16 @@ def build_sculptures(data):
     for item in items:
         makers[item["kind"]](zones.setdefault(item["zone"], ([], [], [])), data, item, pal)
     studs, spec = 0, data["palette"].get("ground_studs")
-    for zone in sorted(zones):
+    for zone in sorted({i["zone"] for i in items}):
         sheets = [i for i in items if i["zone"] == zone and i["kind"] == "sheet"]
         if spec and any(s.get("studs") for s in sheets):
-            studs += _plate_studs(zones[zone], data, sheets, dict(spec, height_m=spec.get("sheet_height_m", 0.1)), pal, _under_forms(data, zone))
+            acc = ([], [], [])                             # their own mesh: phones hide it (web/main.js lighten)
+            studs += _plate_studs(acc, data, sheets, dict(spec, height_m=spec.get("sheet_height_m", 0.1)), pal, _under_forms(data, zone))
+            zones["platestuds_" + zone] = acc
     mat = vertex_color_material("props", roughness=0.35, specular=0.5)
     for zone in sorted(zones):
         verts, faces, cols = zones[zone]
-        obj = colored_mesh("props_" + zone, verts, faces, cols, mat)
+        obj = colored_mesh(zone if zone.startswith("platestuds_") else "props_" + zone, verts, faces, cols, mat)
         link_object(obj, get_collection("props"))
         objs.append(obj.name)
         tris += sum(len(f) - 2 for f in faces)

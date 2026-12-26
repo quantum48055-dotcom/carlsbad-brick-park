@@ -4,36 +4,32 @@
 import * as THREE from 'three';
 import { addViewLut } from './tonemap.js';
 
-export function studLawns(root, spec, ext) {
-  if (!spec) return 0;
+// The plates' look on a material: relief, joints and tone on the ground itself (studs = false), or the same tones on the
+// real studs that stand on it near the camera (web/lawnstuds.js).
+export function lawnMaterial(mat, spec, ext, studs = false) {
   const u = {
     uLawn: { value: new THREE.Vector4(spec.pitch_m, spec.radius_m, spec.edge_m, spec.tilt) },
     uPlate: { value: new THREE.Vector4(spec.plate_m, spec.seam_m, spec.tone, spec.ring) },
     uStudTop: { value: spec.top ?? 0 },
     uLawnHalf: { value: new THREE.Vector2(ext.half_x, ext.half_y) },
   };
-  let n = 0;
-  root.traverse((o) => {
-    if (!o.isMesh || !/^site_terrain/.test(o.name) || o.material.userData.lawn) return;
-    n += 1;
-    const mat = o.material = o.material.clone();
-    mat.userData.lawn = true;
-    mat.customProgramCacheKey = () => 'lawn';
-    mat.onBeforeCompile = (shader) => {
-      addViewLut(shader);
-      Object.assign(shader.uniforms, u);
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vLawn;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLawn = (modelMatrix * vec4(position, 1.0)).xyz;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>
+  mat.userData.lawn = true;
+  mat.customProgramCacheKey = () => (studs ? 'lawnstud' : 'lawn');
+  mat.onBeforeCompile = (shader) => {
+    addViewLut(shader);
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLawn;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLawn = (modelMatrix * ' + (studs ? 'instanceMatrix * ' : '') + 'vec4(position, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
 varying vec3 vLawn;
 uniform vec4 uLawn;
 uniform vec4 uPlate;
 uniform vec2 uLawnHalf;
 uniform float uStudTop;
 float lawnHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
-        .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <color_fragment>', `#include <color_fragment>
 vec2 lawnP = vec2(vLawn.x, -vLawn.z);                       // site metres: x east, y north
 vec2 lawnGx = dFdx(lawnP), lawnGy = dFdy(lawnP);
 float lawnPx = max(length(lawnGx), length(lawnGy));          // longest side of the pixel on the ground
@@ -50,13 +46,23 @@ vec2 plateD = (0.5 - abs(fract(lawnP / uPlate.x) - 0.5)) * uPlate.x;
 float plateW = max(uPlate.y, lawnPx);
 float plateSeam = lawnIn * (uPlate.y / plateW) * (1.0 - smoothstep(0.0, plateW, min(plateD.x, plateD.y)));
 float plateTone = lawnIn * uPlate.z * (lawnHash(floor(lawnP / uPlate.x)) * 2.0 - 1.0) * (1.0 - smoothstep(0.1, 0.5, lawnPx / uPlate.x));
-diffuseColor.rgb *= (1.0 + plateTone) * (1.0 + uStudTop * lawnTop) * (1.0 - uPlate.w * lawnFoot) * (1.0 - 0.45 * plateSeam);`)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-if (lawnRim > 0.0) {
+diffuseColor.rgb *= (1.0 + plateTone) * (1.0 + uStudTop * lawnTop) ${studs ? '' : '* (1.0 - uPlate.w * lawnFoot) '}* (1.0 - 0.45 * plateSeam);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if (${studs ? 'false' : 'lawnRim > 0.0'}) {
   vec2 d = lawnCell / max(lawnR, 1e-4);
   normal = normalize(normal + lawnRim * uLawn.w * (viewMatrix * vec4(d.x, 0.0, -d.y, 0.0)).xyz);
 }`);
-    };
+  };
+  return mat;
+}
+
+export function studLawns(root, spec, ext) {
+  if (!spec) return 0;
+  let n = 0;
+  root.traverse((o) => {
+    if (!o.isMesh || !/^site_terrain/.test(o.name) || o.material.userData.lawn) return;
+    n += 1;
+    o.material = lawnMaterial(o.material.clone(), spec, ext);
   });
   return n;
 }

@@ -11,6 +11,7 @@ import { useCentroidVaryings } from './centroid.js';
 import { setupStill } from './still.js';
 import { setupStudLod } from './studlod.js';
 import { studLawns } from './lawn.js';
+import { setupLawnStuds } from './lawnstuds.js';
 import { setupScatterLod } from './scatterlod.js';
 import { addViewLut, useViewLut } from './tonemap.js';
 import { setupPanos } from './pano.js';
@@ -302,12 +303,13 @@ async function main() {
   const reflective = applySkyReflections(renderer, scene, lighting.sky, palette.water);
   const studLod = layout.stud_lod ? setupStudLod(scene, layout.stud_lod, palette.material, low) : null;
   studLawns(scene, palette.ground_studs, layout.extent_m);
+  const lawnStuds = low ? null : setupLawnStuds(scene, palette.ground_studs, layout.extent_m);   // phones keep the relief alone
   const scatterLod = setupScatterLod(layout.stud_lod, low);
   scatterLod.add(scene);
   const shadow = setupSunShadow(renderer, scene, sun, low ? { ...lighting.viewer_shadow, ...lighting.viewer_shadow.low } : lighting.viewer_shadow);   // before markers/car are added
   const crowd = [];
   if (low) scene.traverse((o) => { if (o.isMesh && /^(visitors|furniture)$/.test(o.name)) crowd.push(o); });
-  const lighten = (part) => { if (low) part.traverse((o) => { if (/^massdetail/.test(o.name)) o.visible = false; }); };   // phones: plain walls
+  const lighten = (part) => { if (low) part.traverse((o) => { if (/^(massdetail|platestuds)/.test(o.name)) o.visible = false; }); };   // phones: plain walls
   const crowdCells = crowd.flatMap((o) => cutIntoCells(o));
   const crowdFar = layout.stud_lod?.low_crowd_m ?? 70;
   function applyLighting(name) {
@@ -336,7 +338,7 @@ async function main() {
   const ground = [], walk = [];
   const isRide = (o) => /^coaster_/i.test(o.name) || /^coaster_/i.test(o.parent?.name || '');
   const addGround = (part) => part.traverse((o) => {
-    if (!o.isMesh || o.name === 'sky_dome' || isRide(o) || /^(scatter|visitors|furniture)/.test(`${o.name}`) || /^scatter/.test(o.parent?.name || '')) return;
+    if (!o.isMesh || o.name === 'sky_dome' || isRide(o) || /^(scatter|visitors|furniture|lawn_studs)/.test(`${o.name}`) || /^scatter/.test(o.parent?.name || '')) return;
     ground.push(o);
     if (/^paths/i.test(o.name) || /^paths/i.test(o.parent?.name || '')) walk.push(o);
   });
@@ -547,6 +549,7 @@ async function main() {
         try {
           const part = await loadPart(job[1]);
           studLod?.add(part);
+          lawnStuds?.add(part);
           scatterLod.add(part);
           shadow?.add(part);
           addGround(part);
@@ -633,6 +636,7 @@ async function main() {
     camera.updateMatrixWorld();
     const lod = studLod ? studLod.update(camera) : null;
     const planting = scatterLod.update(camera);
+    lawnStuds?.update(camera);
     for (const c of crowdCells) c.mesh.visible = c.centre.distanceTo(camera.position) - c.r < crowdFar;
     if (shadow) shadow.update(camera, state.mode === 'orbit' ? controls.target : null);
     view.still = viewChanged() ? 0 : view.still + 1;

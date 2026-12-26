@@ -175,6 +175,7 @@ async function probe() {
     for (let i = 0; i < count; i++) {
       pano.opened.push(await page.evaluate((k) => window.__pano(k), i));
       if (i !== 7 && i !== 10) continue;
+      await page.waitForFunction(() => getComputedStyle(document.getElementById('fade')).opacity === '0', null, { timeout: 60000 });   // a slow renderer fades slowly
       await page.waitForTimeout(600);
       const file = path.join(outDir, `viewer_pano_${pano.opened[i].zone}.png`);
       await page.screenshot({ path: file, timeout: 90000 });

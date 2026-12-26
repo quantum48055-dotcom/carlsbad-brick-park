@@ -51,6 +51,25 @@ def _input(node, *names):
     return None
 
 
+def _seated_normal(nt, colour, tilt):
+    """Surface normal leaning a hair differently for every brick (its jittered colour is the seed): no two bricks sit
+    perfectly flat, so neighbours catch the sky and the sun a little differently (loop 46; web/abs.js does the same)."""
+    def vec(op, a, b=None, scale=None):
+        n = nt.nodes.new("ShaderNodeVectorMath")
+        n.operation = op
+        nt.links.new(a, n.inputs[0])
+        if b is not None:
+            nt.links.new(b, n.inputs[1]) if hasattr(b, "links") else setattr(n.inputs[1], "default_value", b)
+        if scale is not None:
+            n.inputs["Scale"].default_value = scale
+        return n.outputs[0]
+    noise = nt.nodes.new("ShaderNodeTexWhiteNoise")
+    noise.noise_dimensions = "3D"
+    nt.links.new(vec("SCALE", colour, scale=997.0), noise.inputs["Vector"])
+    lean = vec("SCALE", vec("SUBTRACT", noise.outputs["Color"], (0.5, 0.5, 0.5)), scale=2.0 * tilt)
+    return vec("NORMALIZE", vec("ADD", nt.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], lean))
+
+
 def abs_plastic(mat, spec):
     """ABS look on top of a Principled material (P4, loop 26), all numbers from palette.material:
     clear coat (coat, coat_roughness, coat_ior), bevel catch-light (Bevel node normal, radius bevel_m, on base
@@ -73,6 +92,8 @@ def abs_plastic(mat, spec):
         bev = nt.nodes.new("ShaderNodeBevel")
         bev.samples = int(spec.get("bevel_samples", 6))
         bev.inputs["Radius"].default_value = bevel_m
+        if spec.get("tilt", 0.0) > 0 and bsdf.inputs["Base Color"].is_linked:
+            nt.links.new(_seated_normal(nt, bsdf.inputs["Base Color"].links[0].from_socket, float(spec["tilt"])), bev.inputs["Normal"])
         nt.links.new(bev.outputs["Normal"], bsdf.inputs["Normal"])
         cn = _input(bsdf, "Coat Normal", "Clearcoat Normal")
         if cn is not None:

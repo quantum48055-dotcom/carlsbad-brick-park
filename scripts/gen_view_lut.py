@@ -1,5 +1,5 @@
 """Viewer display LUT (P2/P4 colour match). Samples Blender's own view transform (lighting.json
-view_transform, look None, exposure 0) on a log2-shaped RGB grid and writes it as an RGBA8 3D LUT the
+view_transform and view_look, exposure 0) on a log2-shaped RGB grid and writes it as an RGBA8 3D LUT the
 three.js viewer applies as its tone mapper (web/tonemap.js), so viewer and Cycles previews share one
 display transform. Grid axis value u in [0, 1] stands for linear sRGB 2 ** (log2_min + u * log2_span),
 red fastest. Run with Blender's Python (pip bpy or `blender -b --python`).
@@ -24,7 +24,7 @@ def lut_axis(spec):
     return 2.0 ** (spec["log2_min"] + u * spec["log2_span"])
 
 
-def view_transform(rgb, view, tmp_png):
+def view_transform(rgb, view, tmp_png, look="None"):
     """Blender display-referred sRGB (0..1) for linear sRGB scene values, through the scene's view."""
     n = len(rgb)
     img = bpy.data.images.new("view_lut_in", n, 1, float_buffer=True, alpha=False)
@@ -33,7 +33,7 @@ def view_transform(rgb, view, tmp_png):
     img.pixels.foreach_set(px.ravel())
     sc = bpy.context.scene
     sc.view_settings.view_transform = view
-    sc.view_settings.look = "None"
+    sc.view_settings.look = look
     sc.view_settings.exposure = 0.0
     sc.view_settings.gamma = 1.0
     sc.display_settings.display_device = "sRGB"
@@ -68,24 +68,24 @@ def lut_lookup(lut, spec, rgb):
 def main(check):
     lighting = load_lighting()
     spec = lighting["viewer_lut"]
-    view = lighting.get("view_transform", "AgX")
+    view, look = lighting.get("view_transform", "AgX"), lighting.get("view_look", "None")
     ax = lut_axis(spec)
     b, g, r = np.meshgrid(ax, ax, ax, indexing="ij")          # red fastest in memory
     grid = np.stack([r, g, b], -1).reshape(-1, 3)
     tmp = os.path.join(ROOT, "out", "view_lut_tmp.png")
     os.makedirs(os.path.dirname(tmp), exist_ok=True)
-    disp = view_transform(grid, view, tmp)
+    disp = view_transform(grid, view, tmp, look)
     q = np.clip(np.round(disp * 255.0), 0, 255).astype(np.uint8)
     rgba = np.concatenate([q, np.full((len(q), 1), 255, np.uint8)], 1)
     path = os.path.join(ROOT, "web", spec["file"])
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
         f.write(rgba.tobytes())
-    report = {"view": view, "blender": bpy.app.version_string, "size": spec["size"], "bytes": rgba.nbytes}
+    report = {"view": view, "look": look, "blender": bpy.app.version_string, "size": spec["size"], "bytes": rgba.nbytes}
     if check:  # LUT vs Blender on random scene values (2^-10 … 2^3)
         rng = np.random.default_rng(15)
         test = 2.0 ** rng.uniform(-10, 3, (6000, 3))
-        ref = view_transform(test, view, tmp)
+        ref = view_transform(test, view, tmp, look)
         lut = (q.astype(np.float64) / 255.0).reshape(spec["size"], spec["size"], spec["size"], 3)
         d = np.abs(lut_lookup(lut, spec, test) - ref) * 255.0
         report.update(mean_abs_255=round(float(d.mean()), 3), p99_255=round(float(np.percentile(d, 99)), 2),
