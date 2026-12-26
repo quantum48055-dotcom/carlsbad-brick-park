@@ -52,6 +52,9 @@
     "44": "1d54b8a",
     "45": "c94fb6e"
   },
-  "lock": null,
+  "lock": {
+    "loop": 47,
+    "started": "2026-12-26T03:05:53Z"
+  },
   "next_hint": "Loop 47 (P7): livelier brick tones and a little more light, against the even look of big faces."
 }
