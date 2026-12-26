@@ -43,3 +43,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,bricks,floating
 42,P6,Scene polish before the final pictures,99,G1:ok G2:ok G3:ok G4:ok,KEEP,1.823,122,1235028,35690,0,0,89.9,one evaluator pass (24); initial 3.816 MB total 8.218 MB
 43,P6,Lawns as studded base plates,99,G1:ok G2:ok G3:ok G4:ok,KEEP,1.875,122,1253366,35690,0,0,108.32,"two evaluator passes (24, 24); initial 3.873 MB total 8.493 MB"
 44,P6,"A sky with clouds, then stills and the ride film",99,G1:ok G2:ok G3:ok G4:ok,KEEP,1.875,122,1253366,35690,0,0,86.25,"three evaluator passes (24, 24, 24); clouds and stud fade fixed between them; initial 3.966 MB total 8.586 MB"
+45,P6,"Close-range grass and squares, then the flythrough and the L4 notebook",100,G1:ok G2:ok G3:ok G4:ok,KEEP,2.005,126,1274792,35642,0,0,84.14,"two evaluator passes (24, 25); first try had 409 k triangles on phones, fixed; initial 4.105 MB total 12.231 MB"
