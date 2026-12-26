@@ -34,7 +34,10 @@ export function setupScatterLod(spec = {}, low = false) {
         v.set(mats[i * 16 + 12], mats[i * 16 + 13], mats[i * 16 + 14]).applyMatrix4(s.hi.matrixWorld);
         pos.set([v.x, v.y, v.z], i * 3);
       }
-      for (const o of [s.hi, s.lo]) { o.computeBoundingSphere(); o.frustumCulled = false; }
+      for (const o of [s.hi, s.lo]) {
+        o.computeBoundingSphere(); o.frustumCulled = false;
+        o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor?.setUsage(THREE.DynamicDrawUsage);
+      }
       list.push({ name, ...s, n, mats, matsLo, cols, pos });
       report.plants += n;
     }

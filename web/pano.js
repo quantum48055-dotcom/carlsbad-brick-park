@@ -2,33 +2,21 @@
 // quad. The picture centre faces the zone's view target, so yaw 0 looks at the set piece. The pictures already carry
 // Blender's display transform: they are drawn as they are, without the viewer's tone mapping.
 import * as THREE from 'three';
-
-const VERT = `
-varying vec2 vNdc;
-void main() { vNdc = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-
-const FRAG = `
-precision highp float;
-uniform sampler2D uMap;
-uniform vec2 uTan;      // half-width and half-height of the view at distance 1
-uniform float uYaw;     // turn to the right, radians
-uniform float uPitch;   // look up, radians
-varying vec2 vNdc;
-void main() {
-  vec3 d = normalize(vec3(vNdc * uTan, -1.0));
-  float cp = cos(uPitch), sp = sin(uPitch);
-  d = vec3(d.x, d.y * cp - d.z * sp, d.y * sp + d.z * cp);
-  float lon = atan(d.x, -d.z) + uYaw;
-  gl_FragColor = vec4(texture2D(uMap, vec2(fract(0.5 + lon / 6.28318530718), 0.5 + asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359)).rgb, 1.0);
-}`;
+import { Fn, asin, atan, clamp, cos, float, fract, normalize, screenUV, sin, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 
 export function setupPanos(renderer, urls = {}) {
-  const uniforms = { uMap: { value: null }, uTan: { value: new THREE.Vector2(1, 1) }, uYaw: { value: 0 }, uPitch: { value: 0 } };
-  const scene = new THREE.Scene();
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false, toneMapped: false }));
-  quad.frustumCulled = false;
-  scene.add(quad);
-  const flat = new THREE.Camera();
+  const map = texture(new THREE.Texture()), span = uniform(new THREE.Vector2(1, 1));   // span = half-width and half-height of the view at distance 1
+  const yaw = uniform(0), pitch = uniform(0);                                          // turn to the right and look up, radians
+  const material = new THREE.NodeMaterial();
+  Object.assign(material, { depthTest: false, depthWrite: false });
+  material.fragmentNode = Fn(() => {
+    const ndc = vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)));
+    const e = normalize(vec3(ndc.mul(span), -1)), cp = cos(pitch), sp = sin(pitch);
+    const d = vec3(e.x, e.y.mul(cp).sub(e.z.mul(sp)), e.y.mul(sp).add(e.z.mul(cp)));
+    const lon = atan(d.x, d.z.negate()).add(yaw);
+    return vec4(map.sample(vec2(fract(lon.div(Math.PI * 2).add(0.5)), asin(clamp(d.y, -1, 1)).div(Math.PI).add(0.5))).level(0).rgb, 1);
+  })();
+  const quad = new THREE.QuadMesh(material);
   const state = { active: false, zone: null, yaw: 0, pitch: 0, fov: 75, vYaw: 0, drag: null, dirty: true };
   const loader = new THREE.TextureLoader(), textures = new Map(), el = renderer.domElement;
 
@@ -47,7 +35,7 @@ export function setupPanos(renderer, urls = {}) {
         textures.delete(old);
       }
     }
-    uniforms.uMap.value = textures.get(zone);
+    map.value = textures.get(zone);
     Object.assign(state, { active: true, zone, yaw: 0, pitch: 0, fov: 75, vYaw: 0, dirty: true });
     return true;
   }
@@ -71,10 +59,10 @@ export function setupPanos(renderer, urls = {}) {
     if (!state.drag && Math.abs(state.vYaw) > 1e-4) { state.yaw += state.vYaw; state.vYaw *= 0.93; state.dirty = true; }
     if (!state.dirty) return false;
     const t = Math.tan(THREE.MathUtils.degToRad(state.fov) / 2);
-    uniforms.uTan.value.set(t * window.innerWidth / window.innerHeight, t);
-    uniforms.uYaw.value = state.yaw;
-    uniforms.uPitch.value = state.pitch;
-    renderer.render(scene, flat);
+    span.value.set(t * window.innerWidth / window.innerHeight, t);
+    yaw.value = state.yaw;
+    pitch.value = state.pitch;
+    quad.render(renderer);
     state.dirty = false;
     return true;
   }

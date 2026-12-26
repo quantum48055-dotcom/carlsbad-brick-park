@@ -19,6 +19,10 @@
       background: #ffffffd9; color: #20242a; cursor: pointer; }
     #modes button.on { background: #2f6fd6; color: #fff; }
     #modes select { font: 600 12px system-ui, sans-serif; padding: 4px 8px; border: 0; border-radius: 14px; background: #ffffffd9; color: #20242a; }
+    #backend { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+    #backend::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: #2fa84f; }
+    #backend.other::before { background: #e08a1e; }
+    #notice { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); max-width: min(520px, calc(100% - 40px)); padding: 9px 14px; border-radius: 12px; background: #20242ae6; color: #fff; font-size: 13px; line-height: 1.4; }
     #card { position: fixed; left: 10px; bottom: 26px; max-width: 300px; padding: 10px 12px 12px; border-radius: 10px;
       background: #ffffffeb; color: #20242a; box-shadow: 0 2px 10px #0004; font-size: 12px; line-height: 1.35; }
     #card .card-num { padding-right: 20px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
@@ -47,7 +51,9 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "./vendor/three.module.js",
+      "three": "./vendor/three.webgpu.js",
+      "three/webgpu": "./vendor/three.webgpu.js",
+      "three/tsl": "./vendor/three.tsl.js",
       "three/addons/": "./vendor/addons/"
     }
   }
@@ -59,7 +65,8 @@
   <div id="fade"></div>
   <div id="loader"><div class="load-name">Brick Park 3D</div><div class="load-track"><div id="load-bar"></div></div></div>
   <div id="zones-pill" hidden></div>
-  <div id="modes" hidden><button data-mode="orbit" class="on">Orbit</button><button data-mode="tour">Guided tour</button><button data-mode="ride">Ride</button><select id="ride-pick" aria-label="Coaster" hidden></select></div>
+  <div id="modes" hidden><button data-mode="orbit" class="on">Orbit</button><button data-mode="tour">Guided tour</button><button data-mode="ride">Ride</button><select id="ride-pick" aria-label="Ride" hidden></select><button id="backend" aria-live="polite"></button></div>
+  <div id="notice" role="status" hidden></div>
   <div id="card" hidden><button class="card-close" aria-label="Close">×</button>
     <div class="card-num"></div><div class="card-name"></div><div class="card-theme"></div><div class="card-live" hidden></div>
     <button class="card-pano" hidden>Look around in 360°</button>

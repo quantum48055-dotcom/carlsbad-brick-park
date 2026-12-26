@@ -7,13 +7,14 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
 import { makeRideCar, rideClearance, ridePose, rideRoll, rideSpeed, rideTracks } from './ride.js';
 import { cutIntoCells } from './cells.js';
-import { useCentroidVaryings } from './centroid.js';
-import { setupStill } from './still.js';
+import { backendInfo, makeRenderer } from './gpu.js';
+import { exposure, makeDisplay } from './display.js';
+import { setupFrame } from './frame.js';
+import { skyDome } from './sky.js';
 import { setupStudLod } from './studlod.js';
 import { studLawns } from './lawn.js';
 import { setupLawnStuds } from './lawnstuds.js';
 import { setupScatterLod } from './scatterlod.js';
-import { addViewLut, useViewLut } from './tonemap.js';
 import { setupPanos } from './pano.js';
 import { setupSunShadow } from './shadow.js';
 
@@ -29,16 +30,6 @@ async function loadJSON(url) {
   return res.json();
 }
 
-function makeRenderer(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  container.appendChild(renderer.domElement);
-  return renderer;
-}
-
 // Time of day (loop 29): ?tod=<preset> picks a lighting.json preset (default lighting.default); the preset's own sky
 // colours override lighting.sky, as render/preview.py preset_sky does. The toggle button swaps presets in place.
 function activeLighting(data, want = new URLSearchParams(location.search).get('tod')) {
@@ -46,6 +37,18 @@ function activeLighting(data, want = new URLSearchParams(location.search).get('t
   const preset = data.presets[name];
   const clouds = data.clouds && { ...data.clouds, ...(preset.clouds ?? {}) };
   return { ...data, default: name, sky: { ...data.sky, ...(preset.sky ?? {}), clouds } };
+}
+
+// The badge says which graphics backend draws the page; a press shows the card and the frame rate. A fallback says so at once.
+function showBackend(info, rate) {
+  const btn = document.getElementById('backend'), notice = document.getElementById('notice');
+  btn.textContent = info.label;
+  btn.classList.toggle('other', !info.webgpu || info.software);
+  btn.title = info.detail;
+  let timer = 0;
+  const say = (text, ms) => { notice.textContent = text; notice.hidden = false; clearTimeout(timer); timer = setTimeout(() => { notice.hidden = true; }, ms); };
+  btn.addEventListener('click', () => { if (notice.hidden) say(`${info.detail}. ${rate()}`, 8000); else notice.hidden = true; });
+  if (!info.webgpu || info.software) say(info.detail, 12000);
 }
 
 const presetLabel = (n) => n.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -115,8 +118,6 @@ function skyIrradianceColor(sky, steps = 64) {
   return acc.multiplyScalar(sky.strength / wsum);
 }
 
-const cloudTones = (c) => (c ? [new THREE.Color(c.shade).multiplyScalar(c.strength), new THREE.Color(c.color).multiplyScalar(c.strength)] : [new THREE.Color(), new THREE.Color()]);
-
 // lighting.clouds.file (scripts/gen_clouds.py): red = cover, green = light, by azimuth and elevation. Without it the sky stays clear.
 async function loadClouds(spec) {
   if (!spec) return null;
@@ -133,59 +134,9 @@ async function loadClouds(spec) {
   }
 }
 
-// Sky dome with the same gradient as the Cycles world (render/preview.py): horizon → zenith by
-// view elevation ** exponent, evaluated per pixel (per-vertex colours band near the horizon, where the
-// exponent is steep). Below the horizon it shows the horizon colour like the Cycles world, or `below`
-// (the lawn bounce) when it is used as the environment light.
-function skyDome(sky, below = null) {
-  const geo = new THREE.SphereGeometry(15000, 48, 24);
-  const u = {
-    uHorizon: { value: new THREE.Color(sky.horizon).multiplyScalar(sky.strength) },
-    uZenith: { value: new THREE.Color(sky.zenith).multiplyScalar(sky.strength) },
-    uBelow: { value: below ? below.clone() : new THREE.Color(sky.horizon).multiplyScalar(sky.strength) },
-    uExp: { value: sky.exponent },
-    uClouds: { value: sky.clouds?.map ?? null },
-    uCloudTone: { value: cloudTones(sky.clouds) },
-    uCloudTop: { value: THREE.MathUtils.degToRad(sky.clouds?.top_deg ?? 90) },
-  };
-  const mat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
-  mat.onBeforeCompile = (shader) => {
-    addViewLut(shader);
-    Object.assign(shader.uniforms, u);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSkyDir;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkyDir = position;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-varying vec3 vSkyDir;
-uniform vec3 uHorizon;
-uniform vec3 uZenith;
-uniform vec3 uBelow;
-uniform float uExp;${sky.clouds?.map ? '\nuniform sampler2D uClouds;\nuniform vec3 uCloudTone[2];\nuniform float uCloudTop;' : ''}`)
-      .replace('#include <color_fragment>', `float skyUp = normalize( vSkyDir ).y;
-diffuseColor.rgb = skyUp < 0.0 ? uBelow : mix( uHorizon, uZenith, pow( max( skyUp, 0.0 ), uExp ) );${sky.clouds?.map ? `
-if ( skyUp > 0.0 ) {
-  vec2 cloud = texture2D( uClouds, vec2( fract( atan( -vSkyDir.z, vSkyDir.x ) / 6.28318530718 ), min( asin( min( skyUp, 1.0 ) ) / uCloudTop, 1.0 ) ) ).rg;
-  diffuseColor.rgb = mix( diffuseColor.rgb, mix( uCloudTone[ 0 ], uCloudTone[ 1 ], cloud.g ), cloud.r );
-}` : ''}`);
-  };
-  const dome = new THREE.Mesh(geo, mat);
-  dome.userData.setSky = (q) => {
-    u.uHorizon.value.set(q.horizon).multiplyScalar(q.strength);
-    u.uZenith.value.set(q.zenith).multiplyScalar(q.strength);
-    if (!below) u.uBelow.value.copy(u.uHorizon.value);
-    u.uExp.value = q.exponent;
-    u.uCloudTone.value = cloudTones(q.clouds);
-  };
-  dome.name = 'sky_dome';
-  dome.renderOrder = -1;
-  dome.frustumCulled = false;
-  return dome;
-}
-
-// park.glb ships positions/normals quantized (KHR_mesh_quantization, int16/int8) to keep the download
-// small. Software WebGL (and some mobile GPUs) draw normalized-int vertex data on a slow path, so
-// expand POSITION and NORMAL back to float32 once after load; the node transforms stay as exported.
+// park.glb ships positions, normals and colours quantized (KHR_mesh_quantization, int16/int8) to keep the download small.
+// WebGPU has no three-part 8- or 16-bit vertex formats, so positions, normals and instance colours go back to float32 once
+// after loading and vertex colours get a fourth part; the node transforms stay as exported.
 function floatVertexData(root) {
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -195,6 +146,18 @@ function floatVertexData(root) {
       const n = a.count, k = a.itemSize, out = new Float32Array(n * k);
       for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) out[i * k + c] = a.getComponent(i, c);
       o.geometry.setAttribute(name, new THREE.BufferAttribute(out, k));
+    }
+    const c = o.geometry.getAttribute('color');
+    if (c && c.itemSize === 3 && !(c.array instanceof Float32Array)) {
+      const full = c.array instanceof Uint8Array ? 255 : 65535, out = new c.array.constructor(c.count * 4).fill(full);
+      for (let i = 0; i < c.count; i++) for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.round(c.getComponent(i, k) * full);
+      o.geometry.setAttribute('color', new THREE.BufferAttribute(out, 4, true));
+    }
+    const ic = o.isInstancedMesh ? o.instanceColor : null;
+    if (ic && (ic.itemSize !== 3 || !(ic.array instanceof Float32Array))) {
+      const out = new Float32Array(ic.count * 3);
+      for (let i = 0; i < ic.count; i++) for (let k = 0; k < 3; k++) out[i * 3 + k] = ic.getComponent(i, k);
+      o.instanceColor = new THREE.InstancedBufferAttribute(out, 3);
     }
   });
 }
@@ -271,18 +234,17 @@ async function main() {
   const zones = zonesData.zones || [];
   const railData = await loadJSON(base + 'ride_rails.json').catch(() => null);  // optional build output
 
-  useCentroidVaryings();                                   // before any material compiles
   const low = lowTier();
-  const renderer = makeRenderer(document.getElementById('app'));
+  const renderer = await makeRenderer(document.getElementById('app'));
+  const backend = backendInfo(renderer);
   const view = { prev: new Float64Array(32), still: 0, hq: false };        // still-frame state, see the render loop
-  renderer.info.autoReset = false;
-  const still = setupStill(renderer);
   let stillSamples = low ? 4 : config.still_samples ?? 8;
-  const wake = () => { view.still = 0; view.hq = false; still.reset(); window.__metrics.hq = false; };
+  const wake = () => { view.still = 0; view.hq = false; frame.reset(); window.__metrics.hq = false; };
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 80000);
-  renderer.toneMappingExposure = Math.pow(2, lighting.exposure ?? 0);
-  const [viewLut, cloudMap] = await Promise.all([useViewLut(renderer, lighting.viewer_lut), loadClouds(lightingData.clouds)]);   // Blender's display transform (before any shader compiles)
+  exposure.value = Math.pow(2, lighting.exposure ?? 0);
+  const [display, cloudMap] = await Promise.all([makeDisplay(lighting.viewer_lut), loadClouds(lightingData.clouds)]);   // Blender's display transform
+  const frame = setupFrame(renderer, display);
   if (cloudMap) { lightingData.clouds.map = cloudMap; lighting = activeLighting(lightingData, lighting.default); }
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -537,6 +499,9 @@ async function main() {
 
   document.getElementById('loader').remove();
   document.getElementById('modes').hidden = false;
+  document.getElementById('modes').appendChild(document.getElementById('backend'));   // after the time-of-day button
+  const pace = { ms: 16 };                                  // smoothed time between moving frames, see the render loop
+  showBackend(backend, () => `${Math.round(1000 / pace.ms)} pictures a second while the view moves`);
 
   // The rest of the park: planting first, then the zones, nearest to the camera first, three files at a time.
   async function loadZones() {
@@ -600,7 +565,7 @@ async function main() {
 
   // Still-frame supersampling: while anything moves the renderer runs at the base pixel ratio; once the view has held
   // still for a few frames it draws at the still ratio (2x by default, MSAA on top), adds config.still_samples pictures
-  // shifted by less than a pixel (web/still.js) and then idles until the view changes. A machine that needs more than
+  // shifted by less than a pixel (web/frame.js) and then idles until the view changes. A machine that needs more than
   // slow_ms for such a frame stops after two.
   const baseRatio = Math.min(window.devicePixelRatio, low ? 1.5 : 2);
   const stillRatio = Math.max(baseRatio, low ? 1.5 : config.still_pixel_ratio ?? 2);
@@ -641,26 +606,27 @@ async function main() {
     if (shadow) shadow.update(camera, state.mode === 'orbit' ? controls.target : null);
     view.still = viewChanged() ? 0 : view.still + 1;
     const now0 = performance.now();
-    if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; still.reset(); }
+    if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; frame.reset(); }
     let rendered = 'none';
-    if (view.still < 3 || !view.hq) renderer.info.reset();      // counts one displayed frame, still passes included
+    if (view.still < 3 || (!view.hq && stillSamples > 0)) renderer.info.reset();      // counts one displayed frame, still passes included
     if (panos.state.active) {
       if (renderer.getPixelRatio() !== baseRatio) renderer.setPixelRatio(baseRatio);
       if (view.still === 0) panos.touch();
       if (panos.render()) rendered = 'base';
       view.hq = view.still >= 3;
-    } else if (view.still < 3) { renderer.render(scene, camera); rendered = 'base'; }
-    else if (!view.hq && still.ready()) {
-      if (still.count() === 0) renderer.setPixelRatio(stillRatio);
-      const slow = still.count() > 0 && still.ms() > (config.slow_ms ?? 250);       // time the last picture took on the card
-      const k = still.step(scene, camera);
+    } else if (view.still < 3) { frame.draw(scene, camera); rendered = 'base'; }
+    else if (!view.hq && stillSamples === 0) view.hq = true;       // eval: the plain moving picture is enough
+    else if (!view.hq && frame.ready()) {
+      if (frame.count() === 0) renderer.setPixelRatio(stillRatio);
+      const slow = frame.count() > 0 && frame.ms() > (config.slow_ms ?? 250);       // time the last picture took on the card
+      const k = frame.step(scene, camera);
       const want = parts.loaded + parts.failed < parts.total ? 1 : stillSamples;   // no long averages while zones still arrive
       view.hq = k >= want || (slow && !forceStill && k >= 2);
       rendered = 'hq';
     }
     const now = performance.now();
     frames += 1;
-    if (rendered === 'base') frameMs += now - last;
+    if (rendered === 'base') { frameMs += now - last; pace.ms += (now - last - pace.ms) * 0.08; }
     else if (rendered === 'hq') { hqFrames += 1; hqMs += now - now0; }
     if (rendered === 'base') baseFrames += 1;
     last = now;
@@ -671,22 +637,24 @@ async function main() {
       pixel_ratio: renderer.getPixelRatio(),
       still_pixel_ratio: stillRatio,
       hq_frames: hqFrames,
-      still_samples: still.count(),
-      still_ms: +still.ms().toFixed(1),
+      still_samples: frame.count(),
+      still_ms: +frame.ms().toFixed(1),
       hq_frame_ms: hqFrames ? +(hqMs / hqFrames).toFixed(2) : null,
       ready: true,
       load_ms: window.__metrics.load_ms ?? Math.round(now - t0),
       parts,
       quality: low ? 'low' : 'high',
-      calls: info.render.calls,
+      backend,
+      calls: info.render.drawCalls,
       triangles: info.render.triangles,
+      programs: info.memory.programs,
       textures: info.memory.textures,
       geometries: info.memory.geometries,
       frames,
       avg_frame_ms: +(frameMs / Math.max(1, baseFrames)).toFixed(2),
       idle_frames: frames - baseFrames - hqFrames,
       water_env: reflective,
-      view_lut: viewLut,
+      view_lut: display.lut,
       lod,
       shadow: shadow ? shadow.info() : { enabled: false },
       features: {
@@ -711,4 +679,6 @@ async function main() {
 main().catch((err) => {
   console.error(err);
   window.__metrics = { ready: false, error: String(err) };
+  const loader = document.getElementById('loader');
+  if (loader) loader.querySelector('.load-name').textContent = 'The park could not start: ' + (err?.message ?? err);
 });

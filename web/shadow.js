@@ -5,8 +5,17 @@
 // shadow does not crawl while the view moves. The map is re-rendered only when the box changes (the viewer
 // idles while the view holds still). Casters and receivers come from mesh names (lighting.viewer_shadow).
 import * as THREE from 'three';
+import { float, reference, renderGroup, texture, vec2 } from 'three/tsl';
 
 function nameOf(o) { return `${o.name} ${o.parent?.name || ''}`; }
+
+// Soft edge without noise: nine hardware comparisons, one texel apart, each already blended between four texels.
+function softFilter({ depthTexture, shadowCoord, shadow }) {
+  const texel = vec2(1).div(reference('mapSize', 'vec2', shadow).setGroup(renderGroup));
+  let sum = float(0);
+  for (const y of [-1, 0, 1]) for (const x of [-1, 0, 1]) sum = sum.add(texture(depthTexture, shadowCoord.xy.add(vec2(x, y).mul(texel))).compare(shadowCoord.z));
+  return sum.div(9);
+}
 
 export function setupSunShadow(renderer, scene, sun, cfg) {
   if (!sun || !cfg || cfg.enabled === false) return null;
@@ -26,12 +35,12 @@ export function setupSunShadow(renderer, scene, sun, cfg) {
   }
   add(scene);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  sun.shadow.autoUpdate = false;
+  sun.shadow.filterNode = softFilter;
   sun.castShadow = true;
   sun.shadow.mapSize.set(size, size);
   sun.shadow.bias = cfg.bias ?? -0.0004;
-  sun.shadow.radius = cfg.radius ?? 2;
   scene.add(sun.target);
 
   const dir = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), up0 = new THREE.Vector3();
@@ -78,7 +87,7 @@ export function setupSunShadow(renderer, scene, sun, cfg) {
     sun.target.updateMatrixWorld();
     sun.updateMatrixWorld();
     sun.shadow.normalBias = texel * (cfg.normal_bias_texels ?? 1.5);
-    renderer.shadowMap.needsUpdate = true;
+    sun.shadow.needsUpdate = true;
     state.updates += 1;
     return true;
   }

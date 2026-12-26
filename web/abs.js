@@ -1,87 +1,46 @@
 // ABS plastic look for the bricks (P4, loop 26). Same numbers as the Cycles material (build/materials.py
 // abs_plastic), all from palette.material:
-//   clear coat     MeshPhysicalMaterial clearcoat / clearcoatRoughness (coat, coat_roughness) on base roughness;
-//   bevel          the body shader bends the normal toward the edge bisector within bevel_m of each box edge
-//                  (object space), faded out once the bevel is narrower than about a pixel (a one-pixel
-//                  catch-light at mid range aliased into dashes, loop 26 pass 1);
-//   seam shadow    side faces darken toward the top and bottom seams over seam_ao.distance_m by
-//                  seam_ao.strength; below a pixel the band widens to one pixel at the averaged strength.
+//   clear coat     clearcoat / clearcoatRoughness (coat, coat_roughness) on base roughness;
+//   tilt           every brick sits a hair differently (one small random lean per brick);
+//   bevel          the normal bends toward the edge bisector within bevel_m of each box edge (object space), faded out
+//                  once the bevel is narrower than about a pixel (a one-pixel catch-light at mid range aliased into dashes);
+//   seam shadow    side faces darken toward the top and bottom seams over seam_ao.distance_m by seam_ao.strength; below a
+//                  pixel the band widens to one pixel at the averaged strength.
 import * as THREE from 'three';
+import { abs, clamp, float, fwidth, hash, instanceIndex, length, max, normalGeometry, normalize, sign, smoothstep, step, varying, vec3 } from 'three/tsl';
 
 const cache = new Map();
 
 export function absMaterial(base, m = {}) {
-  const key = base.uuid;
-  if (cache.has(key)) return cache.get(key);
-  const mat = new THREE.MeshPhysicalMaterial({
-    name: base.name,
-    color: base.color.clone(),
-    map: base.map ?? null,
-    vertexColors: base.vertexColors,
-    roughness: m.roughness ?? base.roughness ?? 0.2,
-    metalness: 0,
-    clearcoat: m.coat ?? 0,
-    clearcoatRoughness: m.coat_roughness ?? 0.05,
-    ior: 1.5,
-    side: base.side,
-    transparent: base.transparent,
-    opacity: base.opacity,
+  const key = [base.name, base.color.getHexString(), base.vertexColors, base.side, base.transparent, base.opacity].join('|');   // each file brings its own copy
+  if (cache.has(key) && !base.map) return cache.get(key);
+  const mat = new THREE.MeshPhysicalNodeMaterial();
+  Object.assign(mat, {
+    name: base.name, map: base.map ?? null, vertexColors: base.vertexColors, roughness: m.roughness ?? base.roughness ?? 0.2, metalness: 0,
+    clearcoat: m.coat ?? 0, clearcoatRoughness: m.coat_roughness ?? 0.05, ior: 1.5, side: base.side, transparent: base.transparent, opacity: base.opacity,
   });
+  mat.color.copy(base.color);
   cache.set(key, mat);
   return mat;
 }
 
-// GLSL for the body shader (studlod.js reliefMaterial adds it). Needs varyings vAbsLocal (object-space
-// position minus the box centre), vAbsN (object-space normal) and the view-space local axes vStudTX/TY/TZ.
-export function absUniforms(m = {}) {
-  const ao = m.seam_ao ?? {};
-  return {
-    uAbsBevel: { value: m.bevel_m ?? 0 },
-    uAbsTilt: { value: m.tilt ?? 0 },
-    uAbsAo: { value: new THREE.Vector2(ao.distance_m ?? 0.05, ao.strength ?? 0) },
-  };
+// local = object-space position minus the box centre, half = half box size, axes = the brick's x, y, z in view space.
+export function absSeam(m, local, half) {   // 1 = open face, 1 - strength = in the seam; side faces only
+  const ao = m.seam_ao ?? {}, dist = ao.distance_m ?? 0.05, strength = ao.strength ?? 0;
+  const dy = half.y.sub(abs(local.y)), w = max(float(dist), fwidth(local.y));
+  const seam = float(1).sub(float(strength * dist).div(w).mul(float(1).sub(smoothstep(0, w, dy))));
+  return abs(varying(normalGeometry).y).greaterThan(0.5).select(float(1), seam);
 }
 
-export const ABS_VERT_DECL = `
-varying vec3 vAbsLocal;
-varying vec3 vAbsN;
-varying vec3 vAbsLean;`;
-
-export const ABS_VERT_BODY = `
-vAbsLocal = position - uStudCentre;
-vAbsN = normal;
-vAbsLean = vec3(0.0);
-#ifdef USE_INSTANCING
-vAbsLean = fract(sin(vec3(dot(instanceMatrix[3].xyz, vec3(12.99, 78.23, 37.72)), dot(instanceMatrix[3].xyz, vec3(39.35, 11.14, 83.16)), dot(instanceMatrix[3].xyz, vec3(73.16, 52.24, 9.15)))) * 4758.545) * 2.0 - 1.0;
-#endif`;
-
-export const ABS_FRAG_DECL = `
-uniform float uAbsBevel;
-uniform vec2 uAbsAo;
-uniform float uAbsTilt;
-uniform vec3 uAbsHalf;
-varying vec3 vAbsLocal;
-varying vec3 vAbsN;
-varying vec3 vAbsLean;
-float absSeam() {   // 1 = open face, 1 - strength = in the seam; side faces only
-  if (abs(vAbsN.y) > 0.5 || uAbsAo.y <= 0.0) return 1.0;
-  float dy = uAbsHalf.y - abs(vAbsLocal.y);
-  float px = fwidth(vAbsLocal.y);
-  float w = max(uAbsAo.x, px);
-  return 1.0 - uAbsAo.y * (uAbsAo.x / w) * (1.0 - smoothstep(0.0, w, dy));
-}`;
-
-export const ABS_FRAG_COLOR = `
-diffuseColor.rgb *= absSeam();`;
-
-export const ABS_FRAG_NORMAL = `
-normal = normalize(normal + uAbsTilt * (vAbsLean.x * vStudTX + vAbsLean.y * vStudTY + vAbsLean.z * vStudTZ));   // every brick sits a hair differently
-if (uAbsBevel > 0.0) {
-  vec3 q = uAbsHalf - abs(vAbsLocal);                 // distance to each pair of faces
-  vec3 s = sign(vAbsLocal);
-  vec3 an = abs(vAbsN);
-  float px = length(fwidth(vAbsLocal));
-  float amp = 1.0 - smoothstep(0.7 * uAbsBevel, 2.0 * uAbsBevel, px);   // off once the bevel is sub-pixel
-  vec3 t = clamp(1.0 - q / uAbsBevel, 0.0, 1.0) * amp * step(an, vec3(0.5));   // only the two in-face axes
-  normal = normalize(normal + t.x * s.x * vStudTX + t.y * s.y * vStudTY + t.z * s.z * vStudTZ);
-}`;
+export function absNormal(m, n, local, half, axes) {
+  const along = (v) => axes.x.mul(v.x).add(axes.y.mul(v.y)).add(axes.z.mul(v.z));
+  const lean = varying(vec3(hash(instanceIndex), hash(instanceIndex.add(100003)), hash(instanceIndex.add(200003))).mul(2).sub(1));
+  let out = normalize(n.add(along(lean).mul(m.tilt ?? 0)));
+  const bevel = m.bevel_m ?? 0;
+  if (bevel > 0) {
+    const amp = float(1).sub(smoothstep(0.7 * bevel, 2.0 * bevel, length(fwidth(local))));   // off once the bevel is sub-pixel
+    const t = clamp(float(1).sub(half.sub(abs(local)).div(bevel)), 0, 1).mul(amp).mul(step(abs(varying(normalGeometry)), vec3(0.5)));   // only the two in-face axes
+    out = normalize(out.add(along(t.mul(sign(local)))));
+  }
+  return out;
+}

@@ -108,6 +108,8 @@ export function setupLawnStuds(scene, spec, ext) {
   mesh.receiveShadow = true;
   mesh.count = 0;
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
   scene.add(mesh);
   const last = new THREE.Vector3(Infinity, 0, 0), m = mesh.instanceMatrix.array, col = mesh.instanceColor.array;
   const ok = new Map();                                        // cell → [z, gx, gy, r, g, b] or null, kept while walking
