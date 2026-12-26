@@ -41,13 +41,12 @@ log "blender: mode=$BLENDER_MODE version=${BPY_VER:-none}"
 if command -v npm >/dev/null 2>&1; then
   npm ci --silent --no-audit --no-fund >/dev/null 2>&1 || npm install --silent --no-audit --no-fund >/dev/null 2>&1
   mkdir -p web/vendor
-  cp node_modules/three/build/three.module.js web/vendor/three.module.js 2>/dev/null
-  cp node_modules/three/build/three.core.js web/vendor/three.core.js 2>/dev/null || true
+  for f in three.webgpu.js three.tsl.js three.nodes.js three.core.js; do cp node_modules/three/build/$f web/vendor/ 2>/dev/null; done
   mkdir -p web/vendor/addons/controls web/vendor/addons/loaders web/vendor/addons/utils web/vendor/addons/libs
   cp node_modules/three/examples/jsm/libs/meshopt_decoder.module.js web/vendor/addons/libs/ 2>/dev/null
   cp node_modules/three/examples/jsm/controls/OrbitControls.js web/vendor/addons/controls/ 2>/dev/null
   cp node_modules/three/examples/jsm/loaders/GLTFLoader.js web/vendor/addons/loaders/ 2>/dev/null
-  cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js web/vendor/addons/utils/ 2>/dev/null
+  cp node_modules/three/examples/jsm/utils/{BufferGeometryUtils,SkeletonUtils}.js web/vendor/addons/utils/ 2>/dev/null
 fi
 NODE_VER=$(node -v 2>/dev/null || echo none)
 GLTFT_VER=$(npx --no-install gltf-transform --version 2>/dev/null | tail -1 || echo none)

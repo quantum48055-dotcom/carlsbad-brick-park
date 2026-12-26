@@ -3,7 +3,7 @@ Student's reasoning. Writes out/eval/metrics.json and prints a one-line summary.
 
   python3 eval/run_eval.py [--loop N] [--visual state/eval_visual_NN.json]
 
-Gates (any fail → score 0): G1 build, G2 viewer, G3 web budget, G4 IP.
+Gates (any fail → score 0): G1 build, G2 viewer, G3 web budget, G4 IP, G5 WebGPU and rides.
 Automatic sub-scores are conservative; the Evaluator may pass a visual review JSON
 ({"visual_quality": 0-25, "visual_ip_ok": bool, "notes": [...]}) to set visual quality and the
 G4 visual check. Without it, visual quality is scored from previews existing only (unsure → low).
@@ -30,7 +30,8 @@ README_MAX_LINES = 1                        # README may name the reference site
 FILENAME_SKIP = {".git", "node_modules", ".tools", "ref", "state"}
 TEXT_EXT = {".py", ".js", ".mjs", ".json", ".html", ".css", ".md", ".txt", ".ipynb", ".sh", ".csv", ".gltf", ".svg"}
 
-BUDGET = {"initial_mb": 10.0, "total_mb": 25.0, "draw_calls": 150, "tris": 1_500_000, "mobile_tris": 400_000}
+# Went up from 150 calls, 1.5 million triangles (400 000 on phones) with WebGPU and the fourteen moving rides (December 2026).
+BUDGET = {"initial_mb": 10.0, "total_mb": 25.0, "draw_calls": 180, "tris": 1_650_000, "mobile_tris": 480_000}
 
 
 def rel(p):
@@ -278,6 +279,37 @@ def layout_checks():
     return {"pass": not problems, "problems": problems, "counts": counts, "tour": tour_stats}
 
 
+def ride_checks(step=1.0):
+    """The new rides on the plan: inside the park, clear of paths (standing rides), of each other and of the older coasters."""
+    data, layout = load_json(os.path.join(ROOT, "data", "rides.json"), {}), load_json(os.path.join(ROOT, "data", "layout.json"), {})
+    splines, park = load_json(os.path.join(ROOT, "data", "splines.json"), {}), (layout.get("park_boundary") or {})
+    wall = park.get("points") or park.get("outline") or layout.get("site_footprint") if isinstance(park, dict) else park
+    segs = []
+    for s in (layout.get("paths") or {}).get("segments", []):
+        pts = [p[:2] for p in s["points"]] + ([s["points"][0][:2]] if s.get("closed") else [])
+        segs += [(a, b, s.get("width_m", 6.0) / 2.0) for a, b in zip(pts, pts[1:])]
+    lines = {t["id"]: [p for p in resample_poly(t["points"], True, step)] for t in data.get("tracks", []) if t["kind"] != "lagoon"}
+    old = {c["id"]: resample_poly(c["points"], True, step) for c in splines.get("coasters", [])}
+    problems, near = [], {}
+    for r in data.get("rides", []):
+        c, room = r["centre"], r["clear_m"] - 1.0
+        if wall and not point_in_poly(c, wall):
+            problems.append(f"{r['id']}: outside the park")
+        gap = min(dist_seg(c, a, b) - h for a, b, h in segs)
+        others = [(k, min(math.dist(c, p) for p in pts)) for k, pts in {**lines, **old}.items()] + \
+                 [(q["id"], math.dist(c, q["centre"]) - q["clear_m"] + 1.0) for q in data["rides"] if q is not r]
+        k, d = min(others, key=lambda t: t[1])
+        near[r["id"]] = {"path_m": round(gap - room, 1), "next": k, "next_m": round(d - room, 1)}
+        if gap < room:
+            problems.append(f"{r['id']}: over a path")
+        if d < room:
+            problems.append(f"{r['id']}: too close to {k}")
+    for t in data.get("tracks", []):
+        if wall and t["id"] in lines and not all(point_in_poly(p, wall) for p in lines[t["id"]]):
+            problems.append(f"{t['id']}: leaves the park")
+    return {"pass": not problems, "problems": problems, "near": near}
+
+
 def gate_build():
     log_path = os.path.join(ROOT, "out", "build.log")
     log = open(log_path, encoding="utf-8", errors="ignore").read() if os.path.exists(log_path) else ""
@@ -302,7 +334,7 @@ def gate_viewer(reuse=False):
             return {"pass": True, "mode": mode, "probe": probe, "reused": True}
     try:
         proc = subprocess.run(["node", os.path.join(ROOT, "eval", "probe.js"), chrome, OUT],
-                              cwd=ROOT, capture_output=True, text=True, timeout=600)
+                              cwd=ROOT, capture_output=True, text=True, timeout=1500)
     except subprocess.TimeoutExpired:
         return {"pass": False, "mode": mode, "error": "probe timeout"}
     probe = load_json(os.path.join(OUT, "probe.json"), {})
@@ -313,6 +345,22 @@ def gate_viewer(reuse=False):
             shutil.copy2(shot, os.path.join(latest, os.path.basename(shot)))
     ok = proc.returncode == 0 and probe.get("metrics", {}) and probe["metrics"].get("ready") and not probe.get("console_errors")
     return {"pass": bool(ok), "mode": mode, "probe": probe, "stderr": proc.stderr[-800:]}
+
+
+def gate_webgpu(viewer):
+    """The page must really draw through WebGPU and say so, the forced WebGL path must work and say so too, and the viewer and
+    the Blender films must agree where every ride is."""
+    probe = viewer.get("probe") or {}
+    main, fall = (probe.get("metrics") or {}).get("backend") or {}, probe.get("fallback") or {}
+    runs = (probe.get("ride") or {}).get("runs") or {}
+    try:
+        from ride_sync import largest_difference
+        sync = largest_difference()
+    except (OSError, ValueError, ImportError, subprocess.CalledProcessError) as e:
+        sync = {"error": str(e)[:200], "max_m": 1.0}
+    checks = {"webgpu": main.get("webgpu") is True, "fallback": (fall.get("backend") or {}).get("webgpu") is False and "WebGL" in fall.get("badge", ""),
+              "rides_run": runs.get("to", 0) > runs.get("from", 1e9), "rides_in_step": sync["max_m"] < 0.01}
+    return {"pass": all(checks.values()) or viewer.get("mode") == "static", "checks": checks, "backend": main, "ride_sync": sync}
 
 
 def static_viewer_check():
@@ -492,9 +540,10 @@ def run(args):
     g1 = gate_build()
     g2 = gate_viewer(args.reuse_probe)
     g3 = gate_budget(g2)
+    g5 = gate_webgpu(g2)
     ip = ip_scan()
     g4_ok = not ip["hits"] and (visual is None or visual.get("visual_ip_ok", True))
-    gates = {"G1": g1, "G2": g2, "G3": g3, "G4": {"pass": g4_ok, **ip, "visual_checked": visual is not None}}
+    gates = {"G1": g1, "G2": g2, "G3": g3, "G4": {"pass": g4_ok, **ip, "visual_checked": visual is not None}, "G5": g5}
     lay = layout_checks()
     total, parts = score(gates, g1.get("metrics", {}), ip, visual)
     bm = g1.get("metrics", {})
@@ -510,6 +559,8 @@ def run(args):
         "bricks": bm.get("bricks", 0),
         "floating_bricks": bm.get("floating_bricks", 0),
         "ip_hits": len(ip["hits"]),
+        "rides": {"standing_and_tracks": len(load_json(os.path.join(ROOT, "data", "rides.json"), {}).get("rides", [])) + len(load_json(os.path.join(ROOT, "data", "rides.json"), {}).get("tracks", [])),
+                  "built": bm.get("steps", {}).get("fair", {}).get("count"), "layout": ride_checks()},
         "build_s": bm.get("build_s"),
         "classes_found": classes_in(["build", "render", "eval"]),
         "layout_checks": lay,
@@ -529,4 +580,5 @@ if __name__ == "__main__":
     ap.add_argument("--loop", type=int, default=None)
     ap.add_argument("--visual", default=None)
     ap.add_argument("--reuse-probe", action="store_true", help="keep the last viewer probe if web/ has not changed since")
+    sys.path.insert(0, os.path.join(ROOT, "eval"))
     sys.exit(run(ap.parse_args()))

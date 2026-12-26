@@ -149,7 +149,7 @@ def table(pts, ups, v, ds):
 
 
 def sample_track(data, tr, level=None):
-    ds = {"coaster": 0.5, "channel": 0.6, "beam": 1.0}.get(tr["kind"], 1.0)
+    ds = {"coaster": 0.5, "channel": 0.8, "beam": 1.4}.get(tr["kind"], 1.0)
     rows, ds = centre_line(data, tr, level, ds)
     v = speeds([r[0] for r in rows], ds, tr, tr["speed"])
     fwd, ups = with_ups(rows, ds, v, tr.get("bank_deg", 0.0))
@@ -232,7 +232,7 @@ def on_path(data, x, y, extra):
     return False
 
 
-def build_coaster_track(data, tr, tk, pal):
+def build_coaster_track(data, tr, tk, pal, detail):
     acc, spec, col = ([], [], []), tr["track"], lambda k: hex_to_rgba(pal[tr["colors"][k]])
     pts, fr, ds, n = tk["pts"], side_frames(tk), tk["ds"], len(tk["pts"])
     off = lambda right, up: [tuple(p[c] + s[c] * right + u[c] * up for c in range(3)) for p, (t, s, u) in zip(pts, fr)]  # noqa: E731
@@ -275,12 +275,13 @@ def build_coaster_track(data, tr, tk, pal):
     line = [[c[0] + t[0] * (0.8 * k + 0.4 - L / 2), c[1] + t[1] * (0.8 * k + 0.4 - L / 2), a[2] - 0.2] for k in range(int(L / 0.8))]
     flat = [(t, s, [0.0, 0.0, 1.0])] * len(line)
     for q in (-0.8, 0.0, 0.8):
-        studs_on(acc, line, flat, q, 0.0, hex_to_rgba(pal["light_grey"]), 0.8)
+        studs_on(detail, line, flat, q, 0.0, hex_to_rgba(pal["light_grey"]), 0.8)
     return acc, smooth, {"supports": supports, "loop_top_m": round(max(pts[i][2] for i in crown) - pts[crown[0]][2], 1) if crown else 0.0}
 
 
-def build_channel(data, tr, tk, pal, water):
-    """Trough with block walls and a strip of water; on columns where it runs high. water = the shared water mesh."""
+def build_channel(data, tr, tk, pal, detail, water):
+    """Trough with block walls and a strip of water; on columns where it runs high. water = the shared water mesh, detail = the
+    shared mesh of small studs, which phones leave out."""
     spec, acc = tr["channel"], ([], [], [])
     pts, fr, ds, n = tk["pts"], side_frames(tk), tk["ds"], len(tk["pts"])
     pool, half, top = tr.get("pool"), spec["width_m"] / 2, spec["wall_m"] * 0.45
@@ -299,7 +300,7 @@ def build_channel(data, tr, tk, pal, water):
     low = -0.75 if tr.get("ground") else -0.4
     for s in (-1, 1):
         sweep(acc, pts, fr, rect(s * (half + 0.14) - 0.14, s * (half + 0.14) + 0.14, low, top), wall, keep, tone)
-        studs_on(acc, pts, fr, s * (half + 0.14), top, wall, ds, r=0.1, h=0.08, keep=keep)
+        studs_on(detail, pts, fr, s * (half + 0.14), top, wall, ds, r=0.1, h=0.08, keep=keep)
     sweep(acc, pts, fr, rect(-half, half, low, -0.12 if tr.get("ground") else -0.28), floor, keep)
     sweep(water, pts, fr, rect(-half, half, -0.2, 0.0), (1.0, 1.0, 1.0, 1.0), keep)
     supports = 0
@@ -337,7 +338,7 @@ def build_channel(data, tr, tk, pal, water):
     return acc, 0, {"supports": supports}
 
 
-def build_beam(data, tr, tk, pal):
+def build_beam(data, tr, tk, pal, _):
     spec, acc = tr["beam"], ([], [], [])
     pts, fr, ds, n = tk["pts"], side_frames(tk), tk["ds"], len(tk["pts"])
     w, h = spec["width_m"] / 2, spec["height_m"]

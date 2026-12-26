@@ -3,7 +3,7 @@
 // Blender films. Each brick model is one instanced mesh with two shapes: every brick near the camera, plain outer faces
 // farther away. Only the copies the camera can see are drawn.
 import * as THREE from 'three';
-import { attribute, mix, vec3, vertexColor } from 'three/tsl';
+import { attribute, mix, vec3 } from 'three/tsl';
 import { absMaterial } from './abs.js';
 import { allCopies, seatPose, stillSecond } from './ridemotion.js';
 
@@ -36,11 +36,12 @@ export function setupFair(scene, data, built, coasters, palette, opts = {}) {
       const paint = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
       geometry.setAttribute('paint', paint);
       const mat = absMaterial(o.material, m[2] ? { roughness: 0.35 } : palette.material);
-      mat.colorNode = vertexColor().rgb.mul(mix(vec3(1), attribute('paint', 'vec3'), attribute('tint', 'float')));      // only bricks marked "tint" take the copy's paint
+      mat.colorNode = mix(vec3(1), attribute('paint', 'vec3'), attribute('tint', 'float'));      // on top of the bricks' own colours: only those marked "tint" take the copy's paint
       const mesh = new THREE.InstancedMesh(geometry, mat, n);
       mesh.name = o.name.replace('ridepart_', 'ridecopies_');
       mesh.frustumCulled = false;
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.castShadow = opts.shadows !== false;
+      mesh.receiveShadow = true;
       mesh.count = 0;
       mesh.visible = false;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -65,6 +66,7 @@ export function setupFair(scene, data, built, coasters, palette, opts = {}) {
     if (!run && !state.dirty && !update.moved(camera)) return false;
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     state.moving = state.near = state.far = 0;
+    const tiny = (opts.tiny_px ?? 1.6) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / window.innerHeight * 2;   // radius in pixels below which a part is not drawn
     for (const set of sets.values()) {
       if (!set.hi || !set.lo) continue;
       const count = { hi: 0, lo: 0 };
@@ -74,8 +76,9 @@ export function setupFair(scene, data, built, coasters, palette, opts = {}) {
         const e = [m[0], m[8], -m[4], 0, m[2], m[10], -m[6], 0, -m[1], -m[9], m[5], 0, m[3], m[11], -m[7], 1];
         at.set(e[0] * v.x + e[4] * v.y + e[8] * v.z + e[12], e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13], e[2] * v.x + e[6] * v.y + e[10] * v.z + e[14]);
         ball.set(at, set.radius + 12);                      // some room outside the picture, so shadows do not pop
-        if (!frustum.intersectsSphere(ball)) continue;
-        const which = at.distanceTo(camera.position) - set.radius < nearM ? 'hi' : 'lo', mesh = set[which], k = count[which]++;
+        const d = at.distanceTo(camera.position);
+        if (d * tiny > set.radius || !frustum.intersectsSphere(ball)) continue;
+        const which = d - set.radius < nearM ? 'hi' : 'lo', mesh = set[which], k = count[which]++;
         mesh.instanceMatrix.array.set(e, k * 16);
         if (!tints.has(c.tint)) tints.set(c.tint, colour(c.tint).toArray());
         mesh.geometry.getAttribute('paint').array.set(tints.get(c.tint), k * 3);

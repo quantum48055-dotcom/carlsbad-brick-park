@@ -270,10 +270,10 @@ async function main() {
   const shadow = setupSunShadow(renderer, scene, sun, low ? { ...lighting.viewer_shadow, ...lighting.viewer_shadow.low } : lighting.viewer_shadow);   // before markers/car are added
   // Moving rides (web/fair.js). They run from the first picture on; people who asked their system for less motion start with them parked.
   const fair = setupFair(scene, rideData, rideTracks, splines.coasters || [], palette, {
-    near_m: low ? 22 : layout.stud_lod?.ride_near_m ?? 60, running: !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
+    near_m: low ? 22 : layout.stud_lod?.ride_near_m ?? 60, shadows: !low, tiny_px: low ? 4 : 1.6, running: !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
   const crowd = [];
   if (low) scene.traverse((o) => { if (o.isMesh && /^(visitors|furniture)$/.test(o.name)) crowd.push(o); });
-  const lighten = (part) => { if (low) part.traverse((o) => { if (/^(massdetail|platestuds)/.test(o.name)) o.visible = false; }); };   // phones: plain walls
+  const lighten = (part) => { if (low) part.traverse((o) => { if (/^(massdetail|platestuds|ridedetail)/.test(o.name)) o.visible = false; }); };   // phones: plain walls
   const crowdCells = crowd.flatMap((o) => cutIntoCells(o));
   const crowdFar = layout.stud_lod?.low_crowd_m ?? 70;
   function applyLighting(name) {

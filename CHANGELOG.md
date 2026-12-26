@@ -1,5 +1,18 @@
 # Changelog
 
+## December 2026: WebGPU, new rides, a start file for Windows
+- The web park draws through WebGPU (three.js r188, all materials rewritten in TSL): same colours as the Blender pictures, reversed
+  depth, 4x multisampling, the still-picture average. Browsers without WebGPU get WebGL 2, and a badge always says which one runs
+- Fourteen new original rides, packed from bricks like everything else: Horizon Wheel, Orchard Carousel, Ribbon Swings, Cowbell Drop,
+  Lantern Whirl, Tulip Hopper, Longsled Swing, Balloon Chaser (a coaster with a loop and banked turns), Canyon Flume, Skyline Monorail,
+  Lantern Canal Glide, Icefloe Drift, Lily Pad Rafts, Mosaic Rowboats. The four older coasters have moving brick trains
+- Every ride moves in the web park and in the Blender films by the same maths, has a seat with a view you can turn, and can be
+  watched from outside; a button parks them all
+- `start-windows.bat`: double-click to open the park on a Windows PC, nothing to install
+- New Blender films (on board the Balloon Chaser, the rides from outside, a new flythrough), ten stills, new panoramas
+- Checks: a fifth gate for WebGPU, its fallback and rides in step with the films; brick packing is cached, so rebuilds are quicker
+
+## The first fifty loops
 Fifty loops of plan, build, separate check and score. Scores are out of 100; every loop's plan and result is in `state/loop_NN.md`.
 
 ## Loops 41 to 50: panoramas, films, finish

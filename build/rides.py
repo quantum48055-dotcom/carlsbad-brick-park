@@ -3,12 +3,10 @@ splines.coasters (scripts/gen_coasters.py). Per coaster one object: a box-sectio
 tubular rails on the smooth ride curve (centripetal Catmull-Rom), cross ties, column supports to the built ground and a plain
 station platform. The trains and the rides of data/rides.json are in build/fair.py.
 Functions only; deterministic."""
-import json
 import math
-import os
 import random
 
-from common import ROOT, get_collection, hex_to_rgba, link_object
+from common import get_collection, hex_to_rgba, link_object
 from massing import colored_mesh, prism, roof_studs
 from materials import vertex_color_material
 from terrain import grid_height, height_at
@@ -272,14 +270,6 @@ def build_rides(data):
         objs.append(link_object(obj, coll))
         report.append(info)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
-    # built rail height (world z) at every control point, so the viewer's ride camera follows the
-    # exact curve the rails were swept on instead of re-deriving the ground by raycast
-    heights = {c["id"]: [round(ground_z(data, x, y) + h, 3) for x, y, h in c["points"]]
-               for c in data["splines"].get("coasters", [])}
-    out = os.path.join(ROOT, "out", "ride_rails.json")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    with open(out, "w", encoding="utf-8") as f:
-        json.dump({"note": "built rail z per splines.coasters control point (build/rides.py)", "rail_z": heights}, f)
     return {"objects": [o.name for o in objs], "count": len(objs), "tris": tris, "coasters": report,
             "rail_max_step_m": max(r["rail_max_step_m"] for r in report) if report else 0.0,
             "tie_max_gap_m": max(r["tie_max_gap_m"] for r in report) if report else 0.0,

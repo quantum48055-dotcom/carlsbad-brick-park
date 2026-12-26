@@ -62,8 +62,8 @@ def horizon_wheel():
            cyl("hub", "red", 1.7, 0.0, 0.96, 8, seg=40), cyl("hub_cap", "yellow", 0.9, 0.96, 1.2, 9, seg=28)]
     rim += [box("spoke_%d" % k, "light_grey", (2 * r - 0.8, 0.6), 0.0, 0.48, 5, yaw=22.5 * k) for k in range(8)]
     cabin = [cyl("floor", "dark_grey", 0.95, 0.0, 0.24, 1, seg=28), cyl("wall", "tint", 0.95, 0.24, 1.2, 2, top=1.15, seg=28),
-             carve(cyl("room", "tint", 0.75, 0.48, 1.3, 3, seg=24)), cyl("roof", "tint", 1.2, 2.4, 3.12, 4, top=0.5, seg=28),
-             cyl("knob", "white", 0.35, 3.12, 3.6, 5, seg=16)]
+             carve(cyl("room", "tint", 0.75, 0.48, 1.3, 3, seg=24)), cyl("top_ring", "white", 0.95, 2.16, 2.4, 7, seg=28), carve(cyl("sky", "white", 0.75, 2.16, 2.4, 8, seg=24))]
+    cabin_roof = [cyl("roof", "tint", 1.2, 0.0, 0.72, 4, top=0.5, seg=28), cyl("knob", "white", 0.35, 0.72, 1.2, 5, seg=16)]
     cabin += [box("post_%d" % k, "white", (0.2, 0.2), 1.2, 2.4, 6, ring(k, 4, 0.92, 45.0)) for k in range(4)]
     legs = [box("base", "light_grey", (8.0, 13.6), 0.0, 0.48, 1), box("deck", "sand", (3.2, 7.2), 0.48, 0.96, 1)]
     for s in (-1, 1):
@@ -78,10 +78,12 @@ def horizon_wheel():
             {"form": "wheel_rim", "chain": [["move", "x", 0, axle], ["turn", "x", ["spin"]], ["turn", "y", 90.0], ["move", 0, 0, -0.36]],
              "copies": [{"x": -1.7}, {"x": 1.7}]},
             {"form": "wheel_cabin", "chain": [["move", 0, 0, axle], ["turn", "x", ["spin", "a"]], ["move", 0, r - 0.4, 0], ["turn", "x", [["spin", -1.0], ["a", -1.0]]], ["move", 0, 0, -3.36]],
+             "copies": [{"a": 22.5 * k, "tint": BRIGHT[k % 8]} for k in range(16)]},
+            {"form": "wheel_cabin_roof", "chain": [["move", 0, 0, axle], ["turn", "x", ["spin", "a"]], ["move", 0, r - 0.4, 0], ["turn", "x", [["spin", -1.0], ["a", -1.0]]], ["move", 0, 0, -0.96]],
              "copies": [{"a": 22.5 * k, "tint": BRIGHT[k % 8]} for k in range(16)]}],
         "axle": {"from": [-3.4, 0, axle], "to": [3.4, 0, axle], "r": 0.35, "color": "dark_grey"},
-        "seat": {"part": 1, "copy": 3, "eye": [0.0, 0.0, 1.75], "look_deg": 90.0},
-    }, [moving("wheel_rim", rim), moving("wheel_cabin", cabin)], [static("z04_ride_wheel_legs", "z04", c, legs, yaw, reach=3)]
+        "seat": {"part": 1, "copy": 3, "eye": [0.0, 0.0, 1.75], "look_deg": 132.0},
+    }, [moving("wheel_rim", rim), moving("wheel_cabin", cabin), moving("wheel_cabin_roof", cabin_roof, shell=3)], [static("z04_ride_wheel_legs", "z04", c, legs, yaw, reach=3)]
 
 
 def orchard_carousel():
@@ -206,7 +208,7 @@ def longsled_swing():
     """A long red sled that swings higher and higher between two frames."""
     c, yaw, axle, drop = (138.0, -171.0), 25.0, 9.12, 7.68
     sled = [box("runner_a", "sand", (0.4, 7.6), 0.0, 0.24, 1, (0.8, 0.0)), box("runner_b", "sand", (0.4, 7.6), 0.0, 0.24, 1, (-0.8, 0.0)),
-            box("hull", "red", (2.4, 7.2), 0.24, 1.2, 2), carve(box("inside", "red", (1.6, 6.4), 0.48, 1.3, 3)), box("bar", "dark_grey", (2.4, 0.8), drop - 0.48, drop + 0.24, 6)]
+            box("hull", "red", (2.4, 7.2), 0.24, 1.2, 2), carve(box("inside", "red", (1.6, 6.4), 0.48, 1.3, 3))]
     for s in (-1, 1):
         sled += [box("nose_%d_%d" % (s, k), "red", (2.4 - 0.4 * k, 0.6), 0.48 + 0.48 * k, 1.68 + 0.48 * k, 2, (0.0, s * (3.5 + 0.35 * k))) for k in range(3)]
         sled += [box("stay_%d_%d" % (s, x), "medium_blue", (0.4, 0.44), 0.96, drop, 5, (x * 1.0, 0.0), roll_deg=s * 17.0, pivot_m=[0.0, drop]) for x in (-1, 1)]

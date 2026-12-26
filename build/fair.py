@@ -86,7 +86,7 @@ def build_tracks(data, coll):
     for r in spec["rides"]:
         x, y = r["centre"]
         built["places"][r["id"]] = [x, y, round(terrain.height_at(data, x, y) - EMBED_M, 3), r["yaw_deg"]]
-    mat, water, rows = vertex_color_material("ride_track", roughness=0.3, specular=0.5), ([], [], []), {}
+    mat, water, detail, rows = vertex_color_material("ride_track", roughness=0.3, specular=0.5), ([], [], []), ([], [], []), {}
     makers = {"coaster": tracks.build_coaster_track, "beam": tracks.build_beam}
     for tr in spec["tracks"]:
         lagoon = tr["kind"] == "lagoon"
@@ -97,7 +97,7 @@ def build_tracks(data, coll):
                           "top_m": round(max(p[2] - tracks.ground_z(data, p[0], p[1]) for p in tk["pts"]), 1)}
         if lagoon:
             continue
-        acc, smooth, info = makers[tr["kind"]](data, tr, tk, pal) if tr["kind"] in makers else tracks.build_channel(data, tr, tk, pal, water)
+        acc, smooth, info = makers[tr["kind"]](data, tr, tk, pal, detail) if tr["kind"] in makers else tracks.build_channel(data, tr, tk, pal, detail, water)
         ob = link_object(colored_mesh("ridetrack_" + tr["id"], *acc, mat), coll)
         ob.data.polygons.foreach_set("use_smooth", [i < smooth for i in range(len(ob.data.polygons))])
         rows[tr["id"]].update(info, tris=sum(len(f) - 2 for f in acc[1]))
@@ -110,6 +110,7 @@ def build_tracks(data, coll):
     w = data["palette"].get("water", {})
     sheet = colored_mesh("ride_water", *water, principled_material("lagoon_water", pal[w.get("lagoon", "azure")], roughness=w.get("roughness", 0.12), specular=0.5))
     link_object(sheet, coll)
+    link_object(colored_mesh("ridedetail", *detail, mat), coll)
     fixed = ([], [], [])                                   # axles
     for r in spec["rides"]:
         if "axle" in r:

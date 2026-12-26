@@ -44,7 +44,7 @@ export function backendInfo(renderer) {
     const software = a.isFallbackAdapter === true || /swiftshader|basic render/i.test(`${a.architecture} ${a.description}`);
     const card = a.description || [VENDORS[a.vendor] ?? a.vendor, software ? '' : a.architecture].filter(Boolean).join(' ');
     return { webgpu, software, label: 'WebGPU', adapter: card,
-      detail: software ? `WebGPU, drawn by the processor (${card || 'no graphics card in use'})` : `WebGPU on ${card || 'your graphics card'}` };
+      detail: software ? `WebGPU, drawn by the processor (${card || 'no graphics card in use'})` : `WebGPU on ${card || 'your graphics card'}${a.vendor === 'intel' ? '. A second, faster card in this PC? The README says how to use it' : ''}` };
   }
   const asked = new URLSearchParams(location.search).get('backend') === 'webgl';
   const why = asked ? 'asked for with ?backend=webgl'
