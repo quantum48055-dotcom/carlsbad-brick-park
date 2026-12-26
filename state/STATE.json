@@ -52,6 +52,9 @@
     "44": "1d54b8a",
     "45": "c94fb6e"
   },
-  "lock": null,
+  "lock": {
+    "loop": 48,
+    "started": "2026-12-26T03:14:30Z"
+  },
   "next_hint": "Loop 48 (P7): lake kerb with block joints and an outer step that follows the lawn; the lagoon path reaches the kerb."
 }
