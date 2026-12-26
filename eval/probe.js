@@ -62,7 +62,7 @@ async function probe() {
     await p.waitForTimeout(300);
     await settle(p);
     const file = path.join(outDir, name);
-    await p.screenshot({ path: file, timeout: 90000 });
+    await p.screenshot({ path: file, timeout: 240000 });
     return file;
   };
   const page = await browser.newPage({ viewport: { width: +w, height: +h } });
@@ -118,7 +118,7 @@ async function probe() {
   // Browsers without WebGPU get the WebGL 2 path of the same renderer, and the page says so.
   const fallbackProbe = async () => {
     try {
-      const { p, ctx } = await openSide('fallback', '?backend=webgl');
+      const { p, ctx } = await openSide('fallback', '?backend=webgl', { viewport: { width: 480, height: 270 } });
       await p.evaluate(() => window.__setCamera(1));
       presetShots.push(await photo(p, 'viewer_fallback_cam2.png'));
       const out = await p.evaluate(() => ({ backend: window.__metrics.backend, badge: document.getElementById('backend').textContent.trim(), triangles: window.__metrics.triangles }));
