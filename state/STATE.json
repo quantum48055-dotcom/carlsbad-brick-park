@@ -52,6 +52,9 @@
     "44": "1d54b8a",
     "45": "c94fb6e"
   },
-  "lock": null,
+  "lock": {
+    "loop": 49,
+    "started": "2026-12-26T03:23:02Z"
+  },
   "next_hint": "Loop 49 (P7): no lawn studs under or cut by the bottom bricks of buildings, in Cycles and in the viewer."
 }
