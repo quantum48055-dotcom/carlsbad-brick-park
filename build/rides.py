@@ -1,7 +1,7 @@
 """Original coasters on the zone footprints (P1 build, P3 grows the theming), driven by
 splines.coasters (scripts/gen_coasters.py). Per coaster one object: a box-section spine, twin
-tubular rails on the smooth ride curve (centripetal Catmull-Rom, as the viewer's ride camera), cross ties, column supports to the built ground, a plain station platform and a
-short train of plain cars (no figures). Water rides stay as footprints for now.
+tubular rails on the smooth ride curve (centripetal Catmull-Rom), cross ties, column supports to the built ground and a plain
+station platform. The trains and the rides of data/rides.json are in build/fair.py.
 Functions only; deterministic."""
 import json
 import math
@@ -180,7 +180,6 @@ def build_coaster(data, coaster, pal):
     c_rail = hex_to_rgba(pal[colors.get("rail", "red")])
     c_spine = hex_to_rgba(pal[colors.get("spine", "white")])
     c_sup = hex_to_rgba(pal[colors.get("support", "light_grey")])
-    c_car = hex_to_rgba(pal[colors.get("car", "yellow")])
     c_tie = hex_to_rgba(pal["dark_grey"])
     c_plat = hex_to_rgba(pal["light_grey"])
     gauge, rail_r, spine_r = tr.get("gauge_m", 1.1), tr.get("rail_r_m", 0.09), tr.get("spine_r_m", 0.24)
@@ -234,10 +233,9 @@ def build_coaster(data, coaster, pal):
         prism(acc, foot, base, g_hi + 0.12, c_sup, cap=True)
         base_err = max(base_err, abs(base - g_lo))
         supports += 1
-    # station platform beside the station stretch, and the train parked on it
+    # station platform beside the station stretch; the train is a moving one (build/fair.py)
     st0, st1 = coaster.get("station_m", [0.0, 0.0])
     at = [i for i in range(len(line)) if st0 <= s[i] <= st1]
-    plat_from = at[0] if at else None
     if len(at) > 1:                                        # one block along the straight, studded like a base plate
         a, b, sd = line[at[0]], line[at[-1]], fr[at[len(at) // 2]][1]
         L = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -252,23 +250,12 @@ def build_coaster(data, coaster, pal):
         if n[0] * t[1] - n[1] * t[0] > 0:                  # keep the outline anticlockwise
             rect.reverse()
         roof_studs(acc, rect, g + h, c_plat, {"stud_pitch_m": 0.8, "stud_radius_m": 0.24, "stud_height_m": 0.1, "stud_margin_m": 0.1}, random.Random(len(line)))
-    cars, car_len = tr.get("cars", 4), tr.get("car_len_m", 2.4)
-    placed = 0
-    for k in range(cars):
-        want = st0 + 2.0 + k * (car_len + 0.4) + car_len / 2
-        i = min(range(len(s) - 1), key=lambda j: abs(s[j] - want))
-        t, sd, u = fr[i]
-        p = line[i]
-        oriented_box(acc, (p[0], p[1], p[2] + rail_r), t, sd, car_len, 1.5, 0.75, c_car)
-        oriented_box(acc, (p[0] - t[0] * car_len * 0.3, p[1] - t[1] * car_len * 0.3, p[2] + rail_r + 0.75), t, sd,
-                     0.35, 1.5, 0.35, c_tie)
-        placed += 1
     verts, faces, cols = acc
     obj = colored_mesh(coaster["id"], verts, faces, cols, vertex_color_material("ride_track", roughness=0.3, specular=0.5))
     obj.data.polygons.foreach_set("use_smooth", [i < n_smooth for i in range(len(obj.data.polygons))])
     obj.data.update()
     step = max(math.dist(line[i - 1], line[i]) for i in range(len(line)))
-    info = {"id": coaster["id"], "length_m": round(total, 1), "ties": ties, "supports": supports, "cars": placed,
+    info = {"id": coaster["id"], "length_m": round(total, 1), "ties": ties, "supports": supports,
             "samples": len(line), "max_step_m": round(step, 3), "rail_max_step_m": round(rail_step, 3),
             "tie_max_gap_m": round(tie_gap, 4), "rail_sides": tr.get("rail_sides", 10), "rail_r_m": rail_r,
             "min_rail_clear_m": round(min_clear, 2), "support_base_err_m": round(base_err, 3),

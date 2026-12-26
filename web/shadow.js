@@ -93,6 +93,7 @@ export function setupSunShadow(renderer, scene, sun, cfg) {
   }
   return {
     update,
+    redraw: () => { sun.shadow.needsUpdate = true; state.updates += 1; },      // the rides moved
     setSun,
     add,
     info: () => ({ enabled: true, map_size: size, half_m: +state.half.toFixed(1), texel_m: +((2 * state.half) / size).toFixed(3),

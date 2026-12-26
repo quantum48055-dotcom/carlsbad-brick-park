@@ -1,5 +1,6 @@
 // Zone lazy-load (P5, loop 39): splits the instanced park into web/assets/park.glb (ground, water, buildings, rides,
-// people: what the first picture needs) and one file per zone (its bricks and props) plus planting.glb (scatterset_*).
+// people: what the first picture needs) and one file per zone (its bricks and props) plus planting.glb (scatterset_*) and
+// rides.glb (the moving parts of the rides, web/fair.js).
 // Each part is pruned and meshopt-packed on its own. The viewer loads the parts after its first frame (config.assets.zones).
 // Usage: node scripts/split_zones.mjs in.glb web/assets
 import { mkdirSync, statSync, rmSync } from 'node:fs';
@@ -11,7 +12,8 @@ import { MeshoptEncoder } from 'meshoptimizer';
 
 const partOf = (name) => {
   const z = /^(?:bricks|bricksfar|props|platestuds)_(z\d\d)/.exec(name);
-  return z ? z[1] : (/^(scatterset_|massdetail)/.test(name) ? 'planting' : 'park');
+  if (z) return z[1];
+  return /^ridepart_/.test(name) ? 'rides' : (/^(scatterset_|massdetail)/.test(name) ? 'planting' : 'park');
 };
 
 // Remove a node with its children and their instance lists (prune leaves an unused instancing extension's data behind).

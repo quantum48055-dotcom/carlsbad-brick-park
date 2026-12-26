@@ -1,7 +1,22 @@
 {
- "note": "P6: camera moves for render/cinematic.py. ride = on-board excerpt of one coaster; flythrough = shots in order, each an arc (degrees round the target, height change in m) from a detail camera, or a straight move between two poses; stills = hero pictures.",
+ "note": "Camera moves for render/cinematic.py. ride = on board one track, from a few seconds before its highest point; flythrough = shots in order, each an arc (degrees round the target, height change in m) from a detail camera, or a straight move between two poses; rides = the rides from outside, same kinds of shot (start_s = second on the rides' clock); stills = hero pictures.",
  "fps": 24,
- "ride": {"coaster": "coaster_z07", "eye_m": 1.7, "lens_mm": 18, "seconds": 20, "start_before_peak_m": 7, "look_ahead_m": 16},
+ "rides_start_s": 12.0,
+ "ride": {"track": "balloon_chaser", "lens_mm": 18, "seconds": 24, "start_before_crest_s": 2.5},
+ "rides": [
+  {"id": "wheel", "camera": "ride_wheel", "seconds": 2.5, "arc_deg": 8, "rise_m": 2.0, "start_s": 12.0},
+  {"id": "carousel", "camera": "ride_carousel", "seconds": 2.25, "arc_deg": 10, "rise_m": 0.5},
+  {"id": "swings", "camera": "ride_swings", "seconds": 2.5, "arc_deg": -10, "rise_m": 1.0, "start_s": 24.0},
+  {"id": "drop", "camera": "ride_drop", "seconds": 3.5, "arc_deg": 6, "rise_m": 0.0, "start_s": 27.4},
+  {"id": "whirl", "camera": "ride_whirl", "seconds": 2.25, "arc_deg": 10, "rise_m": 0.5},
+  {"id": "hopper", "camera": "ride_hopper", "seconds": 2.25, "arc_deg": -12, "rise_m": 0.5},
+  {"id": "sled", "camera": "ride_sled", "seconds": 2.75, "arc_deg": 8, "rise_m": 0.5, "start_s": 34.0},
+  {"id": "chaser", "camera": "ride_chaser", "seconds": 3.5, "arc_deg": 6, "rise_m": 0.0, "start_s": 43.6},
+  {"id": "flume", "camera": "ride_flume", "seconds": 3, "arc_deg": 8, "rise_m": 0.5, "start_s": 16.9},
+  {"id": "monorail", "camera": "ride_monorail", "seconds": 2.5, "arc_deg": -8, "rise_m": 1.0, "start_s": 26.1},
+  {"id": "canal", "camera": "ride_canal", "seconds": 2, "arc_deg": 8, "rise_m": 0.5},
+  {"id": "lily", "camera": "ride_lily", "seconds": 2, "arc_deg": 10, "rise_m": 0.5}
+ ],
  "flythrough": [
   {"id": "aerial", "seconds": 4.5, "lens_mm": 30, "from": {"location": [430, -400, 215], "target": [-20, 0, 40]}, "to": {"location": [150, -300, 118], "target": [0, -40, 48]}},
   {"id": "arrival", "camera": "cam2", "seconds": 2.5, "arc_deg": 16, "rise_m": 1.5},
@@ -19,6 +34,10 @@
   {"id": "hero_3_alpine_village", "camera": "detail_alpine", "pull": 1.22, "aim_m": 1.0},
   {"id": "hero_4_promenade", "camera": "detail_promenade", "aim_m": 0.6},
   {"id": "hero_5_tower_golden", "camera": "cam2", "preset": "golden_hour", "pull": 1.1, "aim_m": 0.5},
-  {"id": "hero_6_frost_hollow", "camera": "detail_frost", "pull": 1.35, "aim_m": 1.0}
+  {"id": "hero_6_frost_hollow", "camera": "detail_frost", "pull": 1.35, "aim_m": 1.0},
+  {"id": "hero_7_horizon_wheel", "camera": "ride_wheel"},
+  {"id": "hero_8_balloon_chaser", "camera": "ride_chaser"},
+  {"id": "hero_9_ribbon_swings", "camera": "ride_swings", "preset": "golden_hour"},
+  {"id": "hero_10_canyon_flume", "camera": "ride_flume"}
  ]
 }

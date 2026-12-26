@@ -212,6 +212,10 @@ def render_only_nodes(data=None):
         m = bpy.data.materials.get(name)
         if m is not None:
             _tint_by_object(m)
+    for name in ("ride_abs", "ride_far"):                # moving rides: only the bricks marked _TINT take the copy's paint
+        m = bpy.data.materials.get(name)
+        if m is not None:
+            _tint_by_object(m, "_TINT")
     ground, studs = bpy.data.materials.get("ground"), (data or {}).get("palette", {}).get("ground_studs")
     if ground is not None and studs:
         base_plate(ground, studs, data["layout"]["extent_m"])
@@ -234,7 +238,7 @@ def render_only_nodes(data=None):
     nt.links.new(m.outputs[0], alpha)
 
 
-def _tint_by_object(mat):
+def _tint_by_object(mat, where=None):
     nt = mat.node_tree
     vc = next(n for n in nt.nodes if n.bl_idname == "ShaderNodeVertexColor")
     info = nt.nodes.new("ShaderNodeObjectInfo")
@@ -246,5 +250,9 @@ def _tint_by_object(mat):
     res = next(s for s in mul.outputs if s.type == "RGBA")
     nt.links.new(vc.outputs["Color"], a)
     nt.links.new(info.outputs["Color"], b)
+    if where:
+        only = nt.nodes.new("ShaderNodeAttribute")
+        only.attribute_name = where
+        nt.links.new(only.outputs["Fac"], next(s for s in mul.inputs if s.name == "Factor" and s.type == "VALUE"))
     for s in out:
         nt.links.new(res, s)

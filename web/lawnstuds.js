@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { lawnMaterial } from './lawn.js';
 
-const COVER = /^(paths|path_|props_|mass|lagoon|zone_edging|z\d\d_edging)/;
+const COVER = /^(paths|path_|props_|mass|lagoon|ride_water|zone_edging|z\d\d_edging)/;
 const CELL = 8;                                                // metres per lookup cell
 
 // All triangles of some meshes, by plan cell: at(x, y) → the highest triangle hit { z, nx, ny, nz, r, g, b } or null.

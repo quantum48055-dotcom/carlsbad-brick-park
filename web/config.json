@@ -7,6 +7,7 @@
     ],
     "zones": {
       "planting": "assets/zones/planting.glb",
+      "rides": "assets/zones/rides.glb",
       "z01": "assets/zones/z01.glb",
       "z02": "assets/zones/z02.glb",
       "z03": "assets/zones/z03.glb",
@@ -52,5 +53,7 @@
     "z11": "detail_frost"
   },
   "still_samples": 8,
-  "slow_ms": 250
+  "slow_ms": 250,
+  "live_fps": 40,
+  "live_ms": 24
 }

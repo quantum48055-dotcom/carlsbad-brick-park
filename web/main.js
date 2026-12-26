@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { addHotspots, buildTourSamples, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
-import { makeRideCar, rideClearance, ridePose, rideRoll, rideSpeed, rideTracks } from './ride.js';
+import { addHotspots, buildTourSamples, groundY, showCard, tourClearance, tourPose, zoneAt } from './tour.js';
+import { setupFair } from './fair.js';
 import { cutIntoCells } from './cells.js';
 import { backendInfo, makeRenderer } from './gpu.js';
 import { exposure, makeDisplay } from './display.js';
@@ -228,11 +228,10 @@ function lowTier() {
 async function main() {
   const config = await loadJSON('config.json');
   const base = config.data_base;
-  const [layout, lightingData, palette, zonesData, splines] = await Promise.all(
-    ['layout.json', 'lighting.json', 'palette.json', 'zones.json', 'splines.json'].map((f) => loadJSON(base + f)));
+  const [layout, lightingData, palette, zonesData, splines, rideData, rideTracks] = await Promise.all(
+    ['layout.json', 'lighting.json', 'palette.json', 'zones.json', 'splines.json', 'rides.json', 'ride_tracks.json'].map((f) => loadJSON(base + f)));
   let lighting = activeLighting(lightingData);
   const zones = zonesData.zones || [];
-  const railData = await loadJSON(base + 'ride_rails.json').catch(() => null);  // optional build output
 
   const low = lowTier();
   const renderer = await makeRenderer(document.getElementById('app'));
@@ -269,6 +268,9 @@ async function main() {
   const scatterLod = setupScatterLod(layout.stud_lod, low);
   scatterLod.add(scene);
   const shadow = setupSunShadow(renderer, scene, sun, low ? { ...lighting.viewer_shadow, ...lighting.viewer_shadow.low } : lighting.viewer_shadow);   // before markers/car are added
+  // Moving rides (web/fair.js). They run from the first picture on; people who asked their system for less motion start with them parked.
+  const fair = setupFair(scene, rideData, rideTracks, splines.coasters || [], palette, {
+    near_m: low ? 22 : layout.stud_lod?.ride_near_m ?? 60, running: !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
   const crowd = [];
   if (low) scene.traverse((o) => { if (o.isMesh && /^(visitors|furniture)$/.test(o.name)) crowd.push(o); });
   const lighten = (part) => { if (low) part.traverse((o) => { if (/^(massdetail|platestuds)/.test(o.name)) o.visible = false; }); };   // phones: plain walls
@@ -298,7 +300,7 @@ async function main() {
   // Ground meshes for raycasts (everything built except sky and markers); the paths ribbon is the walk surface.
   const raycaster = new THREE.Raycaster();
   const ground = [], walk = [];
-  const isRide = (o) => /^coaster_/i.test(o.name) || /^coaster_/i.test(o.parent?.name || '');
+  const isRide = (o) => /^(coaster_|ride)/i.test(o.name) || /^(coaster_|ride)/i.test(o.parent?.name || '');
   const addGround = (part) => part.traverse((o) => {
     if (!o.isMesh || o.name === 'sky_dome' || isRide(o) || /^(scatter|visitors|furniture|lawn_studs)/.test(`${o.name}`) || /^scatter/.test(o.parent?.name || '')) return;
     ground.push(o);
@@ -312,46 +314,73 @@ async function main() {
   const { markers } = addHotspots(scene, raycaster, ground, zones, palette);
   const card = document.getElementById('card');
   const zoneIndex = (z) => zones.findIndex((q) => q.id === z?.id);
-  const state = { mode: 'orbit', s: 0, hold: 0, zone: null, look: new THREE.Vector3(), ride: 0, rs: 0, roll: 0, kmh: -1 };
-  // Ride tracks are built just after the first frame so they never delay the initial load.
-  const rides = [];
+  const state = { mode: 'orbit', s: 0, hold: 0, zone: null, look: new THREE.Vector3(), ride: 0, turn: 0, tilt: 0, live: '' };
+  const rides = fair.list;
   const pick = document.getElementById('ride-pick');
-  const car = makeRideCar();
-  scene.add(camera);                       // the lead car rides along as a child of the camera
-  camera.add(car);
-  setTimeout(() => {
-    rides.push(...rideTracks(raycaster, ground, splines.coasters || [], { railZ: railData?.rail_z }));
-    rides.forEach((r, i) => pick.add(new Option(r.name, String(i))));
-    pick.hidden = !rides.length || state.mode !== 'ride';   // the coaster picker belongs to Ride mode
-  }, 0);
-  const carColor = (i) => {
-    const key = (splines.coasters || [])[i]?.colors?.car;
-    if (key && palette.colors?.[key]) car.userData.body.color.set(palette.colors[key]);
-  };
-  pick.addEventListener('change', () => { state.ride = +pick.value; state.rs = 0; carColor(state.ride); if (state.mode === 'ride') placeRide(0, true); });
+  for (const name of [...new Set(rides.map((r) => r.group))]) {
+    const g = document.createElement('optgroup');
+    g.label = name;
+    rides.forEach((r, i) => { if (r.group === name) g.append(new Option(r.name, String(i))); });
+    pick.append(g);
+  }
+  function board(i) {                                       // take a seat: the ride starts from its first second
+    state.ride = i;
+    pick.value = String(i);
+    state.turn = state.tilt = 0;
+    fair.state.time = 0;
+    fair.touch();
+    rideCard(rides[i]);
+    placeRide(0, true);
+  }
+  pick.addEventListener('change', () => { if (state.mode === 'ride') board(+pick.value); });
   function rideCard(r) {
     const z = zones.find((q) => q.id === r.zone);
-    card.querySelector('.card-num').textContent = 'Coaster ride';
+    card.querySelector('.card-num').textContent = r.group === 'Coasters' ? 'Coaster ride' : 'Ride';
     card.querySelector('.card-name').textContent = r.name;
-    card.querySelector('.card-theme').textContent = `${z ? z.name + ' · ' : ''}${r.length.toFixed(0)} m of track`;
+    card.querySelector('.card-theme').textContent = `${z ? z.name + ' · ' : ''}${r.what}${r.group === 'Coasters' ? `, ${r.length.toFixed(0)} m of track` : ''}`;
     card.querySelector('.card-live').hidden = false;
-    card.querySelector('.card-nav').hidden = card.querySelector('.card-pano').hidden = true;
+    card.querySelector('.card-nav').hidden = true;
+    const out = card.querySelector('.card-pano');
+    out.hidden = !r.camera;
+    out.textContent = 'Watch from outside';
     card.hidden = false;
   }
-  function placeRide(dt, snap = false) {
-    const r = rides[state.ride];
-    if (!r) return;
-    state.rs = (state.rs + rideSpeed(r, state.rs) * dt) % r.length;
-    const pose = ridePose(r, state.rs);
-    camera.position.copy(pose.position);
-    if (snap) state.look.copy(pose.target); else state.look.lerp(pose.target, Math.min(1, dt * 6));
-    camera.lookAt(state.look);
-    const lean = rideRoll(r, state.rs);
-    state.roll = snap ? lean : state.roll + (lean - state.roll) * Math.min(1, dt * 3);
-    camera.rotateZ(state.roll);
-    const kmh = Math.round(rideSpeed(r, state.rs) * 3.6);
-    if (kmh !== state.kmh) { state.kmh = kmh; card.querySelector('.card-live').textContent = `${kmh} km/h`; }
+  // Watching a ride from its own camera: the card stays and leads back on board.
+  function watchRide(i, snap = false) {
+    const r = rides[i];
+    if (state.mode !== 'orbit') setMode('orbit');
+    state.watch = i;
+    rideCard(r);
+    card.querySelector('.card-live').hidden = true;
+    card.querySelector('.card-pano').hidden = false;
+    card.querySelector('.card-pano').textContent = 'Take a ride';
+    flyTo(allCams.find((c) => c.id === r.camera), snap);
   }
+  const eye = new THREE.Vector3(), upright = new THREE.Vector3(), basis = new THREE.Matrix4(), facing = new THREE.Quaternion(), lookAround = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  function placeRide(dt, snap = false) {
+    const r = rides[state.ride], p = fair.seat(r);
+    camera.position.copy(p.position);
+    upright.copy(p.up).addScaledVector(p.forward, -p.up.dot(p.forward)).normalize();
+    facing.setFromRotationMatrix(basis.lookAt(eye.set(0, 0, 0), p.forward, upright));
+    lookAround.setFromEuler(euler.set(state.tilt - 0.12, state.turn, 0));           // dragging looks around; at rest a little down
+    facing.multiply(lookAround);
+    if (snap) camera.quaternion.copy(facing); else camera.quaternion.slerp(facing, 1 - Math.exp(-dt * 14));
+    const live = `${Math.round(p.kmh)} km/h${p.height > 8 ? ` · ${Math.round(p.height)} m up` : ''}`;
+    if (live !== state.live) { state.live = live; card.querySelector('.card-live').textContent = live; }
+  }
+  let drag = null;
+  renderer.domElement.addEventListener('pointerdown', (ev) => { if (state.mode === 'ride') drag = { x: ev.clientX, y: ev.clientY, turn: state.turn, tilt: state.tilt }; });
+  window.addEventListener('pointermove', (ev) => {
+    if (!drag || state.mode !== 'ride') return;
+    state.turn = drag.turn + (ev.clientX - drag.x) * 0.005;
+    state.tilt = THREE.MathUtils.clamp(drag.tilt + (ev.clientY - drag.y) * 0.004, -1.2, 1.2);
+  });
+  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { drag = null; });
+  // Rides on or off: parked rides let the picture settle and the graphics card rest.
+  const runBtn = document.getElementById('rides-run');
+  const showRun = () => { runBtn.textContent = fair.state.running ? 'Pause rides' : 'Run rides'; };
+  runBtn.addEventListener('click', () => { fair.state.running = !fair.state.running; showRun(); wake(); });
+  showRun();
 
   function setMode(mode) {
     if (panos?.state.active) {
@@ -364,15 +393,15 @@ async function main() {
     state.paused = false;
     document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
     controls.enabled = mode === 'orbit';
-    car.visible = mode === 'ride';
-    pick.hidden = mode !== 'ride' || !rides.length;
-    if (mode === 'ride') carColor(state.ride);
+    pick.hidden = mode !== 'ride';
+    state.watch = null;
     if (mode === 'ride') {
       const hfov = 2 * Math.atan(18 / 18);  // 18 mm on-board lens
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / camera.aspect));
       camera.updateProjectionMatrix();
       state.zone = null;
-      if (rides[state.ride]) { rideCard(rides[state.ride]); placeRide(0, true); }
+      if (!fair.state.running) { fair.state.running = true; showRun(); }
+      board(state.ride);
     } else if (mode === 'tour') {
       const hfov = 2 * Math.atan(18 / 24);  // 24 mm lens for the walk-through
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / camera.aspect));
@@ -416,7 +445,7 @@ async function main() {
 
   // Zone visits: the card opens and the camera glides to that zone's best view (config.zone_views → preview or detail
   // camera). The card's arrows and the arrow keys go round the zones.
-  const allCams = [...layout.preview_cameras, ...(layout.detail_cameras || [])];
+  const allCams = [...layout.preview_cameras, ...(layout.detail_cameras || []), ...rideTracks.cameras];
   const fly = { on: false, t: 0, dur: 1, p0: new THREE.Vector3(), p1: new THREE.Vector3(), q0: new THREE.Vector3(), q1: new THREE.Vector3(), f0: 50, f1: 50, lift: 0 };
   const lensFov = (mm) => THREE.MathUtils.radToDeg(2 * Math.atan(18 / mm / camera.aspect));
   function visitZone(i, snap = false) {
@@ -426,8 +455,12 @@ async function main() {
     showCard(card, z, k, n);
     if (panos.state.active) { if (panos.has(z.id)) showPano(true); else panos.close(); snap = true; }
     panoButton();
-    const spec = allCams.find((c) => c.id === config.zone_views?.[z.id]);
-    if (!spec) return z.id;
+    state.watch = null;
+    flyTo(allCams.find((c) => c.id === config.zone_views?.[z.id]), snap);
+    return z.id;
+  }
+  function flyTo(spec, snap = false) {
+    if (!spec) return;
     fly.p0.copy(camera.position); fly.q0.copy(controls.target); fly.f0 = camera.fov;
     fly.p1.copy(blenderToThree(spec.location)); fly.q1.copy(blenderToThree(spec.target)); fly.f1 = lensFov(spec.lens_mm);
     const d = fly.p0.distanceTo(fly.p1);
@@ -435,7 +468,6 @@ async function main() {
     controls.enabled = false;
     if (snap) stepFly(0);
     if (panos.state.active) controls.enabled = false;
-    return z.id;
   }
   function stepFly(dt) {
     fly.t = Math.min(1, fly.t + dt / fly.dur);
@@ -483,7 +515,11 @@ async function main() {
     });
   }
   renderer.domElement.addEventListener('pointerdown', () => document.getElementById('pano-hint').classList.remove('on'));
-  panoBtn.addEventListener('click', () => showPano(!panos.state.active));
+  panoBtn.addEventListener('click', () => {                 // on a ride's card the same button changes between seat and outside view
+    if (state.mode === 'ride') watchRide(state.ride);
+    else if (state.watch !== null && state.watch !== undefined) { state.ride = state.watch; setMode('ride'); }
+    else showPano(!panos.state.active);
+  });
   function closeCard() {                                   // closing the card in a panorama leads back to the park
     showCard(card, null);
     if (panos.state.active) showPano(false).then(() => showCard(card, null));
@@ -513,6 +549,7 @@ async function main() {
       for (let job = next(); job; job = next()) {
         try {
           const part = await loadPart(job[1]);
+          if (job[0] === 'rides') { fair.add(part); parts.loaded += 1; wake(); continue; }
           studLod?.add(part);
           lawnStuds?.add(part);
           scatterLod.add(part);
@@ -534,7 +571,8 @@ async function main() {
   window.__setCamera = cameraSetter(camera, controls, allCams, () => { fly.on = false; setMode('orbit'); });
   window.__pano = async (i) => { visitZone(i, true); await showPano(true); return { zone: panos.state.zone, card: card.hidden ? '' : card.querySelector('.card-name').textContent }; };
   window.__visitZone = (i) => ({ zone: visitZone(i, true), card: card.querySelector('.card-name').textContent, hidden: card.hidden });
-  window.__cameraCount = layout.preview_cameras.length + (layout.detail_cameras || []).length;
+  window.__cameraCount = allCams.length;
+  window.__cameraIds = allCams.map((c) => c.id);
   window.__setCamera(0);
   // Eval hooks: jump the tour to a fraction of its length (paused), report the card and zone; clearance.
   window.__tour = (frac) => {
@@ -544,18 +582,20 @@ async function main() {
     return { zone: z?.id ?? null, card: card.hidden ? '' : card.querySelector('.card-name').textContent, s: +state.s.toFixed(1) };
   };
   window.__tourClearance = (stride = 4) => tourClearance(raycaster, ground, samples, cam, stride);
-  // Ride hooks: put the camera on coaster i at a fraction of its length (paused); per-coaster checks.
-  window.__ride = (i, frac) => {
-    state.ride = i; pick.value = String(i);
+  // Ride hooks: take a seat on ride i a given part of the way round (rides held at that second); per-ride checks; hold all rides at a second
+  // ('still' = the second of the Blender stills, null = run on).
+  window.__ride = (i, share) => {
+    state.ride = i;
     setMode('ride');
-    state.paused = true;
-    state.rs = rides[i].length * frac;
+    fair.state.frozen = fair.secondAt(rides[i], share);
+    fair.touch();
     placeRide(0, true);
     const e = camera.position;
-    return { coaster: rides[i].id, s: +state.rs.toFixed(1), speed_mps: +rideSpeed(rides[i], state.rs).toFixed(2),
-      eye: [+e.x.toFixed(2), +(-e.z).toFixed(2), +e.y.toFixed(2)] };
+    return { ride: rides[i].id, name: rides[i].name, second: +fair.state.frozen.toFixed(2), kmh: Math.round(fair.seat(rides[i]).kmh), eye: [+e.x.toFixed(2), +(-e.z).toFixed(2), +e.y.toFixed(2)] };
   };
-  window.__rideChecks = (step = 4) => rides.map((r) => ({ id: r.id, ...rideClearance(raycaster, ground, r, step) }));
+  window.__rideChecks = () => fair.checks((x, y) => groundY(raycaster, ground, x, y));
+  window.__watchRide = (i) => { watchRide(i, true); return { ride: rides[i].id, camera: rides[i].camera, card: card.querySelector('.card-name').textContent }; };
+  window.__setRideTime = (t) => { fair.state.frozen = t; fair.touch(); wake(); return fair.info(); };
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -578,7 +618,7 @@ async function main() {
     }
     return moved;
   };
-  for (const hook of ['__setCamera', '__tour', '__ride', '__visitZone']) {
+  for (const hook of ['__setCamera', '__tour', '__ride', '__visitZone', '__watchRide']) {
     const fn = window[hook];
     window[hook] = (...args) => { wake(); return fn(...args); };
   }
@@ -588,10 +628,20 @@ async function main() {
   setTimeout(loadZones, 0);                               // after the first frame is on its way
   let forceStill = false;
   window.__setStill = (n) => { stillSamples = n; forceStill = true; wake(); };   // eval: exact number of still pictures
+  const liveGap = 1000 / (config.live_fps ?? 40) - 4;
+  let shadowAt = 0, dullUntil = 0;
   let frames = 0, frameMs = 0, baseFrames = 0, hqFrames = 0, hqMs = 0, last = performance.now();
   renderer.setAnimationLoop(() => {
     const dt0 = performance.now() - last;
     const dt = Math.min(0.1, dt0 / 1000);
+    const live = !panos.state.active && fair.state.moving > 0;                        // rides run in this view
+    if (live && view.still >= 3 && (last + liveGap > performance.now() || !frame.ready()) && !fly.on && state.mode === 'orbit') {
+      controls.update();                                    // the view rests: the rides alone need no more than live_fps pictures a second
+      camera.updateMatrixWorld();
+      if (!viewChanged()) return;
+      view.still = -1;
+    }
+    if (!panos.state.active) fair.advance(Math.min(0.5, dt0 / 1000));
     if (state.mode === 'tour') placeTour(state.paused ? 0 : dt);
     else if (state.mode === 'ride') placeRide(state.paused ? 0 : dt);
     else if (panos.state.active) { /* the panorama has its own look-around */ }
@@ -603,17 +653,25 @@ async function main() {
     const planting = scatterLod.update(camera);
     lawnStuds?.update(camera);
     for (const c of crowdCells) c.mesh.visible = c.centre.distanceTo(camera.position) - c.r < crowdFar;
-    if (shadow) shadow.update(camera, state.mode === 'orbit' ? controls.target : null);
-    view.still = viewChanged() ? 0 : view.still + 1;
-    const now0 = performance.now();
+    const now0 = performance.now(), ridesMoved = !panos.state.active && fair.update(camera);
+    if (shadow && !shadow.update(camera, state.mode === 'orbit' ? controls.target : null) && ridesMoved && now0 - shadowAt >= Math.min(400, Math.max(45, 3 * pace.ms))) shadow.redraw(), shadowAt = now0;
+    view.still = viewChanged() || view.still < 0 ? 0 : view.still + 1;
+    if (ridesMoved && !fair.state.moving) wake();           // parked rides were moved to another second
     if (view.still === 0 && renderer.getPixelRatio() !== baseRatio) { renderer.setPixelRatio(baseRatio); view.hq = false; frame.reset(); }
     let rendered = 'none';
-    if (view.still < 3 || (!view.hq && stillSamples > 0)) renderer.info.reset();      // counts one displayed frame, still passes included
+    if (view.still < 3 || fair.state.moving || (!view.hq && stillSamples > 0)) renderer.info.reset();      // counts one displayed frame, still passes included
     if (panos.state.active) {
       if (renderer.getPixelRatio() !== baseRatio) renderer.setPixelRatio(baseRatio);
       if (view.still === 0) panos.touch();
       if (panos.render()) rendered = 'base';
       view.hq = view.still >= 3;
+    } else if (view.still >= 3 && fair.state.moving) {        // the view rests while rides run: sharper pictures where the card is quick enough
+      if (renderer.getPixelRatio() === stillRatio && frame.ms() > (config.live_ms ?? 24)) dullUntil = now0 + 20000;
+      const ratio = now0 < dullUntil || forceStill ? baseRatio : stillRatio;
+      if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+      frame.draw(scene, camera);
+      frame.watch();
+      rendered = 'live';
     } else if (view.still < 3) { frame.draw(scene, camera); rendered = 'base'; }
     else if (!view.hq && stillSamples === 0) view.hq = true;       // eval: the plain moving picture is enough
     else if (!view.hq && frame.ready()) {
@@ -663,10 +721,10 @@ async function main() {
         panos: panos.count > 0 && panos.count === zones.length,
         time_of_day: Object.keys(lighting.presets).length > 1,
         hotspots: markers.length > 0 && markers.length === zones.filter((z) => z.hotspot).length,
-        ride: rides.length > 0 && rides.length === (splines.coasters || []).length && rides.every((r) => r.length > 0),
+        ride: rides.length === (splines.coasters || []).length + rideData.rides.length + rideData.tracks.length && rides.every((r) => r.lap > 0),
       },
       ride_tracks: rides.length,
-      ride_car: car.visible,
+      fair: fair.info(),
       ride_pick_visible: !pick.hidden,
       tour_samples: samples.length,
       tour_length_m: Math.round(tourLength),

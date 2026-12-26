@@ -17,7 +17,7 @@ def load(name):
 
 def shards(n):
     layout, lighting = load("layout.json"), load("lighting.json")
-    cams = [c["id"] for c in layout["preview_cameras"] + layout.get("detail_cameras", [])]
+    cams = [c["id"] for c in layout["preview_cameras"] + layout.get("detail_cameras", []) + load("rides.json")["cameras"]]
     out = [("", "", cams[i::n]) for i in range(n)]
     for name, p in lighting.get("preview_presets", {}).items():
         if isinstance(p, dict):

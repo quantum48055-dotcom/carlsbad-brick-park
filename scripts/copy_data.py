@@ -1,6 +1,6 @@
 """Copy the shared JSON files into web/data without whitespace (smaller download, same content).
 
-  python3 scripts/copy_data.py data/*.json out/ride_rails.json
+  python3 scripts/copy_data.py data/*.json out/ride_tracks.json
 """
 import json
 import os

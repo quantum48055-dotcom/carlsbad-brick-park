@@ -43,32 +43,59 @@ def palm_bricks(spec):
 
 
 def brick_mesh(name, bricks, pitch, height, palette, mat, gap):
-    """All bricks of a species in one mesh, undersides on other bricks left out, low studs on exposed tops, colour per brick."""
+    return _finish(name, *brick_faces(bricks, pitch, height, palette, gap)[:3], mat)
+
+
+def open_air(cells):
+    """The empty cells around a set of filled ones that are joined to the outside: what cannot be seen from there is left out."""
+    lo = [min(c[k] for c in cells) - 1 for k in range(3)]
+    hi = [max(c[k] for c in cells) + 1 for k in range(3)]
+    air, todo = {tuple(lo)}, [tuple(lo)]
+    while todo:
+        x, y, z = todo.pop()
+        for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+            if n not in air and n not in cells and all(lo[k] <= n[k] <= hi[k] for k in range(3)):
+                air.add(n)
+                todo.append(n)
+    return air
+
+
+def brick_faces(bricks, pitch, height, palette, gap, air=None, tight=False, sides=6):
+    """All bricks of a species in one mesh, undersides on other bricks left out, low studs on exposed tops, colour per brick.
+    air (open_air) = for things seen from all sides: undersides stay, what faces a closed hollow goes. tight = sides that lean
+    on other bricks go too and those joints close (big forms; the bricks still show by their tones). sides = corners of a stud.
+    Returns (vertices, faces, vertex colours, brick of every vertex)."""
     rng = random.Random(palette.get("seed", 0))
     owner = {c: i for i, b in enumerate(bricks) for c in b["cells"]}
-    verts, faces, cols = [], [], []
-    for b in bricks:
+    verts, faces, cols, who = [], [], [], []
+    for n, b in enumerate(bricks):
         c = brickify.jitter_colour(palette["colors"][b["colour"]], rng, palette.get("jitter", {"hue": 0, "value": 0}))
-        x0, y0, z0 = b["x"] * pitch + gap, b["y"] * pitch + gap, b["z"] * height
-        sx, sy, sz = b["dx"] * pitch - 2 * gap, b["dy"] * pitch - 2 * gap, height - gap
+        inner = {d: tight and not any((x + d[0], y + d[1], z) in air for (x, y, z) in b["cells"]) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))}
+        gx, gy = [0.0 if inner[d] else gap for d in ((-1, 0), (1, 0))], [0.0 if inner[d] else gap for d in ((0, -1), (0, 1))]
+        x0, y0, z0 = b["x"] * pitch + gx[0], b["y"] * pitch + gy[0], b["z"] * height
+        sx, sy, sz = b["dx"] * pitch - gx[0] - gx[1], b["dy"] * pitch - gy[0] - gy[1], height - (0.0 if tight else gap)
         for (nx, ny, nz), corner in SIDES:
             # the seams between bricks are open, so only an underside that rests on other bricks can be left out
-            if nz == -1 and (b["z"] == 0 or all((x, y, z - 1) in owner for (x, y, z) in b["cells"])):
+            if air is None:
+                if nz == -1 and (b["z"] == 0 or all((x, y, z - 1) in owner for (x, y, z) in b["cells"])):
+                    continue
+            elif (nz or tight) and not any((x + nx, y + ny, z + nz) in air for (x, y, z) in b["cells"]):
                 continue
             i = len(verts)
             verts += [(x0 + u * sx, y0 + v * sy, z0 + w * sz) for u, v, w in corner]
             cols += [c] * 4
             faces.append((i, i + 1, i + 2, i + 3))
         for (x, y, z) in sorted(b["cells"]):
-            if (x, y, z + 1) in owner:
+            if (x, y, z + 1) in owner or (air is not None and (x, y, z + 1) not in air):
                 continue
             i, cx, cy, zt = len(verts), (x + 0.5) * pitch, (y + 0.5) * pitch, z0 + sz
-            ring = [(cx + 0.06 * math.cos(math.pi * k / 3), cy + 0.06 * math.sin(math.pi * k / 3)) for k in range(6)]
+            ring = [(cx + 0.06 * math.cos(2 * math.pi * k / sides), cy + 0.06 * math.sin(2 * math.pi * k / sides)) for k in range(sides)]
             verts += [(px, py, zt) for px, py in ring] + [(px, py, zt + 0.2 * height) for px, py in ring]
-            cols += [c] * 12
-            faces += [(i + k, i + (k + 1) % 6, i + 6 + (k + 1) % 6, i + 6 + k) for k in range(6)]
-            faces.append(tuple(i + 6 + k for k in range(6)))
-    return _finish(name, verts, faces, cols, mat)
+            cols += [c] * (2 * sides)
+            faces += [(i + k, i + (k + 1) % sides, i + sides + (k + 1) % sides, i + sides + k) for k in range(sides)]
+            faces.append(tuple(i + sides + k for k in range(sides)))
+        who += [n] * (len(verts) - len(who))
+    return verts, faces, cols, who
 
 
 def _halve(cells):
@@ -83,7 +110,7 @@ def hull_mesh(name, bricks, pitch, height, palette, mat, coarse=False):
     return _finish(name, *hull_faces(bricks, pitch, height, palette, coarse), mat)
 
 
-def hull_faces(bricks, pitch, height, palette, coarse=False):
+def hull_faces(bricks, pitch, height, palette, coarse=False, air=None):
     """Outer faces only, merged into rectangles per layer and colour (far view); coarse halves the grid first.
     Returns (vertices, faces, vertex colours)."""
     cells = {c: b["colour"] for b in bricks for c in b["cells"]}
@@ -95,7 +122,8 @@ def hull_faces(bricks, pitch, height, palette, coarse=False):
         u, v = [a for a in (0, 1, 2) if a != axis]
         planes = {}
         for c, col in cells.items():
-            if (c[0] + nx, c[1] + ny, c[2] + nz) not in cells and not (nz == -1 and c[2] == 0):
+            n = (c[0] + nx, c[1] + ny, c[2] + nz)
+            if (n in air) if air is not None else (n not in cells and not (nz == -1 and c[2] == 0)):
                 planes.setdefault(c[axis], {})[(c[u], c[v])] = col
         for lvl, open_ in sorted(planes.items()):
             for start in sorted(open_):

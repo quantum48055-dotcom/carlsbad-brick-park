@@ -43,8 +43,7 @@ def fold_instances(sidecar):
 
 def restore_instances(state):
     stand, hidden = state
-    for ob in list(stand.objects):
-        bpy.data.objects.remove(ob)
+    bpy.data.batch_remove(list(stand.objects))
     bpy.data.collections.remove(stand)
     for c in hidden:
         bpy.context.scene.collection.children.link(c)
@@ -53,7 +52,7 @@ def restore_instances(state):
 def export_glb(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     kwargs = dict(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
-                  export_cameras=False, export_lights=False, export_extras=True)
+                  export_cameras=False, export_lights=False, export_extras=True, export_attributes=True)   # _TINT of the ride parts
     # scripts/instance_bricks.mjs turns each stand-in into one EXT_mesh_gpu_instancing node with per-instance colour,
     # which Blender's own GPU-instance export cannot carry
     state = fold_instances(os.path.splitext(path)[0] + "_instances.json")

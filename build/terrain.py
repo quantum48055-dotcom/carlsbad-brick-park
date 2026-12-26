@@ -533,6 +533,11 @@ def lagoon_kerb(data, lagoon, level, rim):
     return obj
 
 
+def lagoon_level(data):
+    lagoon = data["layout"]["water"]["lagoon"]
+    return min(terraced_height(data, x, y) for x, y in lagoon["outline"]) - lagoon.get("surface_below_rim_m", 0.3)
+
+
 def build_water(data):
     """Inland water bodies: the lagoon surface (layout.water.lagoon) sits water.surface_below_rim_m
     under the lowest rim ground, above the basin floor. Fan-triangulated outline."""
@@ -541,7 +546,7 @@ def build_water(data):
         return {"objects": [], "count": 0, "tris": 0}
     outline = lagoon["outline"]
     rim = min(terraced_height(data, x, y) for x, y in outline)
-    level = rim - lagoon.get("surface_below_rim_m", 0.3)
+    level = lagoon_level(data)
     cx, cy = poly_centroid(outline)
     floor = height_at(data, cx, cy)
     verts = [(cx, cy, level)] + [(x, y, level) for x, y in outline]

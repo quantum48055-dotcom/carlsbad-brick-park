@@ -17,7 +17,9 @@ def load_json(name):
 
 
 def load_all_data():
-    return {key: load_json(f"{key}.json") for key in ("layout", "zones", "splines", "lighting", "palette", "scatter")}
+    data = {key: load_json(f"{key}.json") for key in ("layout", "zones", "splines", "lighting", "palette", "scatter", "rides")}
+    data["layout"]["brick_forms"] = data["layout"]["brick_forms"] + data["rides"]["static_forms"]   # packed and placed like any set piece
+    return data
 
 
 def blender_version():

@@ -9,7 +9,7 @@ from collections import deque
 
 import bpy
 
-from common import get_collection, hex_to_rgba
+from common import ROOT, get_collection, hex_to_rgba
 from materials import abs_plastic, object_color_material
 import terrain
 
@@ -1347,6 +1347,29 @@ def pack_form_job(job):
     return shell, bricks, cells, sup, time.time() - t0
 
 
+def _pack_cached(job):
+    """pack_form_job with its result kept in out/pack_cache under a hash of the cells, the form and this file, so a rebuild
+    only packs what changed. Packing is deterministic, so the cache changes nothing but the time."""
+    import hashlib
+    import json
+    import os
+    import pickle
+    solid, form = job
+    with open(os.path.abspath(__file__), "rb") as f:
+        h = hashlib.sha256(f.read())
+    h.update(json.dumps([sorted((list(c), v) for c, v in solid.items()), {k: v for k, v in form.items() if k != "parts"}], sort_keys=True).encode())
+    path = os.path.join(ROOT, "out", "pack_cache", h.hexdigest()[:32] + ".pkl")
+    if os.path.exists(path) and os.environ.get("BRICK_NO_CACHE") != "1":
+        with open(path, "rb") as f:
+            return pickle.load(f)
+    res = pack_form_job(job)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".%d" % os.getpid(), "wb") as f:
+        pickle.dump(res, f)
+    os.replace(path + ".%d" % os.getpid(), path)
+    return res
+
+
 def pack_forms(jobs):
     """Pack every form, on forked workers where the platform has fork (Linux, Colab), else one by one
     (Windows). Packing is deterministic per form, so the result is the same either way."""
@@ -1354,10 +1377,10 @@ def pack_forms(jobs):
     import os
     workers = min(len(jobs), os.cpu_count() or 1, 4)
     if workers < 2 or os.name != "posix" or os.environ.get("BRICK_SERIAL") == "1" or sys.platform == "darwin":
-        return [pack_form_job(j) for j in jobs]
+        return [_pack_cached(j) for j in jobs]
     order = sorted(range(len(jobs)), key=lambda i: -len(jobs[i][0]))      # longest first
     with multiprocessing.get_context("fork").Pool(workers) as pool:
-        done = pool.map(pack_form_job, [jobs[i] for i in order], chunksize=1)
+        done = pool.map(_pack_cached, [jobs[i] for i in order], chunksize=1)
     out = [None] * len(jobs)
     for i, res in zip(order, done):
         out[i] = res

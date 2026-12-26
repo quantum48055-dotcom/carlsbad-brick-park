@@ -10,7 +10,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-COVER = ("paths", "props_", "mass", "lagoon", "zone_edging", "furniture")
+COVER = ("paths", "props_", "mass", "lagoon", "ride_water", "zone_edging", "furniture")
 _cache = {}
 
 

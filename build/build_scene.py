@@ -24,6 +24,7 @@ import massing  # noqa: E402
 import brickify  # noqa: E402
 import sculptures  # noqa: E402
 import rides  # noqa: E402
+import fair  # noqa: E402
 import flora  # noqa: E402
 import scatter  # noqa: E402
 import farlod  # noqa: E402
@@ -54,6 +55,7 @@ def build_steps():
         ("brickify", brickify.build_brickify),
         ("sculptures", sculptures.build_sculptures),
         ("rides", rides.build_rides),
+        ("fair", fair.build_fair),
         ("flora", flora.build_flora),
         ("scatter", scatter.build_scatter),
         ("farlod", farlod.build_far_lod),
@@ -76,6 +78,7 @@ def run_build(args):
     glb_bytes = export.export_glb(args.out)
     materials.render_only_nodes(data)
     render_mesh.merge_bricks()
+    fair.place_moving(data)
     os.makedirs(os.path.dirname(args.blend), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=args.blend)
     metrics = {

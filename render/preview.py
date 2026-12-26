@@ -1,4 +1,4 @@
-"""CPU preview renders from the 3 fixed cameras in data/layout.json.
+"""CPU preview renders from the fixed cameras in data/layout.json and the ride cameras.
 640×360, Cycles CPU, 16 spp + denoise, time_limit 120 s per camera.
 
   blender -b out/park.blend --python render/preview.py -- --outdir state/previews/latest
@@ -28,6 +28,7 @@ def parse_args():
     ap.add_argument("--time-limit", type=float, default=120.0)
     ap.add_argument("--preset", default=None, help="lighting preset (default: lighting.default)")
     ap.add_argument("--cams", default=None, help="comma-separated camera ids (default: all)")
+    ap.add_argument("--percent", type=int, default=100, help="picture size in percent of 640x360")
     ap.add_argument("--prefix", default="", help="file name prefix, e.g. gh_")
     return ap.parse_args(argv)
 
@@ -190,16 +191,23 @@ def strip_profile(path):
         f.write(b"".join(out))
 
 
+def all_cameras():
+    """Fixed cameras of the layout plus one per new ride (web/data/ride_tracks.json, written by the build)."""
+    layout = load_json("layout.json")
+    with open(os.path.join(ROOT, "web", "data", "ride_tracks.json"), "r", encoding="utf-8") as f:
+        return layout["preview_cameras"] + layout.get("detail_cameras", []) + json.load(f)["cameras"]
+
+
 def render_previews(args):
     bpy.ops.wm.open_mainfile(filepath=args.blend)
     scene = bpy.context.scene
     setup_cycles(scene, args.samples, args.time_limit)
+    scene.render.resolution_percentage = args.percent
     setup_sky_and_sun(scene, load_json("lighting.json"), args.preset)
     os.makedirs(args.outdir, exist_ok=True)
     written = []
-    layout = load_json("layout.json")
     only = set(args.cams.split(",")) if args.cams else None
-    for spec in layout["preview_cameras"] + layout.get("detail_cameras", []):
+    for spec in all_cameras():
         if only is not None and spec["id"] not in only:
             continue
         scene.camera = make_camera(scene, spec)
