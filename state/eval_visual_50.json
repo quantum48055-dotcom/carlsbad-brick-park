@@ -1,0 +1,88 @@
+{
+ "visual_quality": 25,
+ "visual_ip_ok": true,
+ "acceptance": {
+  "1": true,
+  "2": true,
+  "3": null,
+  "4": null,
+  "5": null
+ },
+ "versus_kept": "better",
+ "versus_kept_why": "The flower field now reads as bent farmland on the hill, the cut studs at the walls are gone in Cycles and viewer, and the promenade reaches the lake kerb, while colours and brightness stay as in loop 45.",
+ "notes": [
+  "25 -> 25, confirmed on the final pictures and media. About 0.4 of small flaws left (matte faces 0.2, field 0.1, kerb and steps 0.1), below half a point, so nothing is scored. A clear step up from loop 45, not a perfect picture.",
+  "Check 1 true: every picture with a best version was compared by pixel, the ten Cycles and four viewer views named in the task plus detail_fountain, viewer_detail_fountain and viewer_detail_frost also by eye. No camera is worse and no new flaw reaches 0.3.",
+  "Tower as approved: cam2 differs by 0.09% of pixels, same colours and scale, roof and sand bricks a little easier to tell apart. Tone spread 0.06 at exposure 0.4: no paleness as in loop 47 (saturation equal or up to 0.004 higher, 99.9th percentile within 1 level, nothing blown). The gain is small; the grey white bricks of loop 47 do not stand out on the snowman.",
+  "Check 2 true: 11 panoramas 4096x2048, 6 stills 1920x1080, ride 480 frames (20 s), flythrough 624 frames (26 s). No unreadable, black or flashing frame (all frames measured, 9 of each film seen); the 8 jumps in the flythrough are its cuts. Both films are only 640x360; 1080p needs the L4.",
+  "Lawn studs: half studs gone in detail_abs x104-262 y338-353 and detail_market x135-182 y255-264 and x355-455 y285-300, also in viewer_detail_market. detail_promenade 0.00% changed: the bare patches round the palms of loop 49 are gone.",
+  "Lake: the path now runs onto the steps without a gap (viewer_tour_97, z04), stone steps replace the dark wall at the front left, blue nicks of loop 48 gone. Soil strips and track ends in detail_field are closed.",
+  "Same scene: the build the other ten panoramas, stills and flythrough came from and the final build have the same 67,262 objects in the same places; only 69 points of the path end at the lake moved, by 0.8 m at most. z04, the one close view of it, was rendered again. The ride began before the last build but never comes near the lake.",
+  "IP (visual part) OK, media included: plain studs, smooth people that are not toy figures (hero_4 close up), no logo, no known model."
+ ],
+ "penalties": [
+  {
+   "points": 0,
+   "issue": "Watch, new and tiny: in the lagoon panorama the kerb joints right in front of the viewer open into black wedges, about 1 degree wide. From every other camera they read as fine joints.",
+   "region": "web/assets/panos/z04.webp x1470-1760 y1510-1730 and mirrored on the right",
+   "fix": "Fill the joints in stone colour, or narrow them on the inner bend.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: brick faces are still matte; the tone spread separates bricks but a big face shows no reflection. About 0.2.",
+   "region": "detail_abs orange x246-292 y38-98; detail_windmill white house x165-205 y180-225; cloud in cam2 x480-540 y130-170",
+   "fix": "Slightly lower face roughness or a faint broad bump. Not in the last loop: it touches every picture.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch: the crop plots still look like flat, wide two-colour stripes; the raised rows cannot be seen at this distance. The hill around is bare. About 0.1. From far (cam1, cam3) they read well.",
+   "region": "detail_field x0-335 y152-180; viewer_detail_field same area",
+   "fix": "Narrower and higher rows; two or three clumps of trees at the hedge corners.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, lake steps: at the front left the step tops show as thin broken pale lines from the tour view, and the foot still meets the lawn in a long straight line.",
+   "region": "viewer_tour_97 x100-245 y187-204; x430-515 y195-203",
+   "fix": "Fewer, higher steps, or accept.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, viewer: thin pale green lines between flower rows are still there, lawn showing along the bed edge. In Cycles a black line runs beside the outer red row instead.",
+   "region": "viewer_detail_field x330-430 y310-360; detail_field x330-430 y318-360",
+   "fix": "Widen the soil under the rows.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, viewer: where a stud was taken out, its flat ring stays on the lawn next to walls and posts, like an empty socket.",
+   "region": "viewer_detail_market x280-370 y295-335",
+   "fix": "Fade the ground stud pattern in the same cells, or accept.",
+   "effort": "M"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, viewer: saw-toothed shadow edges close to the camera (carried over); lawn in shade is flat and teal, lake has no reflections.",
+   "region": "viewer_detail_abs x525-545 y10-55; viewer_detail_fountain x300-560 y310-360",
+   "fix": "Finer shadow map for the nearest cascade.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, tiny leftovers in the final media: the top of a dark green bush shows as a small lump, sunk in the lawn or behind a rise; one path lies slightly proud of the other at the junction near the camera; a palm trunk is cut by the lower edge of hero_1. Framing of the stills is otherwise good now, and the coaster platform, a plain grey slab, looks fine in the ride.",
+   "region": "hero_2 x80-105 y475-485; z01.webp x3900-4096 y1250-1340; hero_1 x1740-1840 y700-1080",
+   "fix": "Drop or lift that bush; level the junction; move the hero_1 camera a little left.",
+   "effort": "S"
+  },
+  {
+   "points": 0,
+   "issue": "Watch, carried over: snow in Frost Hollow has no plate edge; zone badges and poles cover set pieces in the viewer.",
+   "region": "detail_frost x570-640 y270-340; viewer_tour_97 x320 y140-220",
+   "fix": "Plate-high snow rim; hide the badge of the zone in view.",
+   "effort": "S"
+  }
+ ]
+}

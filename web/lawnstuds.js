@@ -80,10 +80,24 @@ export function setupLawnStuds(scene, spec, ext) {
   const p = spec.pitch_m, r = spec.radius_m, near = spec.near_m, max = Math.ceil(Math.PI * (near / p + 1) ** 2);
   let base = null;
   const add = (part) => part.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh) return;
+    if (o.isInstancedMesh) { if (/^bricks_.*_brick_/.test(o.name) || /^bricks_.*_brick_/.test(o.parent?.name || '')) footprints(o); return; }
+    if (!o.isMesh) return;
     if (/^site_terrain/.test(o.name)) { ground.add(o); base = o; }
     else if (COVER.test(o.name)) cover.add(o, (t) => { const h = ground.at((t[0] + t[3] + t[6]) / 3, (t[1] + t[4] + t[7]) / 3, probe); return h && Math.min(t[2], t[5], t[8]) > h.z + 1.2; });   // cables and roofs hang above
   });
+  // Studs under or cut by the bottom bricks of a building are left out.
+  const taken = new Set(), box = new THREE.Box3(), mat = new THREE.Matrix4();
+  function footprints(o) {
+    o.geometry.computeBoundingBox();
+    o.updateWorldMatrix(true, false);
+    for (let k = 0; k < o.count; k++) {
+      o.getMatrixAt(k, mat);
+      box.copy(o.geometry.boundingBox).applyMatrix4(mat.premultiply(o.matrixWorld));
+      const x0 = box.min.x - r, x1 = box.max.x + r, y0 = -box.max.z - r, y1 = -box.min.z + r;
+      if (!ground.at((x0 + x1) / 2, (y0 + y1) / 2, probe) || box.min.y > probe.z + 0.6 || box.max.y < probe.z - 0.5) continue;
+      for (let i = Math.ceil(x0 / p - 0.5); (i + 0.5) * p < x1; i++) for (let j = Math.ceil(y0 / p - 0.5); (j + 0.5) * p < y1; j++) taken.add(i * 100003 + j);
+    }
+  }
   const probe = { z: 0, gx: 0, gy: 0, rgb: [0, 0, 0] }, spot = { z: 0, gx: 0, gy: 0, rgb: [0, 0, 0] }, over = { z: 0, gx: 0, gy: 0, rgb: [0, 0, 0] };
   add(scene);
   if (!base) return null;
@@ -102,7 +116,7 @@ export function setupLawnStuds(scene, spec, ext) {
     if (ok.has(key)) return ok.get(key);
     const x = (i + 0.5) * p, y = (j + 0.5) * p;
     let v = null;
-    if (Math.abs(x) < ext.half_x && Math.abs(y) < ext.half_y && ground.at(x, y, spot) && spot.rgb[1] - spot.rgb[0] >= 0.03) {
+    if (!taken.has(key) && Math.abs(x) < ext.half_x && Math.abs(y) < ext.half_y && ground.at(x, y, spot) && spot.rgb[1] - spot.rgb[0] >= 0.03) {
       const free = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dy]) => { const q = cover.at(x + dx, y + dy, over); return !q || q.z < spot.z - 0.02; });
       if (free) v = [spot.z, spot.gx, spot.gy, ...spot.rgb];
     }

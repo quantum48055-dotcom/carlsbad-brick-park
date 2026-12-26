@@ -85,7 +85,7 @@ def ring_points(layout, spec):
             for k, r in enumerate(radii)]
 
 
-def promenade_points(layout, south, swing_m=14.0, front_gap_m=10.5):
+def promenade_points(layout, south, swing_m=14.0, front_gap_m=1.1):
     """Ring south point → north to the lagoon front, swinging west round the z01 test tower
     (it stands on the spoke axis) and stopping front_gap_m short of the lagoon's south shore."""
     tx, ty = layout["test_form"]["centre"]

@@ -29,9 +29,39 @@ def _tree(ob):
 def _surfaces():
     """(tree of the terrain, trees of what may lie on it), built once per file."""
     key = bpy.data.filepath
-    if key not in _cache:
+    if key not in _cache:                                  # another file: forget the last one
         _cache.clear()
         _cache[key] = (_tree(bpy.data.objects["site_terrain"]), [_tree(o) for o in bpy.context.scene.objects if o.type == "MESH" and o.name.startswith(COVER)])
+    return _cache[key]
+
+
+def _taken(land, p, r):
+    """Stud cells cut by the wall of a brick building (the bricks_* meshes) where it meets the lawn, built once per file."""
+    key = (bpy.data.filepath, "taken")
+    if key not in _cache:
+        cells, down, segs = set(), Vector((0, 0, -1)), set()
+        for ob in bpy.context.scene.objects:
+            if ob.type != "MESH" or not ob.name.startswith("bricks_") or "_brick_" not in ob.name:
+                continue
+            pts = [ob.matrix_world @ v.co for v in ob.data.vertices]
+            for f in ob.data.polygons:
+                q = [pts[k] for k in f.vertices]
+                a = min(q, key=lambda c: (round(c.x, 3), round(c.y, 3)))
+                b = max(q, key=lambda c: (round(c.x, 3), round(c.y, 3)))
+                if abs((ob.matrix_world.to_3x3() @ f.normal).z) < 0.3 and max(c.z for c in q) - min(c.z for c in q) > 0.05:
+                    segs.add((round(a.x, 2), round(a.y, 2), round(b.x, 2), round(b.y, 2), round(min(c.z for c in q), 2), round(max(c.z for c in q), 2)))
+        for ax, ay, bx, by, z0, z1 in segs:
+            g = land.ray_cast(Vector(((ax + bx) / 2, (ay + by) / 2, 500.0)), down)[0]
+            if g is None or z0 > g.z + 0.3 or z1 < g.z - 0.3:
+                continue
+            L2 = (bx - ax) ** 2 + (by - ay) ** 2
+            for i in range(math.ceil((min(ax, bx) - r) / p - 0.5), math.ceil((max(ax, bx) + r) / p - 0.5)):
+                for j in range(math.ceil((min(ay, by) - r) / p - 0.5), math.ceil((max(ay, by) + r) / p - 0.5)):
+                    x, y = (i + 0.5) * p, (j + 0.5) * p
+                    t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2)) if L2 else 0.0
+                    if math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) < r:
+                        cells.add((i, j))
+        _cache[key] = cells
     return _cache[key]
 
 
@@ -52,7 +82,7 @@ def add_studs(eyes, radius=36.0, name="lawn_studs"):
     faces_v = [tuple(t.vertices) for t in ground.data.loop_triangles]
     down, verts, faces, tint, smooth = Vector((0, 0, -1)), [], [], [], []
     ring = [(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n)) for k in range(n)]
-    for i, j in sorted(cells):
+    for i, j in sorted(cells - _taken(land, p, r)):
         x, y = (i + 0.5) * p, (j + 0.5) * p
         spots = [land.ray_cast(Vector((x + dx, y + dy, 500.0)), down) for dx, dy in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r))]
         if any(s[0] is None for s in spots):

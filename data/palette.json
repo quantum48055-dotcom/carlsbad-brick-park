@@ -2,8 +2,8 @@
  "note": "Generic toy-brick ABS palette (linear-ish sRGB hex). Names are descriptive, original.",
  "seed": 1201,
  "jitter": {
-  "hue": 0.01,
-  "value": 0.04
+  "hue": 0.012,
+  "value": 0.06
  },
  "colors": {
   "white": "#F2F3F2",
