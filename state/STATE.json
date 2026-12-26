@@ -52,6 +52,9 @@
     "44": "1d54b8a",
     "45": "c94fb6e"
   },
-  "lock": null,
+  "lock": {
+    "loop": 46,
+    "started": "2026-12-26T02:46:03Z"
+  },
   "next_hint": "Loop 46 (P7): farmland around a bent flower field. At 100 a P7 loop cannot score higher, so it can only be tested and reverted; what the Evaluator prefers goes into loop 50."
 }
