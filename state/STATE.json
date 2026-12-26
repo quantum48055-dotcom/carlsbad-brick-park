@@ -52,6 +52,9 @@
     "44": "1d54b8a",
     "45": "c94fb6e"
   },
-  "lock": null,
+  "lock": {
+    "loop": 50,
+    "started": "2026-12-26T03:39:50Z"
+  },
   "next_hint": "Loop 50 (P8 release): the parts of 46 to 49 the Evaluator preferred, corrected; final panoramas, stills, ride and flythrough; README, CHANGELOG, score curve; build from a clean clone."
 }
