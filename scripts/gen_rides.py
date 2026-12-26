@@ -278,7 +278,7 @@ def tracks():
         {"id": "balloon_chaser", "name": "Balloon Chaser", "zone": "z09", "what": "Looping coaster", "kind": "coaster", "points": turned(chaser, (243.0, 91.0), 0.0), "clear_m": 4.0,
          "loop": {"after": 14, "r_low_m": 9.0, "r_high_m": 5.2, "side_m": 2.8}, "bank_deg": 48.0, "station_m": 34.0, "speed": gravity,
          "colors": {"rail": "yellow", "spine": "magenta", "support": "white"}, "track": {"gauge_m": 1.1, "rail_r_m": 0.1, "spine_r_m": 0.28, "spine_drop_m": 0.5, "support_every_m": 9.0, "support_r_m": 0.2, "tie_every_m": 2.4},
-         "train": {"form": "coaster_car", "cars": 5, "gap_m": 2.75, "trains": 1, "lift_m": 0.12, "tints": ["magenta", "yellow", "magenta", "yellow", "magenta"]}, "seat": {"eye": [0.15, 0.0, 1.55]}, "still_s": 26.5},
+         "train": {"form": "coaster_car", "cars": 5, "gap_m": 2.75, "trains": 1, "lift_m": 0.12, "tints": ["magenta", "yellow", "magenta", "yellow", "magenta"]}, "seat": {"eye": [0.15, 0.0, 1.55]}, "still_s": 45.2},
         {"id": "canyon_flume", "name": "Canyon Flume", "zone": "z06", "what": "Log flume with a 10 m drop", "kind": "channel", "points": turned(flume, (-101.0, 117.0), -139.0), "clear_m": 3.5,
          "channel": {"width_m": 1.7, "wall_m": 0.75, "wall_color": "tan", "floor_color": "reddish_brown", "support_every_m": 6.0, "support_color": "reddish_brown"},
          "pool": {"at": turned([(-2.5, -14.0, 0)], (-101.0, 117.0), -139.0)[0][:2], "half": [8.0, 4.0], "yaw_deg": -139.0, "level_m": 0.8, "rim_color": "sand"}, "speed": dict(gravity, lift_mps=1.8, friction=0.02, floor_mps=2.4, cap_mps=9.0),
